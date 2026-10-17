@@ -29,7 +29,7 @@
 // SOFTWARE.
 
 use montrs_build::{BuildPipeline, Pipeline};
-use montrs_metadata::{DeployMode, DeployTarget};
+use montrs_metadata::{DeployMode, DeployTarget, TargetSpec};
 use std::path::Path;
 
 /// Resolve the build mode.
@@ -72,26 +72,163 @@ fn resolve_build_mode(
     Ok((mode, is_release))
 }
 
-/// Only the `ssr` deployment target is implemented today.
-fn check_target(target: DeployTarget) -> anyhow::Result<()> {
-    if target != DeployTarget::Ssr {
-        anyhow::bail!(
-            "[deploy] target = \"{}\" is not implemented yet; only \"ssr\" is \
-             supported (static export, desktop, and mobile targets are \
-             planned).",
-            target.as_str()
-        );
-    }
+/// Resolve which deploy targets to build.
+///
+/// Precedence: `--target` flag > `MONTRS_TARGET` env > `[deploy] target`.
+/// Always returns a deduplicated, deterministically ordered list.
+fn resolve_targets(
+    flag: Option<&str>,
+    configured: &TargetSpec,
+) -> anyhow::Result<Vec<DeployTarget>> {
+    let spec = if let Some(value) = flag {
+        TargetSpec::parse(value)
+            .ok_or_else(|| invalid_target_source("--target", value))?
+    } else if let Ok(value) = std::env::var("MONTRS_TARGET")
+        && !value.trim().is_empty()
+    {
+        TargetSpec::parse(&value)
+            .ok_or_else(|| invalid_target_source("MONTRS_TARGET", &value))?
+    } else {
+        configured.clone()
+    };
+    Ok(spec.resolve())
+}
+
+/// Actionable error for an unparseable target list.
+fn invalid_target_source(source: &str, value: &str) -> anyhow::Error {
+    anyhow::anyhow!(
+        "invalid {source} {value:?}: expected one of {}, a comma-separated \
+         list of them, or \"all\"",
+        DeployTarget::valid_names().join(", ")
+    )
+}
+
+/// Emit `.montrs/deploy/manifest.json`, the machine-readable record of what
+/// this build produced. Deployment tooling (Docker scripts, CI, the proxy
+/// package) reads it instead of guessing artifact paths.
+fn write_manifest(
+    pipeline: &Pipeline,
+    mode: DeployMode,
+    built: &[DeployTarget],
+    skipped: &[DeployTarget],
+) -> anyhow::Result<()> {
+    use serde_json::json;
+
+    let dir = pipeline.project_root.join(".montrs").join("deploy");
+    std::fs::create_dir_all(&dir)?;
+    let profile = if pipeline.release { "release" } else { "debug" };
+    let binary = pipeline.server_bin_path();
+    let manifest = json!({
+        "schema": 1,
+        "mode": mode.as_str(),
+        "built": built.iter().map(|t| t.as_str()).collect::<Vec<_>>(),
+        "skipped": skipped.iter().map(|t| t.as_str()).collect::<Vec<_>>(),
+        "ssr": {
+            "binary": binary.display().to_string(),
+            "profile": profile,
+            "site_root": pipeline.site_root.display().to_string(),
+            "pkg_dir": pipeline.pkg_dir.display().to_string(),
+            "package": pipeline.meta.serve.package,
+        },
+    });
+    let path = dir.join("manifest.json");
+    std::fs::write(&path, serde_json::to_string_pretty(&manifest)?)?;
+    println!("Wrote {}", path.display());
     Ok(())
 }
 
-pub async fn run(dev: bool) -> anyhow::Result<()> {
+pub async fn run(dev: bool, target: Option<String>) -> anyhow::Result<()> {
     let mut pipeline = Pipeline::from_root(Path::new("."))?;
-    check_target(pipeline.meta.deploy.target)?;
+    let targets =
+        resolve_targets(target.as_deref(), &pipeline.meta.deploy.target)?;
     let (mode, is_release) =
         resolve_build_mode(&pipeline, dev, crate::config::current_release())?;
     pipeline.release = is_release;
     println!("Building in {} mode", mode.as_str());
     crate::command::resolve_pipeline_bins(&mut pipeline);
-    pipeline.build_all()
+
+    // Only `ssr` is implemented; `all` and multi-target lists skip the rest
+    // with a note so the same config works everywhere. A list that resolves
+    // to *no* buildable target is still an error.
+    let mut built: Vec<DeployTarget> = Vec::new();
+    let mut skipped: Vec<DeployTarget> = Vec::new();
+    for t in &targets {
+        if t.is_implemented() {
+            built.push(*t);
+        } else {
+            skipped.push(*t);
+            println!(
+                "Skipping target \"{}\": not implemented yet (only \"ssr\" \
+                 is).",
+                t.as_str()
+            );
+        }
+    }
+    if built.is_empty() {
+        anyhow::bail!(
+            "no buildable target in {:?}: only \"ssr\" is implemented",
+            targets.iter().map(|t| t.as_str()).collect::<Vec<_>>()
+        );
+    }
+
+    for t in &built {
+        match t {
+            DeployTarget::Ssr => pipeline.build_all()?,
+            // Unreachable: `built` only holds implemented targets.
+            other => {
+                anyhow::bail!("target \"{}\" has no build step", other.as_str())
+            }
+        }
+    }
+
+    write_manifest(&pipeline, mode, &built, &skipped)?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn target_flag_beats_config() {
+        let configured = TargetSpec::One(DeployTarget::Desktop);
+        let resolved =
+            resolve_targets(Some("ssr"), &configured).expect("parses");
+        assert_eq!(resolved, vec![DeployTarget::Ssr]);
+    }
+
+    #[test]
+    fn target_flag_list_dedupes_and_sorts() {
+        let configured = TargetSpec::default();
+        let resolved = resolve_targets(Some("mobile,ssr,ssr"), &configured)
+            .expect("parses");
+        assert_eq!(resolved, vec![DeployTarget::Ssr, DeployTarget::Mobile]);
+    }
+
+    #[test]
+    fn target_flag_all_expands() {
+        let configured = TargetSpec::default();
+        let resolved =
+            resolve_targets(Some("all"), &configured).expect("parses");
+        assert_eq!(resolved, DeployTarget::ALL.to_vec());
+    }
+
+    #[test]
+    fn target_flag_invalid_is_actionable() {
+        let configured = TargetSpec::default();
+        let err = resolve_targets(Some("bogus"), &configured)
+            .expect_err("rejects unknown target");
+        let msg = err.to_string();
+        assert!(msg.contains("--target"));
+        assert!(msg.contains("ssr"));
+        assert!(msg.contains("all"));
+    }
+
+    #[test]
+    fn target_falls_back_to_config() {
+        let configured =
+            TargetSpec::Many(vec![DeployTarget::Desktop, DeployTarget::Ssr]);
+        let resolved = resolve_targets(None, &configured).expect("parses");
+        assert_eq!(resolved, vec![DeployTarget::Ssr, DeployTarget::Desktop]);
+    }
 }

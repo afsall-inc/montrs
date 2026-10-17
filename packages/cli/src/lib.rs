@@ -81,6 +81,12 @@ pub enum Commands {
         /// production. Overrides `[deploy] mode`.
         #[arg(long)]
         dev: bool,
+
+        /// Deploy target(s) to build: `ssr`, `static`, `desktop`, `mobile`,
+        /// a comma-separated list, or `all`. Overrides `MONTRS_TARGET` and
+        /// `[deploy] target`.
+        #[arg(long, value_name = "TARGETS")]
+        target: Option<String>,
     },
     /// Serve the project for development with hot-reload.
     Serve,
@@ -615,7 +621,9 @@ pub async fn run(cli: MontrsCli) -> anyhow::Result<()> {
     config.features = cli.features.clone();
 
     match cli.command {
-        Commands::Build { dev } => command::build::run(dev).await,
+        Commands::Build { dev, target } => {
+            command::build::run(dev, target).await
+        }
         Commands::Serve => command::serve::run().await,
         Commands::Watch => command::watch::run().await,
         Commands::Test {

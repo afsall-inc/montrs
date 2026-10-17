@@ -200,6 +200,20 @@ where
             .layer(axum::middleware::from_fn(inject_dev_overlay));
     }
 
+    // SSR runtime target guard: if this binary was somehow started with a
+    // target other than SSR (e.g. MONTRS_TARGET=desktop/static/mobile), warn
+    // clearly without crashing so operators can diagnose the mismatch.
+    if let Ok(target) = std::env::var("MONTRS_TARGET") {
+        let t = target.trim().to_ascii_lowercase();
+        if !t.is_empty() && t != "ssr" && t != "all" {
+            tracing::warn!(
+                "SSR server binary is running, but MONTRS_TARGET={:?}. This \
+                 binary only serves the 'ssr' deployment target.",
+                target
+            );
+        }
+    }
+
     app
         // SSR renders once and needs no reactivity, so signal reads during
         // rendering are the intended false positives the non-reactive zone

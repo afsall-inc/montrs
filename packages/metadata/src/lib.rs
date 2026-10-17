@@ -215,7 +215,7 @@ impl Default for BuildMeta {
 /// - [`TargetSpec`] — the artifact *shape* (`ssr`, `static`, `desktop`,
 ///   `mobile`) — a single target, a list of targets, or `"all"`. Overridable at
 ///   build time by `MONTRS_TARGET`.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub struct DeployMeta {
     /// Development vs production behavior. Defaults to `production`; the
@@ -231,15 +231,6 @@ impl DeployMeta {
     /// The concrete, deduplicated target list this config resolves to.
     pub fn resolved_targets(&self) -> Vec<DeployTarget> {
         self.target.resolve()
-    }
-}
-
-impl Default for DeployMeta {
-    fn default() -> Self {
-        Self {
-            mode: DeployMode::default(),
-            target: TargetSpec::default(),
-        }
     }
 }
 

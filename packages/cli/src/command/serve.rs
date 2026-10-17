@@ -57,6 +57,17 @@ pub async fn run() -> anyhow::Result<()> {
     };
     pipeline.release |= crate::config::current_release();
 
+    // `montrs serve` always runs the SSR server; any other configured target
+    // is out of scope for the dev loop.
+    let targets = pipeline.meta.deploy.resolved_targets();
+    if targets != vec![montrs_metadata::DeployTarget::Ssr] {
+        eprintln!(
+            "warning: montrs serve only runs the \"ssr\" target; ignoring \
+             [deploy] target = {:?}",
+            targets.iter().map(|t| t.as_str()).collect::<Vec<_>>()
+        );
+    }
+
     // Rust hot reload (dev-only): the app library is built as a cdylib and
     // hosted by the generic dev shell, so edits reload in place without
     // restarting the dev server (see docs/tooling/hot-reload.md).
