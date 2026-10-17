@@ -32,7 +32,7 @@ Alternatively, set the default mode declaratively in `montrs.toml`:
 ```toml
 [deploy]
 mode = "production"    # development | production (aliases: dev | prod)
-target = "ssr"         # ssr | static | desktop | mobile
+target = "ssr"         # ssr | static | desktop | mobile — also accepts a list or "all"
 ```
 
 ### Precedence
@@ -57,6 +57,43 @@ montrs build
 This generates:
 - The compiled SSR binary: `target/release/<pkg>-ssr` (`.exe` on Windows).
 - The client assets & hydration bundle: `target/site/` (e.g. `main.css`, `pkg/front.js`, `pkg/front_bg.wasm`, and assets).
+- The deploy manifest: `.montrs/deploy/manifest.json` (see below).
+
+### Multi-Target Builds
+
+`[deploy] target` accepts a single target, a list, or `all` — the same grammar
+is accepted by `--target` and `MONTRS_TARGET`:
+
+```bash
+montrs build --target all                 # every target (ssr built, others skipped)
+MONTRS_TARGET=ssr,desktop montrs build    # comma-separated list
+```
+
+Only `ssr` is implemented today; unimplemented targets in the resolved list are
+**skipped with a note**, not errors. The list is deduplicated and always built
+in a deterministic order: `ssr` → `static` → `desktop` → `mobile`.
+
+### Deploy Manifest
+
+Every successful build writes `.montrs/deploy/manifest.json`. Deployment
+tooling (Dockerfiles, CI, reverse-proxy setups) should read artifact paths from
+it instead of hard-coding them:
+
+```json
+{
+  "schema": 1,
+  "mode": "production",
+  "built": ["ssr"],
+  "skipped": ["static", "desktop", "mobile"],
+  "ssr": {
+    "binary": "/abs/path/target/release/website-ssr",
+    "profile": "release",
+    "site_root": "/abs/path/target/site",
+    "pkg_dir": "/abs/path/target/site/pkg",
+    "package": "website"
+  }
+}
+```
 
 ---
 
@@ -82,6 +119,7 @@ export MONTRS_SITE_PKG_DIR=pkg
 | `MONTRS_SITE_ROOT` | `target/site` | Filesystem path to client assets |
 | `MONTRS_SITE_PKG_DIR` | `pkg` | Subdirectory containing WASM bundle |
 | `MONTRS_OUTPUT_NAME` | (from `montrs.toml`) | Base name of the client WASM bundle |
+| `MONTRS_TARGET` | `ssr` | Deployment target(s). Read at build time by the CLI; at runtime the SSR binary only **warns** if it is set to a non-`ssr` target. |
 
 ---
 

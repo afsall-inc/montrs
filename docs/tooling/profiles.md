@@ -63,3 +63,86 @@ $ montrs build
 Error: refusing to build in development mode: [deploy] mode = "development" (or MONTRS_MODE=development).
 Pass `--dev` to build deliberately, or set mode = "production".
 ```
+
+---
+
+## 4. Deployment Targets
+
+Alongside `mode`, MontRS declares *what artifacts* to produce:
+
+| Target | Artifact | Status |
+|--------|----------|--------|
+| `ssr` | SSR binary + `target/site` client bundle | **Implemented** |
+| `static` | Pre-rendered static site | Planned |
+| `desktop` | Native desktop app | Planned |
+| `mobile` | Native mobile app | Planned |
+
+### Target Grammar
+
+`[deploy] target` and its overrides accept three spellings:
+
+```toml
+[deploy]
+target = "ssr"                    # one target
+target = ["ssr", "desktop"]       # a subset (build order: ssr → static → desktop → mobile)
+target = "all"                    # every target
+```
+
+The `MONTRS_TARGET` environment variable and the `--target` CLI flag use the
+same grammar, as a single string:
+
+```bash
+export MONTRS_TARGET="ssr,desktop"   # comma-separated list
+montrs build --target all            # every target
+```
+
+### Target Precedence
+
+1. **CLI Flag**: `montrs build --target <spec>`
+2. **Environment Variable**: `MONTRS_TARGET=<spec>`
+3. **Configuration**: `montrs.toml [deploy] target`
+
+The resolved list is deduplicated and always built in a deterministic order
+(`ssr`, `static`, `desktop`, `mobile`), so the same config yields the same
+build sequence on any machine.
+
+### Skip Behavior
+
+Only `ssr` is implemented today. When a resolved target list includes
+unimplemented targets — most commonly via `target = "all"` — `montrs build`
+**skips** them with a note rather than failing:
+
+```bash
+$ montrs build --target all
+Building in production mode
+Skipping target "static": not implemented yet (only "ssr" is).
+Skipping target "desktop": not implemented yet (only "ssr" is).
+Skipping target "mobile": not implemented yet (only "ssr" is).
+```
+
+A build that resolves to **no** buildable target still errors.
+
+`montrs serve` always runs the SSR server. If the configured target list is
+anything other than `["ssr"]`, it warns and ignores the rest.
+
+### Deploy Manifest
+
+Every successful `montrs build` writes `.montrs/deploy/manifest.json` — a
+machine-readable record of what was built, for deployment tooling (Docker
+scripts, CI, the proxy package) to consume instead of guessing artifact paths:
+
+```json
+{
+  "schema": 1,
+  "mode": "production",
+  "built": ["ssr"],
+  "skipped": ["static", "desktop", "mobile"],
+  "ssr": {
+    "binary": "/abs/path/target/release/website-ssr",
+    "profile": "release",
+    "site_root": "/abs/path/target/site",
+    "pkg_dir": "/abs/path/target/site/pkg",
+    "package": "website"
+  }
+}
+```
