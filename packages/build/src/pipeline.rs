@@ -214,8 +214,109 @@ impl Pipeline {
             let _ = std::fs::remove_file(&stale);
         }
 
+        // Production builds shrink the bundle with `wasm-opt` when it is on
+        // PATH (or pointed at by `MONTRS_WASM_OPT`). Dev builds skip it: `-Oz`
+        // takes seconds and hot reloads must stay fast.
+        if !self.hot_reload {
+            self.optimize_wasm();
+        }
+        self.report_wasm_size();
+
         Ok(())
     }
+
+    /// Run `wasm-opt -Oz` over the bundled module, in place.
+    ///
+    /// Optional by design: a missing or incompatible `wasm-opt` only prints a
+    /// hint and keeps the wasm-bindgen output, so a build never fails because
+    /// of an optional size optimization.
+    fn optimize_wasm(&self) {
+        let wasm = self.pkg_dir.join("front_bg.wasm");
+        if !wasm.exists() {
+            return;
+        }
+        let bin = std::env::var_os("MONTRS_WASM_OPT")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("wasm-opt"));
+        let before = file_size(&wasm);
+        let tmp = self.pkg_dir.join("front_bg.opt.wasm");
+        let output = Command::new(&bin)
+            .arg("-Oz")
+            .arg("--all-features")
+            .arg("-o")
+            .arg(&tmp)
+            .arg(&wasm)
+            .output();
+        match output {
+            Ok(o) if o.status.success() => match std::fs::rename(&tmp, &wasm) {
+                Ok(()) => {
+                    let after = file_size(&wasm);
+                    println!(
+                        " wasm-opt: {} -> {} ({})",
+                        human_bytes(before),
+                        human_bytes(after),
+                        percent_saved(before, after)
+                    );
+                }
+                Err(e) => {
+                    let _ = std::fs::remove_file(&tmp);
+                    println!(
+                        " wasm-opt produced output but could not be moved \
+                         into place: {e}"
+                    );
+                }
+            },
+            Ok(o) => {
+                let _ = std::fs::remove_file(&tmp);
+                let stderr = String::from_utf8_lossy(&o.stderr);
+                println!(
+                    " wasm-opt skipped (exit {}): {}",
+                    o.status,
+                    stderr.lines().next().unwrap_or("").trim()
+                );
+            }
+            Err(_) => {
+                println!(
+                    " wasm-opt not found; keeping the unoptimized bundle. \
+                     Install binaryen and put `wasm-opt` on PATH (or set \
+                     MONTRS_WASM_OPT) to shrink it."
+                );
+            }
+        }
+    }
+
+    /// Print the bundled client size so size regressions are visible in CI.
+    fn report_wasm_size(&self) {
+        let wasm = self.pkg_dir.join("front_bg.wasm");
+        if wasm.exists() {
+            println!(" Client bundle: {}", human_bytes(file_size(&wasm)));
+        }
+    }
+}
+
+fn file_size(path: &Path) -> u64 {
+    std::fs::metadata(path).map(|m| m.len()).unwrap_or(0)
+}
+
+/// Human-readable byte count (`12.2 MB`, `940 KB`, `512 B`).
+fn human_bytes(bytes: u64) -> String {
+    const KB: f64 = 1024.0;
+    const MB: f64 = KB * 1024.0;
+    let b = bytes as f64;
+    if b >= MB {
+        format!("{:.1} MB", b / MB)
+    } else if b >= KB {
+        format!("{:.0} KB", b / KB)
+    } else {
+        format!("{bytes} B")
+    }
+}
+
+fn percent_saved(before: u64, after: u64) -> String {
+    if before == 0 || after >= before {
+        return "no change".to_string();
+    }
+    format!("-{:.0}%", (before - after) as f64 / before as f64 * 100.0)
 }
 
 impl BuildPipeline for Pipeline {
@@ -490,5 +591,20 @@ mod tests {
             .position(|a| a == "--features")
             .expect("--features flag present");
         assert_eq!(args[idx + 1], "ssr", "args: {joined}");
+    }
+
+    #[test]
+    fn human_bytes_scales_by_unit() {
+        assert_eq!(human_bytes(512), "512 B");
+        assert_eq!(human_bytes(1024), "1 KB");
+        assert_eq!(human_bytes(1536), "2 KB");
+        assert_eq!(human_bytes(12 * 1024 * 1024), "12.0 MB");
+    }
+
+    #[test]
+    fn percent_saved_reports_reduction_only() {
+        assert_eq!(percent_saved(100, 75), "-25%");
+        assert_eq!(percent_saved(100, 100), "no change");
+        assert_eq!(percent_saved(0, 0), "no change");
     }
 }
