@@ -88,6 +88,18 @@ pub enum Commands {
         #[arg(long, value_name = "TARGETS")]
         target: Option<String>,
     },
+    /// Remove build artifacts and reclaim disk space.
+    Clean {
+        /// Also remove nested targets in `apps/`, `templates/`, `examples/`,
+        /// and standalone codegen crates (the workspace target alone is often
+        /// only a fraction of the total).
+        #[arg(long)]
+        all: bool,
+
+        /// Report what would be removed without deleting anything.
+        #[arg(long)]
+        dry_run: bool,
+    },
     /// Serve the project for development with hot-reload.
     Serve,
     /// Watch for changes and rebuild automatically.
@@ -624,6 +636,7 @@ pub async fn run(cli: MontrsCli) -> anyhow::Result<()> {
         Commands::Build { dev, target } => {
             command::build::run(dev, target).await
         }
+        Commands::Clean { all, dry_run } => command::clean::run(all, dry_run),
         Commands::Serve => command::serve::run().await,
         Commands::Watch => command::watch::run().await,
         Commands::Test {
@@ -809,7 +822,14 @@ pub async fn run(cli: MontrsCli) -> anyhow::Result<()> {
 fn is_no_agent_command(cmd: &str) -> bool {
     matches!(
         cmd,
-        "serve" | "watch" | "build" | "bench" | "test" | "fmt" | "add"
+        "serve"
+            | "watch"
+            | "build"
+            | "clean"
+            | "bench"
+            | "test"
+            | "fmt"
+            | "add"
     )
 }
 

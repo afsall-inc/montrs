@@ -218,4 +218,10 @@ MCP tools: `get_project_snapshot`, `agent_list_errors`, `agent_diff`, `agent_che
 - Build in `--release` for deployment; artifacts at `target/release/`
 - Always implement `description()` on traits — it feeds agent.json
 - This is **not** a user app — `montrs new`, `generate`, `serve` target framework dev, not app building
-- **Cleaning**: `montrs clean` (or `cargo clean`) removes the workspace `target/`. The website's generated output lives separately at `apps/website/target/site` (WASM bundle + CSS); delete `apps/website/target` to force a cold site rebuild. `packages/icons/codegen/target` is a standalone codegen crate's own target and is safe to delete.
+- **Cleaning**: `montrs clean` removes the workspace `target/`; `montrs clean --all`
+  also removes nested targets in `apps/`, `templates/`, `examples/`, and
+  `packages/*/codegen/target` (these are invisible to `cargo clean` and routinely
+  add several GB). Use `--dry-run` to see sizes first. The website's generated
+  output lives separately at `apps/website/target/site` (WASM bundle + CSS);
+  delete `apps/website/target` to force a cold site rebuild. See
+  `docs/contributor/disk-usage.md`.
