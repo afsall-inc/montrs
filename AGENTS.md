@@ -41,11 +41,12 @@ After any change: `montrs agent check` then `montrs agent snapshot` to regenerat
 
 ## Architecture
 
-48 workspace packages under `packages/`:
+53 workspace packages under `packages/`:
 
 | Package | Role |
 |---------|------|
 | `agent` | Sidecar: snapshots, error tracking, tool curation, PRDoc. **No LLM inference**. |
+| `app-abi` | Stable C ABI + `export_app!` for the hot-swappable app dylib. |
 | `agentignore` | `.agentignore` patterns + IDE export. |
 | `auth` | Authentication system (email/password, OAuth, 2FA, sessions, RBAC). |
 | `bench` | Statistical benchmarking. |
@@ -59,7 +60,6 @@ After any change: `montrs agent check` then `montrs agent snapshot` to regenerat
 | `core` | Foundational traits (Plate, Route, AppSpec, AgentError). **Dep on platform only.** |
 | `deps` | Dependency freshness checking. |
 | `desktop` | Native desktop (wry webview, winit+wgpu window). |
-| `app-abi` | Stable C ABI + `export_app!` for the hot-swappable app dylib. |
 | `dev-hotpatch` | Rust hot-patch tooling (capture/link/jump tables); base for the wasm path. |
 | `dev-shell` | Generic dev shell hosting a hot-swappable app dylib. |
 | `hot-reload` | `view!` hot reload: macro diffing → markup patches. |

@@ -17,6 +17,7 @@ Welcome to the MontRS documentation. This folder contains deep-dive guides for b
 - [Benchmarking](testing/benchmarking.md) - Measuring performance.
 - [Hot Reload & Hot Patching](tooling/hot-reload.md) - The live dev loop.
 - [Operating Profiles](tooling/profiles.md) - Development vs production mode and the `MONTRS_MODE` switch.
+- [Desktop](platforms/desktop.md) & [Mobile](platforms/mobile.md) - Native shells around the same client bundle.
 - [Deployment](community/deployment.md) - Shipping to production.
 
 ### For Framework Contributors

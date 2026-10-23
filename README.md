@@ -186,6 +186,8 @@ cargo clippy --workspace -- -D warnings
 - [Introduction](docs/getting-started/introduction.md): Your first 10 minutes.
 - [The Golden Path](docs/getting-started/golden-path.md): How to build the right way.
 - [Common Mistakes](docs/guides/common-mistakes.md): Avoid frequent pitfalls and architectural anti-patterns.
+- [Desktop](docs/platforms/desktop.md) & [Mobile](docs/platforms/mobile.md): Native shells around the same client bundle.
+- [Deployment](docs/community/deployment.md): Targets, the deploy manifest, and container images.
 
 ### 2. Framework Contributors
 *People working **on** MontRS itself.*

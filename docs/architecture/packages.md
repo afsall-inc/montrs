@@ -192,10 +192,14 @@ Packages are organized into layers. A package at layer N may depend on packages 
 
 | Layer | Packages | Rules |
 |---|---|---|
-| **0 (Core)** | `core`, `validator`, `platform`, `runtime` | No montrs-* deps (except platform → core re-export) |
-| **1 (Foundation)** | `utils`, `metadata`, `agentignore`, `runner`, `env`, `sigstore`, `registry`, `plugin`, `image-core`, `content` | Only core/validator/platform |
-| **2 (Feature)** | `agent`, `orm`, `fmt`, `bench`, `prdoc`, `haptics`, `motion`, `icons`, `ui`, `test`, `build-core`, `build-watch`, `build-serve`, `state`, `table-core`, `hotkeys-core`, `hotkeys-web`, `image-optimizer`, `command` | Only layers 0-1 |
-| **3 (Shell)** | `cli`, `desktop`, `mobile`, `renderer`, `build`, `montrs` | Any layer |
+| **0 (Core)** | `platform`, `core`, `runtime`, `app-abi`, `validator` | No `montrs-*` deps (except `core` → `platform`) |
+| **1 (Foundation)** | `utils`, `metadata`, `agentignore`, `content`, `i18n`, `image-core` | Only layer 0 |
+| **2 (Feature)** | `agent`, `orm`, `fmt`, `bench`, `prdoc`, `haptics`, `motion`, `icons`, `ui`, `test`, `state`, `table-core`, `command`, `env`, `log`, `deps`, `lockfile`, `tool`, `registry`, `plugin`, `runner`, `shell`, `services`, `sigstore`, `auth`, `build`, `build-core`, `build-watch`, `build-serve`, `hot-reload`, `hotpatch`, `dev-hotpatch`, `hotkeys-core`, `hotkeys-web`, `image-optimizer` | Only layers 0-1 |
+| **3 (Shell)** | `cli`, `desktop`, `mobile`, `web`, `renderer`, `dev-shell`, `proxy`, `montrs` | Any layer |
+
+Layer numbers live in each crate's `Cargo.toml` under
+`[package.metadata.montrs] layer = "…"`; `montrs agent check` enforces that a
+crate only depends on its own layer or lower.
 
 ### Dependency Flow
 
