@@ -42,6 +42,21 @@ mod pipeline;
 
 pub use pipeline::Pipeline;
 
+/// Base RUSTFLAGS for every cargo invocation in the pipeline.
+const BASE_RUSTFLAGS: &str = "--cfg erase_components";
+
+/// Compose RUSTFLAGS from the pipeline base plus an optional caller extension.
+///
+/// The extension comes from `MONTRS_RUSTFLAGS_EXTRA`, which the hot-patch dev
+/// loop uses to pass `-Zcross-crate-inline-threshold=never` so dependency-crate
+/// edits stay patchable (see `docs/tooling/hot-reload.md`).
+fn compose_rustflags(extra: Option<&str>) -> String {
+    match extra.map(str::trim).filter(|e| !e.is_empty()) {
+        Some(extra) => format!("{BASE_RUSTFLAGS} {extra}"),
+        None => BASE_RUSTFLAGS.to_string(),
+    }
+}
+
 /// Run a cargo command, streaming its output to the terminal while capturing
 /// it.
 ///
@@ -55,9 +70,10 @@ pub fn run_cargo(args: &[String], leptos_watch: bool) -> anyhow::Result<()> {
         process::{Command, Stdio},
     };
 
+    let extra = std::env::var("MONTRS_RUSTFLAGS_EXTRA").ok();
     let mut command = Command::new("cargo");
     command
-        .env("RUSTFLAGS", "--cfg erase_components")
+        .env("RUSTFLAGS", compose_rustflags(extra.as_deref()))
         .args(args)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -147,4 +163,23 @@ pub fn copy_dir(
         )?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rustflags_default_to_base() {
+        assert_eq!(compose_rustflags(None), BASE_RUSTFLAGS);
+        assert_eq!(compose_rustflags(Some("   ")), BASE_RUSTFLAGS);
+    }
+
+    #[test]
+    fn rustflags_append_extra() {
+        assert_eq!(
+            compose_rustflags(Some("-Zcross-crate-inline-threshold=never")),
+            "--cfg erase_components -Zcross-crate-inline-threshold=never"
+        );
+    }
 }
