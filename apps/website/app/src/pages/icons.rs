@@ -418,6 +418,11 @@ pub fn Icons() -> impl IntoView {
     let category = RwSignal::new(query.get().get("cat").unwrap_or_default());
     let animated =
         RwSignal::new(query.get().get("anim").is_none_or(|v| v != "0"));
+    // Absolute stroke width: keep the on-screen stroke the same thickness at
+    // every size by scaling the SVG stroke by `24 / size` (Lucide's own
+    // `absoluteStrokeWidth` behaviour).
+    let abs_stroke =
+        RwSignal::new(query.get().get("abs").is_none_or(|v| v != "0"));
     let page = RwSignal::new(1usize);
 
     let hydrated = RwSignal::new(false);
@@ -649,6 +654,9 @@ pub fn Icons() -> impl IntoView {
             if !animated.get() {
                 q.push_str("&anim=0");
             }
+            if !abs_stroke.get() {
+                q.push_str("&abs=0");
+            }
             nav(
                 &q,
                 NavigateOptions {
@@ -746,7 +754,15 @@ pub fn Icons() -> impl IntoView {
         }
     });
     let size_val = Signal::derive(move || size_px.get().to_string());
-    let sw_val = Signal::derive(move || format!("{:.2}", stroke_w.get()));
+    let effective_sw = move || {
+        let w = stroke_w.get();
+        if abs_stroke.get() && is_stroke_style() {
+            w * 24.0 / size_px.get().max(1) as f64
+        } else {
+            w
+        }
+    };
+    let sw_val = Signal::derive(move || format!("{:.2}", effective_sw()));
     let mru_visible =
         move || search.get().is_empty() && category.get().is_empty();
 
@@ -787,7 +803,7 @@ pub fn Icons() -> impl IntoView {
                     "icons-sidebar hidden lg:block".to_string()
                 }
             }>
-                <div class="sticky top-16 max-h-[calc(100vh-4rem)] overflow-y-auto">
+                <div>
                     <div class="flex items-center justify-between px-4 py-3">
                         <div class="flex items-center gap-2">
                             <p class="text-sm font-semibold">"Icons"</p>
@@ -931,6 +947,40 @@ pub fn Icons() -> impl IntoView {
                                     disabled=move || !is_stroke_style()
                                 />
                             </label>
+                            <label class="flex items-center justify-between text-xs text-muted-foreground">
+                                <span class="flex flex-col">
+                                    "Absolute stroke"
+                                    <span class="text-[10px] text-muted-foreground/70">
+                                        "same thickness at every size"
+                                    </span>
+                                </span>
+                                <button
+                                    type="button"
+                                    role="switch"
+                                    aria-checked=move || abs_stroke.get()
+                                    disabled=move || !is_stroke_style()
+                                    class=move || {
+                                        let base = "relative h-6 w-11 shrink-0 rounded-full border transition-colors";
+                                        let tone = if !is_stroke_style() {
+                                            " opacity-40"
+                                        } else if abs_stroke.get() {
+                                            " border-primary bg-primary/30"
+                                        } else {
+                                            " border-border bg-muted"
+                                        };
+                                        format!("{base}{tone}")
+                                    }
+                                    on:click={
+                                        let sync = sync_url.clone();
+                                        move |_| { abs_stroke.update(|v| *v = !*v); sync(); }
+                                    }
+                                >
+                                    <span class=move || {
+                                        let base = "pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 rounded-full bg-primary shadow transition-all";
+                                        if abs_stroke.get() { format!("{base} left-6") } else { format!("{base} left-1 bg-muted-foreground") }
+                                    }></span>
+                                </button>
+                            </label>
                             <label class="block">
                                 <span class="mb-1 flex items-center justify-between text-xs text-muted-foreground">
                                     "Color"
@@ -1000,7 +1050,7 @@ pub fn Icons() -> impl IntoView {
                     <Show when=move || categories_have.get()>
                         <div class="icons-sidebar-section">
                             <p class="icons-sidebar-heading">"Categories"</p>
-                            <div class="max-h-64 space-y-0.5 overflow-y-auto pr-1">
+                            <div class="space-y-0.5">
                                 <button
                                     type="button"
                                     class=move || {
@@ -1248,7 +1298,7 @@ pub fn Icons() -> impl IntoView {
                 // -----------------------------------------------------------
                 {move || selected_icon.get().map(|glyph| {
                     let name = glyph.name.to_string();
-                    let svg_markup = full_svg_markup(&glyph, size_px.get(), stroke_w.get());
+                    let svg_markup = full_svg_markup(&glyph, size_px.get(), effective_sw());
                     let col = selected_owner.get().unwrap_or(Collection::Lucide);
                     let usage = usage_snippet(col, &glyph);
                     let cats: Vec<String> = if col == Collection::Lucide {
