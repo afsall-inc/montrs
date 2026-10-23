@@ -61,7 +61,7 @@ pub fn FloatingTabBar(
         <div class=container_class>
             <div class={move || {
                     cn!(
-                        "inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-border bg-background/80 p-1 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/60",
+                        "inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full p-1",
                         class.get()
                     )
                 }} role="tablist">
@@ -79,7 +79,7 @@ pub fn FloatingTabBar(
                                 cn!(
                                     "inline-flex shrink-0 items-center rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-all",
                                     if active.get() == id_class {
-                                        "bg-primary text-primary-foreground shadow"
+                                        "border border-primary/30 bg-primary/15 text-foreground shadow-sm backdrop-blur-md"
                                     } else {
                                         "text-muted-foreground hover:bg-accent hover:text-foreground"
                                     }
