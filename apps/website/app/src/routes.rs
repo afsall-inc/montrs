@@ -163,6 +163,15 @@ impl RouteView for TemplatesView {
     }
 }
 
+pub struct TestingView;
+impl RouteView for TestingView {
+    fn render(&self) -> impl IntoView {
+        view! {
+            <crate::pages::Testing />
+        }
+    }
+}
+
 pub struct RouterView;
 impl RouteView for RouterView {
     fn render(&self) -> impl IntoView {
@@ -214,6 +223,7 @@ view_route! { FoundationsRoute, "/foundations", FoundationsView }
 view_route! { ThemesRoute, "/ui/themes", ThemesView }
 view_route! { BackgroundsRoute, "/ui/backgrounds", BackgroundsView }
 view_route! { TemplatesRoute, "/templates", TemplatesView }
+view_route! { TestingRoute, "/testing", TestingView }
 
 // Framework docs
 view_route! { RouterRoute, "/router", RouterView }
@@ -257,6 +267,7 @@ impl<C: AppConfig + 'static> Plate<C> for WebsitePlate {
         router.register(ThemesRoute);
         router.register(BackgroundsRoute);
         router.register(TemplatesRoute);
+        router.register(TestingRoute);
         router.register(RouterRoute);
         router.register(CliRoute);
         router.register(DocsRoute);

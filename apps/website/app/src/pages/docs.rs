@@ -73,10 +73,16 @@ pub fn Docs() -> impl IntoView {
             "Agent sidecar, curated tools, and MCP integration.",
         ),
         (
+            "/testing",
+            Glyph::FlaskConical,
+            "Testing",
+            "Deterministic unit, integration, and E2E tests.",
+        ),
+        (
             "/packages",
             Glyph::Package,
             "Packages",
-            "The 48 workspace crates and what each one owns.",
+            "The 53 workspace crates and what each one owns.",
         ),
         (
             "/ui",

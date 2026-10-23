@@ -127,6 +127,11 @@ pub fn Footer() -> impl IntoView {
                                     </NavLink>
                                 </li>
                                 <li>
+                                    <NavLink class="transition-colors hover:text-foreground" href="/testing">
+                                        "Testing"
+                                    </NavLink>
+                                </li>
+                                <li>
                                     <NavLink class="transition-colors hover:text-foreground" href="/templates">
                                         "Templates"
                                     </NavLink>

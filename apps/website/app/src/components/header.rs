@@ -38,52 +38,79 @@ use leptos_router::hooks::use_navigate;
 use montrs_icons::*;
 use montrs_ui::prelude::*;
 
-/// `(label, href, icon)` — top-level navigation. Framework destinations live
+/// `(label, href, icon)` - top-level navigation. Framework destinations live
 /// in the dedicated "Framework" dropdown; the UI section has its own sub-nav.
 const NAV: &[(&str, &str, Glyph)] = &[
-    ("Templates", "/templates", Glyph::LayoutTemplate),
     ("Packages", "/packages", Glyph::Package),
     ("Docs", "/docs", Glyph::BookOpen),
 ];
 
-/// `(label, href, icon, description)` — the Framework dropdown.
-const FRAMEWORK: &[(&str, &str, Glyph, &str)] = &[
-    (
-        "Router",
-        "/router",
-        Glyph::Route,
-        "Typed routes, layouts, and outlets.",
-    ),
-    (
-        "CLI",
-        "/cli",
-        Glyph::Terminal,
-        "Every command, from scaffold to agent.",
-    ),
-    (
-        "Runtime",
-        "/runtime",
-        Glyph::Cpu,
-        "Native Rust runtime with ops and permissions.",
-    ),
-    (
-        "Auth",
-        "/auth",
-        Glyph::ShieldCheck,
-        "Sessions, OAuth, 2FA, and RBAC.",
-    ),
-    (
-        "AI Kit",
-        "/ai",
-        Glyph::Bot,
-        "Agent sidecar, tools, and MCP.",
-    ),
-    (
-        "Foundations",
-        "/foundations",
-        Glyph::Blocks,
-        "Plates, routes, signals, and the core model.",
-    ),
+/// One row in the Framework dropdown.
+#[derive(Clone, Copy)]
+enum FrameworkEntry {
+    Link {
+        label: &'static str,
+        href: &'static str,
+        icon: Glyph,
+        desc: &'static str,
+    },
+    /// Visual separator between groups of destinations.
+    Divider,
+}
+
+/// The Framework dropdown: the core model first, then testing and templates,
+/// then the opt-in add-ons.
+const FRAMEWORK: &[FrameworkEntry] = &[
+    FrameworkEntry::Link {
+        label: "Foundations",
+        href: "/foundations",
+        icon: Glyph::Blocks,
+        desc: "Plates, routes, signals, and the core model.",
+    },
+    FrameworkEntry::Link {
+        label: "Router",
+        href: "/router",
+        icon: Glyph::Route,
+        desc: "Typed routes, layouts, and outlets.",
+    },
+    FrameworkEntry::Link {
+        label: "Runtime",
+        href: "/runtime",
+        icon: Glyph::Cpu,
+        desc: "Native Rust runtime with ops and permissions.",
+    },
+    FrameworkEntry::Link {
+        label: "CLI",
+        href: "/cli",
+        icon: Glyph::Terminal,
+        desc: "Every command, from scaffold to agent.",
+    },
+    FrameworkEntry::Divider,
+    FrameworkEntry::Link {
+        label: "Testing",
+        href: "/testing",
+        icon: Glyph::FlaskConical,
+        desc: "Unit, integration, and E2E tests.",
+    },
+    FrameworkEntry::Link {
+        label: "Templates",
+        href: "/templates",
+        icon: Glyph::LayoutTemplate,
+        desc: "Start from a production-ready app.",
+    },
+    FrameworkEntry::Divider,
+    FrameworkEntry::Link {
+        label: "Auth",
+        href: "/auth",
+        icon: Glyph::ShieldCheck,
+        desc: "Sessions, OAuth, 2FA, and RBAC.",
+    },
+    FrameworkEntry::Link {
+        label: "AI Kit",
+        href: "/ai",
+        icon: Glyph::Bot,
+        desc: "Agent sidecar, tools, and MCP.",
+    },
 ];
 
 /// `(label, href, group)` — consumed by the command palette.
@@ -98,13 +125,14 @@ const COMMANDS: &[(&str, &str, &str)] = &[
     ("Themes", "/ui/themes", "Pages"),
     ("Backgrounds", "/ui/backgrounds", "Pages"),
     ("Packages", "/packages", "Pages"),
-    ("Templates", "/templates", "Pages"),
     ("Router", "/router", "Framework"),
     ("CLI", "/cli", "Framework"),
     ("Auth", "/auth", "Framework"),
     ("Runtime", "/runtime", "Framework"),
     ("AI Kit", "/ai", "Framework"),
     ("Foundations", "/foundations", "Framework"),
+    ("Testing", "/testing", "Framework"),
+    ("Templates", "/templates", "Framework"),
     (
         "GitHub repository",
         "https://github.com/afsall-inc/montrs",
@@ -283,8 +311,11 @@ pub fn Header() -> impl IntoView {
                         <Show when=move || framework_open.get()>
                             <div class="absolute left-0 top-full z-50 w-72 pt-2">
                                 <div class="grid gap-0.5 rounded-xl border border-border bg-popover p-2 shadow-xl">
-                                    {FRAMEWORK.iter().map(|(label, href, icon, desc)| {
-                                        view! {
+                                    {FRAMEWORK.iter().map(|entry| match entry {
+                                        FrameworkEntry::Divider => view! {
+                                            <hr class="my-1 border-border/60" />
+                                        }.into_any(),
+                                        FrameworkEntry::Link { label, href, icon, desc } => view! {
                                             <a
                                                 href=*href
                                                 class="flex items-start gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-accent"
@@ -296,7 +327,7 @@ pub fn Header() -> impl IntoView {
                                                     <span class="block text-xs text-muted-foreground">{*desc}</span>
                                                 </span>
                                             </a>
-                                        }
+                                        }.into_any(),
                                     }).collect::<Vec<_>>()}
                                 </div>
                             </div>
@@ -432,8 +463,9 @@ pub fn Header() -> impl IntoView {
                         <p class="mt-2 px-3 pt-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                             "Framework"
                         </p>
-                        {FRAMEWORK.iter().map(|(label, href, icon, _desc)| {
-                            view! {
+                        {FRAMEWORK.iter().filter_map(|entry| match entry {
+                            FrameworkEntry::Divider => None,
+                            FrameworkEntry::Link { label, href, icon, .. } => Some(view! {
                                 <a
                                     href=*href
                                     class="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
@@ -445,7 +477,7 @@ pub fn Header() -> impl IntoView {
                                     <Icon glyph=*icon class="h-4 w-4" />
                                     {*label}
                                 </a>
-                            }
+                            }.into_any()),
                         }).collect::<Vec<_>>()}
                         <div class="mt-1 flex flex-wrap items-center gap-2 border-t border-border px-2 pt-2">
                             <button
