@@ -287,30 +287,6 @@ fn scroll_to(id: &'static str) -> impl Fn(leptos::ev::MouseEvent) {
     }
 }
 
-/// Smooth-scroll to an element id from a String callback (used by the
-/// FloatingTabBar component).
-fn scroll_to_str(id: String) -> impl Fn() {
-    move || {
-        #[cfg(target_arch = "wasm32")]
-        {
-            use wasm_bindgen::JsCast;
-            if let Some(doc) = web_sys::window().and_then(|w| w.document())
-                && let Some(el) = doc.get_element_by_id(&id)
-            {
-                if let Some(html) = el.dyn_ref::<web_sys::HtmlElement>() {
-                    let _ = html.scroll_into_view();
-                }
-            }
-        }
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            // Keep the id alive (and used) so the closure captures it on
-            // non-wasm targets as well.
-            let _ = id.len();
-        }
-    }
-}
-
 /// Styling for trigger components that render their own `<button>`:
 /// nesting a `Button` inside them produces invalid `<button><button>` HTML,
 /// which browsers restructure and which breaks hydration.
@@ -366,18 +342,10 @@ pub fn Components() -> impl IntoView {
                     "91 shadcn-inspired components built on montrs-ui and Tailwind CSS.
                     Copy the source, own every pixel."
                 </p>
-                <FloatingTabBar items=SECTIONS
-                        .iter()
-                        .map(|(id, label)| ((*label).to_string(), (*id).to_string()))
-                        .collect() active on_select=Callback::new(move |id: String| {
-                        active.set(id.clone());
-                        let scroll_fn = scroll_to_str(id);
-                        scroll_fn();
-                    }) />
             </div>
-            <div class="grid grid-cols-1 gap-10 lg:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[200px_minmax(0,1fr)_160px]">
+            <div class="grid grid-cols-1 gap-10 lg:grid-cols-[200px_minmax(0,1fr)]">
                 <nav class="hidden lg:block">
-                    <div class="sticky top-20 space-y-1 border-l border-border pl-4 text-sm">
+                    <div class="sticky top-20 max-h-[calc(100vh-6rem)] space-y-1 overflow-y-auto border-l border-border pl-4 pr-1 text-sm">
                         {SECTIONS.iter().map(|(id, label)| {
                             let on_click = scroll_to(id);
                             view! {
@@ -688,33 +656,6 @@ pub fn Components() -> impl IntoView {
                         </div>
                     </ComponentSection>
                 </div>
-                <aside class="hidden xl:block">
-                    <div class="sticky top-20 text-xs">
-                        <p class="mb-3 font-mono uppercase tracking-wide text-muted-foreground">
-                            "On this page"
-                        </p>
-                        <ul class="space-y-1.5">
-                            {SECTIONS.iter().map(|(id, label)| {
-                                view! {
-                                    <li>
-                                        <a
-                                            href="#"
-                                            class=move || {
-                                                let base = "block transition-colors";
-                                                if active.get() == *id {
-                                                    format!("{base} text-foreground")
-                                                } else {
-                                                    format!("{base} text-muted-foreground hover:text-foreground")
-                                                }
-                                            }
-                                            on:click=scroll_to(id)
-                                        >{*label}</a>
-                                    </li>
-                                }
-                            }).collect::<Vec<_>>()}
-                        </ul>
-                    </div>
-                </aside>
             </div>
         </div>
     }
