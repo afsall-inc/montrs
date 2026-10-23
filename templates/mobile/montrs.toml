@@ -1,0 +1,31 @@
+[project]
+name = "{{project-name}}"
+version = "0.1.0"
+
+[serve]
+site-addr = "127.0.0.1:3000"
+reload-port = 3001
+tailwind-input-file = "style/main.css"
+site-root = "target/site"
+site-pkg-dir = "pkg"
+output-name = "front"
+assets-dir = "assets"
+lib-features = ["hydrate"]
+lib-default-features = false
+
+[deploy]
+mode = "production"
+target = "mobile"
+
+[env]
+MONTRS_LOG = "info"
+
+[tasks]
+fmt = { command = "cargo fmt --all", category = "Quality" }
+lint = { command = "cargo clippy -- -D warnings", category = "Quality" }
+test = { command = "cargo test", category = "Testing" }
+run = { command = "cargo run", category = "Run" }
+
+[tools]
+tailwindcss = "4"
+wasm-bindgen = "0.2"

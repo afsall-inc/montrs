@@ -410,10 +410,12 @@ impl DeployTarget {
 
     /// Whether this project can currently produce the target.
     ///
-    /// Only `ssr` is implemented; the rest are declared so that configs,
-    /// `MONTRS_TARGET=all`, and the deploy manifest can already describe them.
+    /// `ssr` (server-rendered site), `desktop` (native shell around the built
+    /// site) and `mobile` (cross-compiled app) have build steps. `static`
+    /// prerendering is declared but not implemented yet, so `all` and
+    /// multi-target lists skip it with a note.
     pub fn is_implemented(self) -> bool {
-        matches!(self, Self::Ssr)
+        matches!(self, Self::Ssr | Self::Desktop | Self::Mobile)
     }
 
     /// A human-readable list of valid target names (for error messages).
@@ -759,8 +761,10 @@ mod tests {
         }
         // `all` expands to every concrete target.
         assert_eq!(DeployTarget::All.expand(), DeployTarget::ALL.to_vec());
-        // Only `ssr` is implemented today.
+        // `static` is the only declared-but-unbuilt target.
         assert!(DeployTarget::Ssr.is_implemented());
-        assert!(!DeployTarget::Mobile.is_implemented());
+        assert!(DeployTarget::Desktop.is_implemented());
+        assert!(DeployTarget::Mobile.is_implemented());
+        assert!(!DeployTarget::Static.is_implemented());
     }
 }

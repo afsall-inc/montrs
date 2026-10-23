@@ -75,30 +75,105 @@ impl PlatformAdapter for DesktopAdapter {
 /// Launch a desktop application with the given HTML content.
 #[cfg(feature = "webview")]
 pub fn run_webview(title: &str, html: &str) -> Result<(), DesktopError> {
-    use wry::{
-        application::{
-            event_loop::{ControlFlow, EventLoop},
-            window::WindowBuilder,
-        },
-        webview::WebViewBuilder,
-    };
+    run_webview_inner(title, WebviewSource::Html(html.to_string()))
+}
 
-    let event_loop = EventLoop::new();
-    let window = WindowBuilder::new().with_title(title).build(&event_loop)?;
-    let _webview = WebViewBuilder::new(window)?.with_html(html)?.build()?;
+/// Launch a desktop window that loads a URL (typically the dev server or a
+/// bundled static site served over loopback).
+#[cfg(feature = "webview")]
+pub fn run_webview_at(title: &str, url: &str) -> Result<(), DesktopError> {
+    run_webview_inner(title, WebviewSource::Url(url.to_string()))
+}
 
-    event_loop.run(move |event, _window_target, control_flow| {
-        *control_flow = ControlFlow::Wait;
-        if let wry::application::event::Event::WindowEvent {
-            event: wry::application::window::WindowEvent::CloseRequested,
-            ..
-        } = event
-        {
-            *control_flow = ControlFlow::Exit;
+/// Where the webview gets its content from.
+#[cfg(feature = "webview")]
+enum WebviewSource {
+    Html(String),
+    Url(String),
+}
+
+/// wry 0.43 no longer ships an event loop: the window and webview are created
+/// inside winit's `resumed` callback, and the window is leaked so the webview
+/// can borrow it for `'static`.
+#[cfg(feature = "webview")]
+struct WebviewApp {
+    title: String,
+    source: Option<WebviewSource>,
+    window: Option<&'static winit::window::Window>,
+    webview: Option<wry::WebView>,
+    error: Option<DesktopError>,
+}
+
+#[cfg(feature = "webview")]
+impl winit::application::ApplicationHandler for WebviewApp {
+    fn resumed(&mut self, event_loop: &winit::event_loop::ActiveEventLoop) {
+        if self.window.is_some() || self.error.is_some() {
+            return;
         }
-    })?;
+        let Some(source) = self.source.take() else {
+            return;
+        };
+        let attributes = winit::window::Window::default_attributes()
+            .with_title(self.title.clone());
+        let window = match event_loop.create_window(attributes) {
+            Ok(window) => window,
+            Err(e) => {
+                self.error = Some(DesktopError::Window(e.to_string()));
+                event_loop.exit();
+                return;
+            }
+        };
+        let window: &'static winit::window::Window =
+            Box::leak(Box::new(window));
 
-    Ok(())
+        let builder = wry::WebViewBuilder::new(window);
+        let builder = match source {
+            WebviewSource::Html(html) => builder.with_html(html),
+            WebviewSource::Url(url) => builder.with_url(url),
+        };
+        match builder.build() {
+            Ok(webview) => {
+                self.window = Some(window);
+                self.webview = Some(webview);
+            }
+            Err(e) => {
+                self.error = Some(DesktopError::WebView(e.into()));
+                event_loop.exit();
+            }
+        }
+    }
+
+    fn window_event(
+        &mut self,
+        event_loop: &winit::event_loop::ActiveEventLoop,
+        _window_id: winit::window::WindowId,
+        event: winit::event::WindowEvent,
+    ) {
+        if matches!(event, winit::event::WindowEvent::CloseRequested) {
+            event_loop.exit();
+        }
+    }
+}
+
+#[cfg(feature = "webview")]
+fn run_webview_inner(
+    title: &str,
+    source: WebviewSource,
+) -> Result<(), DesktopError> {
+    let event_loop = winit::event_loop::EventLoop::new()?;
+    event_loop.set_control_flow(winit::event_loop::ControlFlow::Wait);
+    let mut app = WebviewApp {
+        title: title.to_string(),
+        source: Some(source),
+        window: None,
+        webview: None,
+        error: None,
+    };
+    event_loop.run_app(&mut app)?;
+    match app.error {
+        Some(error) => Err(error),
+        None => Ok(()),
+    }
 }
 
 /// Launch a native desktop application with the montrs-renderer.
@@ -172,14 +247,14 @@ impl From<wry::Error> for DesktopError {
     }
 }
 
-#[cfg(feature = "native")]
+#[cfg(any(feature = "webview", feature = "native"))]
 impl From<winit::error::EventLoopError> for DesktopError {
     fn from(e: winit::error::EventLoopError) -> Self {
         DesktopError::EventLoop(e.to_string())
     }
 }
 
-#[cfg(feature = "native")]
+#[cfg(any(feature = "webview", feature = "native"))]
 impl From<winit::error::OsError> for DesktopError {
     fn from(e: winit::error::OsError) -> Self {
         DesktopError::Window(e.to_string())

@@ -292,6 +292,62 @@ impl Pipeline {
             println!(" Client bundle: {}", human_bytes(file_size(&wasm)));
         }
     }
+
+    /// Build the project's own native binary — the desktop shell crate that
+    /// embeds the webview. Site assets come from `build_all`, which the caller
+    /// runs first.
+    pub fn build_native_shell(&self) -> Result<()> {
+        println!(" Building native shell...");
+        let mut args = vec!["build".to_string()];
+        if self.release {
+            args.push("--release".to_string());
+        }
+        run_cargo(&args, false)?;
+        let name = self
+            .meta
+            .project
+            .name
+            .as_deref()
+            .unwrap_or("app")
+            .replace('-', "_");
+        let mut binary = self
+            .workspace_target_dir
+            .join(self.profile_dir())
+            .join(name);
+        if cfg!(windows) {
+            binary.set_extension("exe");
+        }
+        if binary.exists() {
+            println!(" Native shell: {}", binary.display());
+        } else {
+            println!(
+                " Native shell built (binary not found at {}; the project may \
+                 name its binary differently)",
+                binary.display()
+            );
+        }
+        Ok(())
+    }
+
+    /// Cross-compile the app for a mobile target triple.
+    ///
+    /// Requires the triple's Rust target and its platform toolchain (Android
+    /// NDK / Xcode); a missing toolchain surfaces as a cargo error with the
+    /// usual rustup hint.
+    pub fn build_mobile(&self, triple: &str) -> Result<()> {
+        println!(" Building mobile app for {triple}...");
+        let mut args = vec![
+            "build".to_string(),
+            "--target".to_string(),
+            triple.to_string(),
+        ];
+        if self.release {
+            args.push("--release".to_string());
+        }
+        run_cargo(&args, false)?;
+        println!(" Mobile app built for {triple}");
+        Ok(())
+    }
 }
 
 fn file_size(path: &Path) -> u64 {

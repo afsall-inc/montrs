@@ -57,12 +57,20 @@ pub async fn run() -> anyhow::Result<()> {
     };
     pipeline.release |= crate::config::current_release();
 
-    // `montrs serve` always runs the SSR server; any other configured target
-    // is out of scope for the dev loop.
+    // `montrs serve` always runs the SSR server: desktop and mobile shells load
+    // the same client bundle, so a non-`ssr` target needs no separate dev loop.
     let targets = pipeline.meta.deploy.resolved_targets();
-    if targets != vec![montrs_metadata::DeployTarget::Ssr] {
+    let ssr_supported = targets.iter().all(|t| {
+        matches!(
+            t,
+            montrs_metadata::DeployTarget::Ssr
+                | montrs_metadata::DeployTarget::Desktop
+                | montrs_metadata::DeployTarget::Mobile
+        )
+    });
+    if !ssr_supported {
         eprintln!(
-            "warning: montrs serve only runs the \"ssr\" target; ignoring \
+            "warning: montrs serve only runs the \"ssr\" dev loop; ignoring \
              [deploy] target = {:?}",
             targets.iter().map(|t| t.as_str()).collect::<Vec<_>>()
         );

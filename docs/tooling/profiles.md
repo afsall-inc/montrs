@@ -108,16 +108,16 @@ build sequence on any machine.
 
 ### Skip Behavior
 
-Only `ssr` is implemented today. When a resolved target list includes
-unimplemented targets — most commonly via `target = "all"` — `montrs build`
-**skips** them with a note rather than failing:
+`ssr`, `desktop` and `mobile` have build steps; `static` (prerendering) is
+declared but not implemented. Targets that cannot be built on the current host
+are **skipped** with a note rather than failing — most commonly via
+`target = "all"`, or `mobile` without a target triple:
 
 ```bash
 $ montrs build --target all
 Building in production mode
-Skipping target "static": not implemented yet (only "ssr" is).
-Skipping target "desktop": not implemented yet (only "ssr" is).
-Skipping target "mobile": not implemented yet (only "ssr" is).
+Skipping target "static": static prerendering is not implemented yet (use "ssr" and serve the site root).
+Skipping target "mobile": set MONTRS_MOBILE_TARGET to a Rust target triple (e.g. aarch64-linux-android) to build it.
 ```
 
 A build that resolves to **no** buildable target still errors.

@@ -111,6 +111,7 @@ fn write_manifest(
     mode: DeployMode,
     built: &[DeployTarget],
     skipped: &[DeployTarget],
+    mobile_triple: Option<&str>,
 ) -> anyhow::Result<()> {
     use serde_json::json;
 
@@ -118,6 +119,19 @@ fn write_manifest(
     std::fs::create_dir_all(&dir)?;
     let profile = if pipeline.release { "release" } else { "debug" };
     let binary = pipeline.server_bin_path();
+    let has = |target: DeployTarget| built.contains(&target);
+    let shell_name = pipeline
+        .meta
+        .project
+        .name
+        .as_deref()
+        .unwrap_or("app")
+        .replace('-', "_");
+    let mut shell =
+        pipeline.workspace_target_dir.join(profile).join(shell_name);
+    if cfg!(windows) {
+        shell.set_extension("exe");
+    }
     let manifest = json!({
         "schema": 1,
         "mode": mode.as_str(),
@@ -130,11 +144,33 @@ fn write_manifest(
             "pkg_dir": pipeline.pkg_dir.display().to_string(),
             "package": pipeline.meta.serve.package,
         },
+        "desktop": if has(DeployTarget::Desktop) {
+            json!({
+                "binary": shell.display().to_string(),
+                "profile": profile,
+                "site_root": pipeline.site_root.display().to_string(),
+            })
+        } else {
+            serde_json::Value::Null
+        },
+        "mobile": if has(DeployTarget::Mobile) {
+            json!({ "triple": mobile_triple, "profile": profile })
+        } else {
+            serde_json::Value::Null
+        },
     });
     let path = dir.join("manifest.json");
     std::fs::write(&path, serde_json::to_string_pretty(&manifest)?)?;
     println!("Wrote {}", path.display());
     Ok(())
+}
+
+/// The mobile Rust target triple from `MONTRS_MOBILE_TARGET`, if set.
+fn mobile_target() -> Option<String> {
+    std::env::var("MONTRS_MOBILE_TARGET")
+        .ok()
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
 }
 
 pub async fn run(dev: bool, target: Option<String>) -> anyhow::Result<()> {
@@ -147,26 +183,38 @@ pub async fn run(dev: bool, target: Option<String>) -> anyhow::Result<()> {
     println!("Building in {} mode", mode.as_str());
     crate::command::resolve_pipeline_bins(&mut pipeline);
 
-    // Only `ssr` is implemented; `all` and multi-target lists skip the rest
-    // with a note so the same config works everywhere. A list that resolves
-    // to *no* buildable target is still an error.
+    // Targets without a build step are skipped with a note so one config works
+    // on every host: `static` needs prerendering, `mobile` needs a target
+    // triple. A list that resolves to *no* buildable target is still an error.
+    let mobile_triple = mobile_target();
     let mut built: Vec<DeployTarget> = Vec::new();
     let mut skipped: Vec<DeployTarget> = Vec::new();
     for t in &targets {
-        if t.is_implemented() {
-            built.push(*t);
-        } else {
-            skipped.push(*t);
-            println!(
-                "Skipping target \"{}\": not implemented yet (only \"ssr\" \
-                 is).",
-                t.as_str()
-            );
+        match t {
+            DeployTarget::Ssr | DeployTarget::Desktop => built.push(*t),
+            DeployTarget::Mobile if mobile_triple.is_some() => built.push(*t),
+            DeployTarget::Mobile => {
+                skipped.push(*t);
+                println!(
+                    "Skipping target \"mobile\": set MONTRS_MOBILE_TARGET to \
+                     a Rust target triple (e.g. aarch64-linux-android) to \
+                     build it."
+                );
+            }
+            DeployTarget::Static => {
+                skipped.push(*t);
+                println!(
+                    "Skipping target \"static\": static prerendering is not \
+                     implemented yet (use \"ssr\" and serve the site root)."
+                );
+            }
+            DeployTarget::All => skipped.push(*t),
         }
     }
     if built.is_empty() {
         anyhow::bail!(
-            "no buildable target in {:?}: only \"ssr\" is implemented",
+            "no buildable target in {:?}: use \"ssr\" or \"desktop\" (and set \
+             MONTRS_MOBILE_TARGET for \"mobile\")",
             targets.iter().map(|t| t.as_str()).collect::<Vec<_>>()
         );
     }
@@ -174,14 +222,29 @@ pub async fn run(dev: bool, target: Option<String>) -> anyhow::Result<()> {
     for t in &built {
         match t {
             DeployTarget::Ssr => pipeline.build_all()?,
-            // Unreachable: `built` only holds implemented targets.
+            DeployTarget::Desktop => {
+                pipeline.build_all()?;
+                pipeline.build_native_shell()?;
+            }
+            DeployTarget::Mobile => {
+                let triple = mobile_triple.as_deref().expect("checked above");
+                pipeline.build_all()?;
+                pipeline.build_mobile(triple)?;
+            }
+            // Unreachable: `built` only holds targets with a build step.
             other => {
                 anyhow::bail!("target \"{}\" has no build step", other.as_str())
             }
         }
     }
 
-    write_manifest(&pipeline, mode, &built, &skipped)?;
+    write_manifest(
+        &pipeline,
+        mode,
+        &built,
+        &skipped,
+        mobile_triple.as_deref(),
+    )?;
     Ok(())
 }
 

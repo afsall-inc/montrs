@@ -42,6 +42,7 @@ const TEMPLATES: &[(&str, &str)] = &[
     ("todo", "Full-stack todo app with auth + database"),
     ("api", "Backend-only API server with auth"),
     ("desktop", "Native desktop app"),
+    ("mobile", "Native mobile app (Android/iOS webview shell)"),
     ("saas", "Full SaaS: auth, org, admin, API keys, services"),
 ];
 

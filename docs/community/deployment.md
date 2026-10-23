@@ -65,13 +65,27 @@ This generates:
 is accepted by `--target` and `MONTRS_TARGET`:
 
 ```bash
-montrs build --target all                 # every target (ssr built, others skipped)
+montrs build --target all                 # ssr + desktop; mobile if a triple is set
 MONTRS_TARGET=ssr,desktop montrs build    # comma-separated list
+MONTRS_MOBILE_TARGET=aarch64-linux-android montrs build --target mobile
 ```
 
-Only `ssr` is implemented today; unimplemented targets in the resolved list are
-**skipped with a note**, not errors. The list is deduplicated and always built
-in a deterministic order: `ssr` → `static` → `desktop` → `mobile`.
+| Target | What it produces |
+| :--- | :--- |
+| `ssr` | Client bundle in `target/site` + `<pkg>-ssr` server binary |
+| `desktop` | The `ssr` artifacts plus the project's native shell binary (a webview that serves `target/site` over loopback) |
+| `mobile` | The `ssr` artifacts plus a cross-compiled app for `MONTRS_MOBILE_TARGET` |
+| `static` | Not implemented: prerendering is still on the roadmap |
+
+Targets without a build step on the current host are **skipped with a note**,
+not errors — `mobile` is skipped when `MONTRS_MOBILE_TARGET` is unset, and
+`static` is always skipped. The list is deduplicated and always built in a
+deterministic order: `ssr` → `static` → `desktop` → `mobile`.
+
+Mobile builds need the target installed (`rustup target add <triple>`) and the
+platform toolchain (Android NDK or Xcode). Desktop and mobile shells both load
+the built site from `target/site` via `http://127.0.0.1:<port>`, so relative and
+absolute asset paths behave exactly like on the web.
 
 ### Deploy Manifest
 
@@ -91,9 +105,14 @@ it instead of hard-coding them:
     "site_root": "/abs/path/target/site",
     "pkg_dir": "/abs/path/target/site/pkg",
     "package": "website"
-  }
+  },
+  "desktop": null,
+  "mobile": null
 }
 ```
+
+When `desktop` is built, `desktop` holds `{ "binary", "profile", "site_root" }`;
+when `mobile` is built, it holds `{ "triple", "profile" }`.
 
 ---
 
