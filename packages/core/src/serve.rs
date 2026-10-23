@@ -410,10 +410,11 @@ if (window.__montrsDevOverlay) return; window.__montrsDevOverlay = 1;
 // iterations pin old bundles in Chrome even across a hard refresh.
 try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) { navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }); } if (window.caches && caches.keys) { caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); }); } } catch (_) {}
 var E = [];
-function push(k, m, f) { E.push([k, m, f || '']); if (E.length > 60) E.shift(); }
+function push(k, m, f) { E.push([k, m, f || '']); if (E.length > 60) E.shift(); refreshRing(); }
 window.addEventListener('error', function (e) { push('error', (e && e.message) || String(e.error || 'Error')); });
 window.addEventListener('unhandledrejection', function (e) { var r = e && e.reason; push('rejection', r ? String(r) : 'Promise rejected'); });
 try { (function (ce) { console.error = function () { push('console', Array.prototype.map.call(arguments, String).join(' ')); return ce.apply(console, arguments); }; })(console.error); } catch (_) {}
+try { (function (cw) { console.warn = function () { push('warn', Array.prototype.map.call(arguments, String).join(' ')); return cw.apply(console, arguments); }; })(console.warn); } catch (_) {}
 // User preferences: which side the button floats on, and how opaque it is.
 // Never fully transparent, so it can always be found and reopened.
 var MIN_OPACITY = 0.2;
@@ -453,6 +454,26 @@ try { var l = document.querySelector('link[rel="icon"]'); if (l && l.href) logo 
 if (!logo) {
   btn.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="6" fill="none" stroke="#ff6310" stroke-width="2"/><path d="M7 17 V7 L12 13 L17 7 V17" fill="none" stroke="#ff6310" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }
+// Severity ring around the button: green = clean, amber = warnings,
+// red = errors. Re-evaluated whenever a message is recorded or cleared.
+function severity() {
+  var worst = 'ok';
+  for (var i = 0; i < E.length; i++) {
+    var k = E[i][0];
+    if (k === 'error' || k === 'rejection' || k === 'console' || k === 'build' || k === 'server') return 'error';
+    if (k === 'warn') worst = 'warn';
+  }
+  return worst;
+}
+function ringColor() {
+  var s = severity();
+  return s === 'error' ? '#e5484d' : (s === 'warn' ? '#d29922' : '#3fb950');
+}
+function refreshRing() {
+  if (!btn) return;
+  btn.style.boxShadow = '0 0 0 2px ' + ringColor() + ',0 8px 24px rgba(0,0,0,0.25)';
+  btn.setAttribute('data-severity', severity());
+}
 function styleBtn() {
   btn.style.cssText = css().btn;
   if (logo) {
@@ -461,10 +482,11 @@ function styleBtn() {
     btn.style.backgroundRepeat = 'no-repeat';
     btn.style.backgroundPosition = 'center';
   }
+  refreshRing();
 }
 styleBtn();
 var panel = null, open = false;
-function badge(k){ return k==='error' ? '#e5484d' : k==='rejection' ? '#b7791f' : '#60a5fa'; }
+function badge(k){ return k==='error' ? '#e5484d' : (k==='rejection' || k==='warn') ? '#d29922' : '#60a5fa'; }
 function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function render() {
   if (!panel) return;
@@ -473,7 +495,7 @@ function render() {
   // Surface the reload port while not connected so a mismatch is obvious.
   if (live !== 'live') status += ' (:' + port + ')';
   var dot = live === 'live' ? '#3fb950' : (live === 'connecting' ? '#d29922' : '#e5484d');
-  var out = '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid ' + sep + '"><b>MontRS dev</b><span style="opacity:0.9;display:inline-flex;align-items:center;gap:6px"><span style="color:' + dot + '">●</span>' + status + '</span></div>';
+  var out = '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid ' + sep + '"><b>MontRS dev</b><span style="opacity:0.9;display:inline-flex;align-items:center;gap:6px"><span style="color:' + dot + '">●</span>' + status + '</span><button class="clear" title="Clear messages" style="' + css().ctrl + '">clear</button></div>';
   // Appearance controls: which side it floats on, and how see-through it is.
   out += '<div style="display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid ' + sep + '">'
     + '<button class="pos-toggle" title="Move the console to the other side" style="' + css().ctrl + '">'
@@ -500,6 +522,10 @@ function render() {
       try { navigator.clipboard.writeText(t); b.textContent = 'copied'; } catch (_) { b.textContent = 'fail'; }
     };
   });
+  var clr = panel.querySelector('.clear');
+  if (clr) {
+    clr.onclick = function () { E.length = 0; refreshRing(); render(); };
+  }
   var op = panel.querySelector('.op');
   if (op) {
     op.oninput = function () {
