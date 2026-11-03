@@ -1,0 +1,7 @@
+[package]
+name = "montrs-fluid"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+wgpu = { version = "30", default-features = false, features = ["vulkan", "metal"] }

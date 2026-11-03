@@ -4,6 +4,8 @@ resolver = "2"
 default-members = [
     "packages/agentignore",
     "packages/env",
+    "packages/montrs-3d",
+    "packages/montrs-fluid",
     "packages/sigstore",
     "packages/registry",
     "packages/plugin",
@@ -51,6 +53,8 @@ default-members = [
 members = [
     "packages/agentignore",
     "packages/env",
+    "packages/montrs-3d",
+    "packages/montrs-fluid",
     "packages/sigstore",
     "packages/registry",
     "packages/plugin",
