@@ -401,6 +401,22 @@
       }
     },
     {
+      "description": "Capability provided by package montrs-3d. Refer to its README for details.",
+      "name": "montrs_pkg_montrs-3d",
+      "parameters": {
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
+      "description": "Capability provided by package montrs-fluid. Refer to its README for details.",
+      "name": "montrs_pkg_montrs-fluid",
+      "parameters": {
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
       "description": "Capability provided by package motion. MUST follow invariants defined in agent.json under packages['motion'].invariants",
       "name": "montrs_pkg_motion",
       "parameters": {
