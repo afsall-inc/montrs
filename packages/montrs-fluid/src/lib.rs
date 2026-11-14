@@ -19,7 +19,7 @@ impl Vec3 {
         Self::new(0.0, 0.0, 0.0)
     }
 
-    pub fn add(self, other: Vec3) -> Self {
+    pub fn plus(self, other: Vec3) -> Self {
         Self {
             x: self.x + other.x,
             y: self.y + other.y,
@@ -91,10 +91,72 @@ impl ParticleSystem {
             let accel = particle
                 .velocity
                 .scale(dt)
-                .add(self.gravity.scale(dt * dt * 0.5));
-            particle.velocity = particle.velocity.add(accel).scale(self.damping);
+                .plus(self.gravity.scale(dt * dt * 0.5));
+            particle.velocity =
+                particle.velocity.plus(accel).scale(self.damping);
             let displacement = particle.velocity.scale(dt);
-            particle.position = particle.position.add(displacement);
+            particle.position = particle.position.plus(displacement);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn vec3_zero_has_zero_length() {
+        assert_eq!(Vec3::zero().length(), 0.0);
+    }
+
+    #[test]
+    fn vec3_plus_adds_components() {
+        let a = Vec3::new(1.0, 2.0, 3.0);
+        let b = Vec3::new(4.0, 5.0, 6.0);
+        let c = a.plus(b);
+        assert_eq!(c.x, 5.0);
+        assert_eq!(c.y, 7.0);
+        assert_eq!(c.z, 9.0);
+    }
+
+    #[test]
+    fn vec3_scale_scales_components() {
+        let v = Vec3::new(1.0, 2.0, 3.0).scale(2.0);
+        assert_eq!(v.x, 2.0);
+        assert_eq!(v.y, 4.0);
+        assert_eq!(v.z, 6.0);
+    }
+
+    #[test]
+    fn vec3_dot_product() {
+        let a = Vec3::new(1.0, 0.0, 0.0);
+        let b = Vec3::new(0.0, 1.0, 0.0);
+        assert_eq!(a.dot(b), 0.0);
+        let c = Vec3::new(1.0, 2.0, 3.0);
+        assert_eq!(c.dot(c), 14.0);
+    }
+
+    #[test]
+    fn particle_update_moves_down() {
+        let mut sys = ParticleSystem::new();
+        sys.spawn(Vec3::new(0.0, 10.0, 0.0), Vec3::new(0.0, 0.0, 0.0));
+        let before = sys.particles[0].position.y;
+        sys.update(0.1);
+        assert!(sys.particles[0].position.y < before);
+    }
+
+    #[test]
+    fn particle_update_no_particles_is_noop() {
+        let mut sys = ParticleSystem::new();
+        sys.update(0.1);
+        assert!(sys.particles.is_empty());
+    }
+
+    #[test]
+    fn particle_update_negative_dt_is_clamped() {
+        let mut sys = ParticleSystem::new();
+        sys.spawn(Vec3::new(0.0, 10.0, 0.0), Vec3::new(0.0, 0.0, 0.0));
+        sys.update(-1.0);
+        assert_eq!(sys.particles[0].position.y, 10.0);
     }
 }
