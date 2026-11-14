@@ -245,6 +245,8 @@ cargo clippy --workspace -- -D warnings
 | [metadata](packages/metadata/README.md) | `montrs.toml` single source of truth. |
 | [mobile](packages/mobile/README.md) | Mobile platform adapter (Android/iOS shells). |
 | [montrs](packages/montrs/README.md) | Facade crate re-exporting the framework. |
+| [montrs-3d](packages/montrs-3d/README.md) | Standalone wgpu 30 renderer for 3D scenes. |
+| [montrs-fluid](packages/montrs-fluid/README.md) | Particle dynamics and fluid simulation primitives. |
 | [motion](packages/motion/README.md) | Springs, tweens, keyframes, gestures, SVG/CSS animation. |
 | [orm](packages/orm/README.md) | SQL-first, backend-agnostic database abstraction. |
 | [platform](packages/platform/README.md) | `Target` enum and `PlatformAdapter` trait. |

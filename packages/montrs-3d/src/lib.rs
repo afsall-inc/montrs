@@ -11,6 +11,7 @@
 use std::sync::Arc;
 
 /// A stub renderer that will become a proper wgpu 30 scene renderer.
+#[allow(dead_code)]
 pub struct Scene3D {
     device: Option<Arc<wgpu::Device>>,
     queue: Option<Arc<wgpu::Queue>>,
