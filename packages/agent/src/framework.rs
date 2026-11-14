@@ -81,6 +81,10 @@ pub const IMAGE_OPTIMIZER_INVARIANTS: &str =
     include_str!("../../../packages/image-optimizer/docs/invariants.md");
 pub const COMMAND_INVARIANTS: &str =
     include_str!("../../../packages/command/docs/invariants.md");
+pub const MONTRS_3D_INVARIANTS: &str =
+    include_str!("../../../packages/montrs-3d/docs/invariants.md");
+pub const MONTRS_FLUID_INVARIANTS: &str =
+    include_str!("../../../packages/montrs-fluid/docs/invariants.md");
 
 pub const AGENT_INDEX: &str = include_str!("../../../docs/agent/index.md");
 pub const APP_DEVELOPER_PROMPT: &str =
@@ -132,5 +136,7 @@ pub fn get_framework_invariants()
     m.insert("image-core", IMAGE_CORE_INVARIANTS);
     m.insert("image-optimizer", IMAGE_OPTIMIZER_INVARIANTS);
     m.insert("command", COMMAND_INVARIANTS);
+    m.insert("montrs-3d", MONTRS_3D_INVARIANTS);
+    m.insert("montrs-fluid", MONTRS_FLUID_INVARIANTS);
     m
 }
