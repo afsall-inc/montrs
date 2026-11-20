@@ -194,8 +194,8 @@ Packages are organized into layers. A package at layer N may depend on packages 
 |---|---|---|
 | **0 (Core)** | `platform`, `core`, `runtime`, `app-abi`, `validator` | No `montrs-*` deps (except `core` → `platform`) |
 | **1 (Foundation)** | `utils`, `metadata`, `agentignore`, `content`, `i18n`, `image-core` | Only layer 0 |
-| **2 (Feature)** | `agent`, `orm`, `fmt`, `bench`, `prdoc`, `haptics`, `motion`, `icons`, `ui`, `test`, `state`, `table-core`, `command`, `env`, `log`, `deps`, `lockfile`, `tool`, `registry`, `plugin`, `runner`, `shell`, `services`, `sigstore`, `auth`, `build`, `build-core`, `build-watch`, `build-serve`, `hot-reload`, `hotpatch`, `dev-hotpatch`, `hotkeys-core`, `hotkeys-web`, `image-optimizer` | Only layers 0-1 |
-| **3 (Shell)** | `cli`, `desktop`, `mobile`, `web`, `renderer`, `dev-shell`, `proxy`, `montrs` | Any layer |
+| **2 (Feature)** | `agent`, `orm`, `fmt`, `bench`, `prdoc`, `haptics`, `motion`, `icons`, `ui`, `test`, `state`, `table-core`, `command`, `env`, `log`, `deps`, `lockfile`, `tool`, `registry`, `plugin`, `runner`, `shell`, `services`, `sigstore`, `auth`, `build`, `build-core`, `build-watch`, `build-serve`, `hot-reload`, `hotpatch`, `dev-hotpatch`, `hotkeys-core`, `hotkeys-web`, `image-optimizer`, `fluid` | Only layers 0-1 |
+| **3 (Shell)** | `cli`, `desktop`, `mobile`, `web`, `renderer`, `dev-shell`, `proxy`, `montrs`, `3d` | Any layer |
 
 Layer numbers live in each crate's `Cargo.toml` under
 `[package.metadata.montrs] layer = "…"`; `montrs agent check` enforces that a
