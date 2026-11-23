@@ -4442,11 +4442,13 @@ dependencies = [
 name = "montrs"
 version = "0.1.0"
 dependencies = [
+ "montrs-3d",
  "montrs-cli",
  "montrs-command",
  "montrs-content",
  "montrs-core",
  "montrs-desktop",
+ "montrs-fluid",
  "montrs-haptics",
  "montrs-hotkeys-core",
  "montrs-hotkeys-web",

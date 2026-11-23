@@ -35,8 +35,12 @@ pub use montrs_command as command;
 #[cfg(feature = "content")]
 pub use montrs_content as content;
 pub use montrs_core as core;
+#[cfg(feature = "three-d")]
+pub use montrs_3d as montrs_3d;
 #[cfg(feature = "desktop")]
 pub use montrs_desktop as desktop;
+#[cfg(feature = "fluid")]
+pub use montrs_fluid as fluid;
 #[cfg(feature = "haptics")]
 pub use montrs_haptics as haptics;
 #[cfg(feature = "hotkeys")]
