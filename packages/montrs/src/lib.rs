@@ -31,7 +31,7 @@
 //! The MontRS Framework - A full-stack Rust framework.
 
 #[cfg(feature = "three-d")]
-pub use montrs_3d;
+pub use montrs_3d as three_d;
 #[cfg(feature = "command")]
 pub use montrs_command as command;
 #[cfg(feature = "content")]
