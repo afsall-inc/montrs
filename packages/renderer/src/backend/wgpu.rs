@@ -67,18 +67,19 @@ pub struct WgpuRenderer<'a> {
 
 impl<'a> WgpuRenderer<'a> {
     pub async fn new(window: Arc<winit::window::Window>) -> Self {
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::default());
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         let surface = instance.create_surface(window).unwrap();
         let adapter = instance
             .request_adapter(&wgpu::RequestAdapterOptions {
                 power_preference: wgpu::PowerPreference::HighPerformance,
                 compatible_surface: Some(&surface),
                 force_fallback_adapter: false,
+                apply_limit_buckets: false,
             })
             .await
             .unwrap();
         let (device, queue) = adapter
-            .request_device(&wgpu::DeviceDescriptor::default(), None)
+            .request_device(&wgpu::DeviceDescriptor::default())
             .await
             .unwrap();
         let formats = surface.get_capabilities(&adapter).formats;
@@ -90,6 +91,7 @@ impl<'a> WgpuRenderer<'a> {
             height: 600,
             present_mode: wgpu::PresentMode::Fifo,
             alpha_mode: wgpu::CompositeAlphaMode::Auto,
+            color_space: wgpu::SurfaceColorSpace::Auto,
             view_formats: vec![],
             desired_maximum_frame_latency: 2,
         };
@@ -132,10 +134,15 @@ impl<'a> WgpuRenderer<'a> {
 
 impl Renderer for WgpuRenderer<'_> {
     fn begin(&mut self, _viewport: &Viewport) {
-        let frame = self
-            .surface
-            .get_current_texture()
-            .expect("Failed to acquire swap chain texture");
+        let frame = match self.surface.get_current_texture() {
+            wgpu::CurrentSurfaceTexture::Success(t) => t,
+            wgpu::CurrentSurfaceTexture::Suboptimal(t) => t,
+            wgpu::CurrentSurfaceTexture::Timeout => panic!("Timeout acquiring surface texture"),
+            wgpu::CurrentSurfaceTexture::Occluded => panic!("Surface occluded"),
+            wgpu::CurrentSurfaceTexture::Outdated => panic!("Surface outdated - needs reconfigure"),
+            wgpu::CurrentSurfaceTexture::Lost => panic!("Surface lost"),
+            wgpu::CurrentSurfaceTexture::Validation => panic!("Validation error acquiring surface texture"),
+        };
         let view = frame
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
@@ -236,6 +243,7 @@ impl Renderer for WgpuRenderer<'_> {
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                 view,
                 resolve_target: None,
+                depth_slice: None,
                 ops: wgpu::Operations {
                     load: wgpu::LoadOp::Load,
                     store: wgpu::StoreOp::Store,
@@ -244,6 +252,7 @@ impl Renderer for WgpuRenderer<'_> {
             depth_stencil_attachment: None,
             occlusion_query_set: None,
             timestamp_writes: None,
+            multiview_mask: None,
         });
         rp.set_pipeline(self.quad_pipeline.get_pipeline());
         rp.set_vertex_buffer(0, vertex_buffer.slice(..));
@@ -344,6 +353,7 @@ impl Renderer for WgpuRenderer<'_> {
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                 view,
                 resolve_target: None,
+                depth_slice: None,
                 ops: wgpu::Operations {
                     load: wgpu::LoadOp::Load,
                     store: wgpu::StoreOp::Store,
@@ -352,6 +362,7 @@ impl Renderer for WgpuRenderer<'_> {
             depth_stencil_attachment: None,
             occlusion_query_set: None,
             timestamp_writes: None,
+            multiview_mask: None,
         });
         rp.set_pipeline(self.quad_pipeline.get_pipeline());
         rp.set_vertex_buffer(0, vertex_buffer.slice(..));
@@ -403,6 +414,7 @@ impl Renderer for WgpuRenderer<'_> {
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                 view,
                 resolve_target: None,
+                depth_slice: None,
                 ops: wgpu::Operations {
                     load: wgpu::LoadOp::Load,
                     store: wgpu::StoreOp::Store,
@@ -411,6 +423,7 @@ impl Renderer for WgpuRenderer<'_> {
             depth_stencil_attachment: None,
             occlusion_query_set: None,
             timestamp_writes: None,
+            multiview_mask: None,
         });
         self.image_pipeline.draw(
             &mut rp,
@@ -443,6 +456,7 @@ impl Renderer for WgpuRenderer<'_> {
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                 view,
                 resolve_target: None,
+                depth_slice: None,
                 ops: wgpu::Operations {
                     load: wgpu::LoadOp::Load,
                     store: wgpu::StoreOp::Store,
@@ -451,6 +465,7 @@ impl Renderer for WgpuRenderer<'_> {
             depth_stencil_attachment: None,
             occlusion_query_set: None,
             timestamp_writes: None,
+            multiview_mask: None,
         });
     }
 
@@ -539,6 +554,7 @@ impl Renderer for WgpuRenderer<'_> {
                         wgpu::RenderPassColorAttachment {
                             view,
                             resolve_target: None,
+                            depth_slice: None,
                             ops: wgpu::Operations {
                                 load: wgpu::LoadOp::Clear(wgpu::Color {
                                     r: 0.1,
@@ -553,6 +569,7 @@ impl Renderer for WgpuRenderer<'_> {
                     depth_stencil_attachment: None,
                     occlusion_query_set: None,
                     timestamp_writes: None,
+                    multiview_mask: None,
                 });
 
             let batch = std::mem::take(&mut self.quad_batch);
@@ -564,10 +581,6 @@ impl Renderer for WgpuRenderer<'_> {
 
         if let Some(encoder) = self.current_encoder.take() {
             self.queue.submit(std::iter::once(encoder.finish()));
-        }
-
-        if let Some(frame) = self.current_frame.take() {
-            frame.present();
         }
 
         let size = self.viewport.physical_size();

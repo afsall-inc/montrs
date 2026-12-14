@@ -126,6 +126,16 @@ impl TextPipeline {
 
 #[cfg(not(feature = "text"))]
 impl TextPipeline {
+    #[cfg(feature = "wgpu-backend")]
+    pub fn new(
+        _device: &wgpu::Device,
+        _queue: &wgpu::Queue,
+        _format: wgpu::TextureFormat,
+    ) -> Self {
+        Self
+    }
+
+    #[cfg(not(feature = "wgpu-backend"))]
     pub fn new(_device: &(), _queue: &(), _format: ()) -> Self {
         Self
     }
@@ -142,6 +152,17 @@ impl TextPipeline {
 
     pub fn set_viewport(&mut self, _width: u32, _height: u32) {}
 
+    #[cfg(feature = "wgpu-backend")]
+    pub fn flush(
+        &mut self,
+        _device: &wgpu::Device,
+        _queue: &wgpu::Queue,
+        _encoder: &mut wgpu::CommandEncoder,
+        _view: &wgpu::TextureView,
+    ) {
+    }
+
+    #[cfg(not(feature = "wgpu-backend"))]
     pub fn flush(
         &mut self,
         _device: &(),
@@ -151,6 +172,17 @@ impl TextPipeline {
     ) {
     }
 
+    #[cfg(feature = "wgpu-backend")]
+    pub fn resize(
+        &mut self,
+        _device: &wgpu::Device,
+        _queue: &wgpu::Queue,
+        _width: u32,
+        _height: u32,
+    ) {
+    }
+
+    #[cfg(not(feature = "wgpu-backend"))]
     pub fn resize(
         &mut self,
         _device: &(),
