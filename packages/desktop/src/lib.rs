@@ -182,52 +182,74 @@ pub fn run_native(
     title: &str,
     renderer: &mut dyn montrs_renderer::Renderer,
 ) -> Result<(), DesktopError> {
-    use std::sync::Arc;
-    use winit::{
-        event::{Event, WindowEvent},
-        event_loop::{ControlFlow, EventLoop},
-        window::WindowBuilder,
-    };
+    // winit 0.30 removed the closure-based event loop: window creation and
+    // event handling live in `ApplicationHandler`, mirroring `WebviewApp`.
+    struct NativeApp<'a> {
+        title: String,
+        renderer: &'a mut dyn montrs_renderer::Renderer,
+        window: Option<std::sync::Arc<winit::window::Window>>,
+        error: Option<DesktopError>,
+    }
 
-    let event_loop = EventLoop::new()?;
-    let window =
-        Arc::new(WindowBuilder::new().with_title(title).build(&event_loop)?);
-
-    event_loop.run(move |event, _window_target, control_flow| {
-        *control_flow = ControlFlow::Poll;
-
-        match event {
-            Event::WindowEvent {
-                event: WindowEvent::CloseRequested,
-                ..
-            } => {
-                *control_flow = ControlFlow::Exit;
+    impl winit::application::ApplicationHandler for NativeApp<'_> {
+        fn resumed(&mut self, event_loop: &winit::event_loop::ActiveEventLoop) {
+            if self.window.is_some() || self.error.is_some() {
+                return;
             }
-            Event::WindowEvent {
-                event: WindowEvent::Resized(size),
-                ..
-            } => {
-                let _ = size;
+            let attributes = winit::window::Window::default_attributes()
+                .with_title(self.title.clone());
+            match event_loop.create_window(attributes) {
+                Ok(window) => {
+                    self.window = Some(std::sync::Arc::new(window));
+                }
+                Err(e) => {
+                    self.error = Some(DesktopError::Window(e.to_string()));
+                    event_loop.exit();
+                }
             }
-            Event::WindowEvent {
-                event: WindowEvent::RedrawRequested,
-                ..
-            } => {
-                let size = window.inner_size();
-                let viewport = montrs_renderer::Viewport::new(
-                    size.width as f32,
-                    size.height as f32,
-                    1.0,
-                );
-                renderer.begin(&viewport);
-                renderer.finish();
-                window.request_redraw();
-            }
-            _ => {}
         }
-    })?;
 
-    Ok(())
+        fn window_event(
+            &mut self,
+            event_loop: &winit::event_loop::ActiveEventLoop,
+            _window_id: winit::window::WindowId,
+            event: winit::event::WindowEvent,
+        ) {
+            match event {
+                winit::event::WindowEvent::CloseRequested => {
+                    event_loop.exit();
+                }
+                winit::event::WindowEvent::RedrawRequested => {
+                    if let Some(window) = &self.window {
+                        let size = window.inner_size();
+                        let viewport = montrs_renderer::Viewport::new(
+                            size.width as f32,
+                            size.height as f32,
+                            1.0,
+                        );
+                        self.renderer.begin(&viewport);
+                        self.renderer.finish();
+                        window.request_redraw();
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    let event_loop = winit::event_loop::EventLoop::new()?;
+    event_loop.set_control_flow(winit::event_loop::ControlFlow::Poll);
+    let mut app = NativeApp {
+        title: title.to_string(),
+        renderer,
+        window: None,
+        error: None,
+    };
+    event_loop.run_app(&mut app)?;
+    match app.error {
+        Some(error) => Err(error),
+        None => Ok(()),
+    }
 }
 
 #[derive(Debug, Error)]
