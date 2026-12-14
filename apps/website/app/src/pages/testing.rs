@@ -43,7 +43,9 @@ assert_eq!(response.status, 200);"#;
     view! {
         <div class="page-container py-12">
             <div class="mb-10">
-                <p class="text-sm font-medium text-primary">"Testing"</p>
+                <p class="text-sm font-medium text-primary">
+                    "Testing"
+                </p>
                 <h1 class="mt-2 text-3xl font-bold tracking-tight">
                     "Deterministic tests for a deterministic framework"
                 </h1>
@@ -53,7 +55,6 @@ assert_eq!(response.status, 200);"#;
                     integration tests never need a live server."
                 </p>
             </div>
-
             <div class="grid gap-4 md:grid-cols-3">
                 {pillars.into_iter().map(|(title, desc, cmd)| view! {
                     <Card>
@@ -67,41 +68,62 @@ assert_eq!(response.status, 200);"#;
                     </Card>
                 }).collect_view()}
             </div>
-
             <div class="mt-10 grid gap-6 lg:grid-cols-2">
                 <section>
-                    <h2 class="text-xl font-semibold">"Fluent assertions"</h2>
+                    <h2 class="text-xl font-semibold">
+                        "Fluent assertions"
+                    </h2>
                     <p class="mt-2 text-sm text-muted-foreground">
                         "Readable failures, negation, and no custom macros."
                     </p>
-                    <pre class="mt-4 overflow-x-auto rounded-xl border bg-muted/40 p-4 text-xs leading-relaxed"><code>{unit_snippet}</code></pre>
+                    <pre class="mt-4 overflow-x-auto rounded-xl border bg-muted/40 p-4 text-xs leading-relaxed">
+                        <code>
+                            {unit_snippet}
+                        </code>
+                    </pre>
                 </section>
                 <section>
-                    <h2 class="text-xl font-semibold">"In-process Loader tests"</h2>
+                    <h2 class="text-xl font-semibold">
+                        "In-process Loader tests"
+                    </h2>
                     <p class="mt-2 text-sm text-muted-foreground">
                         "TestRuntime runs the real request path without binding a port."
                     </p>
-                    <pre class="mt-4 overflow-x-auto rounded-xl border bg-muted/40 p-4 text-xs leading-relaxed"><code>{runtime_snippet}</code></pre>
+                    <pre class="mt-4 overflow-x-auto rounded-xl border bg-muted/40 p-4 text-xs leading-relaxed">
+                        <code>
+                            {runtime_snippet}
+                        </code>
+                    </pre>
                 </section>
             </div>
-
             <div class="mt-10 rounded-xl border bg-muted/20 p-6">
-                <h2 class="text-lg font-semibold">"Reporting"</h2>
+                <h2 class="text-lg font-semibold">
+                    "Reporting"
+                </h2>
                 <p class="mt-2 text-sm text-muted-foreground">
                     "The CLI emits human, JSON, or JUnit reports for CI."
                 </p>
                 <div class="mt-4 flex flex-wrap gap-2 font-mono text-xs">
-                    <code class="rounded-md border bg-background px-2.5 py-1.5">"montrs test"</code>
-                    <code class="rounded-md border bg-background px-2.5 py-1.5">"montrs test --report junit --output test-results.xml"</code>
-                    <code class="rounded-md border bg-background px-2.5 py-1.5">"montrs bench"</code>
+                    <code class="rounded-md border bg-background px-2.5 py-1.5">
+                        "montrs test"
+                    </code>
+                    <code class="rounded-md border bg-background px-2.5 py-1.5">
+                        "montrs test --report junit --output test-results.xml"
+                    </code>
+                    <code class="rounded-md border bg-background px-2.5 py-1.5">
+                        "montrs bench"
+                    </code>
                 </div>
             </div>
-
             <p class="mt-8 text-sm text-muted-foreground">
                 "Read the full guide in "
-                <a href="/docs" class="font-medium text-primary hover:underline">"the docs"</a>
+                <a href="/docs" class="font-medium text-primary hover:underline">
+                    "the docs"
+                </a>
                 ", or explore "
-                <a href="/cli" class="font-medium text-primary hover:underline">"the CLI"</a>
+                <a href="/cli" class="font-medium text-primary hover:underline">
+                    "the CLI"
+                </a>
                 "."
             </p>
         </div>

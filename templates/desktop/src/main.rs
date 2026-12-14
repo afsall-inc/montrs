@@ -9,15 +9,18 @@
 //! Serving over loopback (instead of `file://`) keeps absolute asset paths such
 //! as `/pkg/front_bg.wasm` working inside the webview.
 
-use std::io::{Read, Write};
-use std::net::TcpListener;
-use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use std::thread;
+use std::{
+    io::{Read, Write},
+    net::TcpListener,
+    path::{Path, PathBuf},
+    sync::Arc,
+    thread,
+};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let site = PathBuf::from(
-        std::env::var("MONTRS_SITE_ROOT").unwrap_or_else(|_| "target/site".into()),
+        std::env::var("MONTRS_SITE_ROOT")
+            .unwrap_or_else(|_| "target/site".into()),
     );
 
     let url = if site.join("index.html").is_file() {
@@ -55,7 +58,9 @@ fn serve(root: PathBuf) -> std::io::Result<u16> {
                 let path = path.split('?').next().unwrap_or("/");
                 let (status, body) = resolve(&root, path);
                 let header = format!(
-                    "HTTP/1.1 {status}\r\nContent-Type: {}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
+                    "HTTP/1.1 {status}\r\nContent-Type: {}\r\nContent-Length: \
+                     {}\r\nCache-Control: no-store\r\nConnection: \
+                     close\r\n\r\n",
                     content_type(path),
                     body.len()
                 );
@@ -70,7 +75,11 @@ fn serve(root: PathBuf) -> std::io::Result<u16> {
 
 fn resolve(root: &Path, path: &str) -> (&'static str, Vec<u8>) {
     let relative = path.trim_start_matches('/');
-    let relative = if relative.is_empty() { "index.html" } else { relative };
+    let relative = if relative.is_empty() {
+        "index.html"
+    } else {
+        relative
+    };
     if relative.contains("..") {
         return ("400 Bad Request", Vec::new());
     }

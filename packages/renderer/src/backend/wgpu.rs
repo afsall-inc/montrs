@@ -67,7 +67,9 @@ pub struct WgpuRenderer<'a> {
 
 impl<'a> WgpuRenderer<'a> {
     pub async fn new(window: Arc<winit::window::Window>) -> Self {
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+        let instance = wgpu::Instance::new(
+            wgpu::InstanceDescriptor::new_without_display_handle(),
+        );
         let surface = instance.create_surface(window).unwrap();
         let adapter = instance
             .request_adapter(&wgpu::RequestAdapterOptions {
@@ -137,11 +139,17 @@ impl Renderer for WgpuRenderer<'_> {
         let frame = match self.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(t) => t,
             wgpu::CurrentSurfaceTexture::Suboptimal(t) => t,
-            wgpu::CurrentSurfaceTexture::Timeout => panic!("Timeout acquiring surface texture"),
+            wgpu::CurrentSurfaceTexture::Timeout => {
+                panic!("Timeout acquiring surface texture")
+            }
             wgpu::CurrentSurfaceTexture::Occluded => panic!("Surface occluded"),
-            wgpu::CurrentSurfaceTexture::Outdated => panic!("Surface outdated - needs reconfigure"),
+            wgpu::CurrentSurfaceTexture::Outdated => {
+                panic!("Surface outdated - needs reconfigure")
+            }
             wgpu::CurrentSurfaceTexture::Lost => panic!("Surface lost"),
-            wgpu::CurrentSurfaceTexture::Validation => panic!("Validation error acquiring surface texture"),
+            wgpu::CurrentSurfaceTexture::Validation => {
+                panic!("Validation error acquiring surface texture")
+            }
         };
         let view = frame
             .texture
