@@ -1,6 +1,9 @@
 //! `montrs-lang` — declarative pipe language for `montrs-modeling`.
 
-use montrs_modeling::{BoolOp, PolyMesh, Vec3, primitives};
+use montrs_modeling::{
+    BoolOp, FaceSelector, PolyMesh, Vec3, extrude_faces, face_normal,
+    primitives, select_faces, solidify_mesh,
+};
 use std::collections::HashMap;
 
 /// Errors produced while parsing or evaluating a pipe-language script.
@@ -388,6 +391,24 @@ fn eval_primitive(call: &Call) -> Result<PolyMesh, LangError> {
     }
 }
 
+fn parse_selector(arg: &Arg) -> Result<FaceSelector, String> {
+    match arg {
+        Arg::Ident(s) => match s.as_str() {
+            "all" => Ok(FaceSelector::All),
+            "top" => Ok(FaceSelector::Top),
+            "bottom" => Ok(FaceSelector::Bottom),
+            "front" => Ok(FaceSelector::Front),
+            "back" => Ok(FaceSelector::Back),
+            "left" => Ok(FaceSelector::Left),
+            "right" => Ok(FaceSelector::Right),
+            "sides" | "side" => Ok(FaceSelector::Sides),
+            other => Err(format!("unknown selector `{other}`")),
+        },
+        Arg::Num(n) => Ok(FaceSelector::Op(*n as u32)),
+        _ => Err("expected selector argument".to_string()),
+    }
+}
+
 fn eval_tool_arg(call: &Call) -> Result<PolyMesh, LangError> {
     if call.args.len() != 1 {
         return Err(LangError::Eval {
@@ -502,12 +523,105 @@ fn eval_op(call: &Call, mut mesh: PolyMesh) -> Result<PolyMesh, LangError> {
             let tool = eval_tool_arg(call)?;
             Ok(mesh.boolean(&tool, BoolOp::Intersection, call.line as u32))
         }
-        "extrude" | "bevel" | "solidify" | "deform" | "subdiv" | "shell"
-        | "loft" | "sweep" | "pattern_linear" | "pattern_radial" | "repair"
-        | "decimate" => Err(LangError::Unsupported {
-            name: call.name.clone(),
-            line: call.line,
-        }),
+        "extrude" => {
+            if call.args.len() != 2 {
+                return Err(LangError::Eval {
+                    name: call.name.clone(),
+                    line: call.line,
+                    message: "extrude expects (selector, depth)".to_string(),
+                });
+            }
+            let selector =
+                parse_selector(&call.args[0]).map_err(|message| {
+                    LangError::Eval {
+                        name: call.name.clone(),
+                        line: call.line,
+                        message,
+                    }
+                })?;
+            let depth = match &call.args[1] {
+                Arg::Num(n) => *n,
+                _ => {
+                    return Err(LangError::Eval {
+                        name: call.name.clone(),
+                        line: call.line,
+                        message: "extrude depth must be numeric".to_string(),
+                    });
+                }
+            };
+            let faces = select_faces(&mesh, &selector);
+            if faces.is_empty() {
+                return Err(LangError::Eval {
+                    name: call.name.clone(),
+                    line: call.line,
+                    message: "extrude selector matched no faces".to_string(),
+                });
+            }
+            let direction = face_normal(&mesh, faces[0]);
+            extrude_faces(
+                &mut mesh,
+                &faces,
+                direction,
+                depth,
+                call.line as u32,
+            );
+            Ok(mesh)
+        }
+        "solidify" => {
+            if call.args.len() != 1 {
+                return Err(LangError::Eval {
+                    name: call.name.clone(),
+                    line: call.line,
+                    message: "solidify expects a thickness".to_string(),
+                });
+            }
+            let thickness = match &call.args[0] {
+                Arg::Num(n) => *n,
+                _ => {
+                    return Err(LangError::Eval {
+                        name: call.name.clone(),
+                        line: call.line,
+                        message: "solidify thickness must be numeric"
+                            .to_string(),
+                    });
+                }
+            };
+            solidify_mesh(&mut mesh, thickness, false, call.line as u32);
+            Ok(mesh)
+        }
+        "delete" | "remove" => {
+            if call.args.len() != 1 {
+                return Err(LangError::Eval {
+                    name: call.name.clone(),
+                    line: call.line,
+                    message: "delete expects a selector".to_string(),
+                });
+            }
+            let selector =
+                parse_selector(&call.args[0]).map_err(|message| {
+                    LangError::Eval {
+                        name: call.name.clone(),
+                        line: call.line,
+                        message,
+                    }
+                })?;
+            let faces = select_faces(&mesh, &selector);
+            mesh.faces = mesh
+                .faces
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| !faces.contains(i))
+                .map(|(_, f)| f.clone())
+                .collect();
+            Ok(mesh)
+        }
+        "bevel" | "deform" | "subdiv" | "shell" | "loft" | "sweep"
+        | "pattern_linear" | "pattern_radial" | "repair" | "decimate" => {
+            Err(LangError::Unsupported {
+                name: call.name.clone(),
+                line: call.line,
+            })
+        }
         _ => Err(LangError::UnknownOp {
             name: call.name.clone(),
             line: call.line,
@@ -624,5 +738,30 @@ mod tests {
     fn reports_syntax_errors_with_line() {
         let err = eval("p = box(1, 1").unwrap_err();
         assert!(matches!(err, LangError::Syntax { line: 1, .. }));
+    }
+
+    #[test]
+    fn evaluates_extrude_selector() {
+        let result = eval("p = box(2, 2, 2) | extrude(top, 2)").unwrap();
+        let mesh = result.last_mesh().unwrap();
+        assert_eq!(mesh.verts.len(), 12);
+        assert_eq!(mesh.faces.len(), 10);
+        let volume = montrs_modeling::mesh_volume(mesh);
+        assert!((volume - 16.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn evaluates_solidify() {
+        let result = eval("p = box(2, 2, 2) | solidify(0.2)").unwrap();
+        let mesh = result.last_mesh().unwrap();
+        assert_eq!(mesh.verts.len(), 16);
+        assert_eq!(mesh.faces.len(), 12);
+    }
+
+    #[test]
+    fn evaluates_delete_selector() {
+        let result = eval("p = box(2, 2, 2) | delete(top)").unwrap();
+        let mesh = result.last_mesh().unwrap();
+        assert_eq!(mesh.faces.len(), 5);
     }
 }

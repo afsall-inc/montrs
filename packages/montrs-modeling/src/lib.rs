@@ -689,6 +689,140 @@ pub enum FaceSelector {
     Not(Box<FaceSelector>),
 }
 
+fn face_centroid(mesh: &PolyMesh, face: &Face) -> Vec3 {
+    if face.verts.is_empty() {
+        return Vec3::ZERO;
+    }
+    let mut sum = Vec3::ZERO;
+    for &vi in &face.verts {
+        sum += mesh.verts.get(vi).copied().unwrap_or(Vec3::ZERO);
+    }
+    sum / (face.verts.len() as f64)
+}
+
+fn component(v: Vec3, axis: usize) -> f64 {
+    match axis {
+        0 => v.x,
+        1 => v.y,
+        _ => v.z,
+    }
+}
+
+fn intersect_indices(a: &[usize], b: &[usize]) -> Vec<usize> {
+    let mut out: Vec<usize> =
+        a.iter().copied().filter(|i| b.contains(i)).collect();
+    out.sort_unstable();
+    out
+}
+
+fn union_indices(a: &[usize], b: &[usize]) -> Vec<usize> {
+    let mut out = a.to_vec();
+    out.extend_from_slice(b);
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
+/// Unit normal of the face at `face_index`.
+pub fn face_normal(mesh: &PolyMesh, face_index: usize) -> Vec3 {
+    mesh.faces
+        .get(face_index)
+        .map(|f| unit_or_zero(face_area_normal(mesh, f)))
+        .unwrap_or(Vec3::ZERO)
+}
+
+/// Select face indices matching `selector`.
+pub fn select_faces(mesh: &PolyMesh, selector: &FaceSelector) -> Vec<usize> {
+    let normals: Vec<Vec3> = mesh
+        .faces
+        .iter()
+        .map(|f| unit_or_zero(face_area_normal(mesh, f)))
+        .collect();
+    let centroids: Vec<Vec3> =
+        mesh.faces.iter().map(|f| face_centroid(mesh, f)).collect();
+    let by_normal = |dir: Vec3, min_dot: f64| -> Vec<usize> {
+        (0..mesh.faces.len())
+            .filter(|&i| normals[i].dot(dir) >= min_dot)
+            .collect()
+    };
+    match selector {
+        FaceSelector::All => (0..mesh.faces.len()).collect(),
+        FaceSelector::Top => by_normal(Vec3::Z, 0.9),
+        FaceSelector::Bottom => by_normal(-Vec3::Z, 0.9),
+        FaceSelector::Front => by_normal(-Vec3::Y, 0.9),
+        FaceSelector::Back => by_normal(Vec3::Y, 0.9),
+        FaceSelector::Left => by_normal(-Vec3::X, 0.9),
+        FaceSelector::Right => by_normal(Vec3::X, 0.9),
+        FaceSelector::Sides => (0..mesh.faces.len())
+            .filter(|&i| normals[i].z.abs() <= 0.1)
+            .collect(),
+        FaceSelector::Normal(n, tol) => {
+            let dir = unit_or_zero(*n);
+            if dir.len_sq() <= 1e-24 {
+                Vec::new()
+            } else {
+                by_normal(dir, *tol)
+            }
+        }
+        FaceSelector::Op(op) => (0..mesh.faces.len())
+            .filter(|&i| mesh.faces[i].op_id == *op)
+            .collect(),
+        FaceSelector::Tag(_) => Vec::new(),
+        FaceSelector::MaxZ => {
+            let max = centroids
+                .iter()
+                .map(|c| c.z)
+                .fold(f64::NEG_INFINITY, f64::max);
+            (0..mesh.faces.len())
+                .filter(|&i| (centroids[i].z - max).abs() <= 1e-9)
+                .collect()
+        }
+        FaceSelector::MinZ => {
+            let min =
+                centroids.iter().map(|c| c.z).fold(f64::INFINITY, f64::min);
+            (0..mesh.faces.len())
+                .filter(|&i| (centroids[i].z - min).abs() <= 1e-9)
+                .collect()
+        }
+        FaceSelector::MX => {
+            let max = centroids
+                .iter()
+                .map(|c| c.x)
+                .fold(f64::NEG_INFINITY, f64::max);
+            (0..mesh.faces.len())
+                .filter(|&i| (centroids[i].x - max).abs() <= 1e-9)
+                .collect()
+        }
+        FaceSelector::MY => {
+            let max = centroids
+                .iter()
+                .map(|c| c.y)
+                .fold(f64::NEG_INFINITY, f64::max);
+            (0..mesh.faces.len())
+                .filter(|&i| (centroids[i].y - max).abs() <= 1e-9)
+                .collect()
+        }
+        FaceSelector::CoordGt(v, axis) => (0..mesh.faces.len())
+            .filter(|&i| component(centroids[i], *axis) > *v)
+            .collect(),
+        FaceSelector::CoordLt(v, axis) => (0..mesh.faces.len())
+            .filter(|&i| component(centroids[i], *axis) < *v)
+            .collect(),
+        FaceSelector::And(a, b) => {
+            intersect_indices(&select_faces(mesh, a), &select_faces(mesh, b))
+        }
+        FaceSelector::Or(a, b) => {
+            union_indices(&select_faces(mesh, a), &select_faces(mesh, b))
+        }
+        FaceSelector::Not(a) => {
+            let excluded = select_faces(mesh, a);
+            (0..mesh.faces.len())
+                .filter(|i| !excluded.contains(i))
+                .collect()
+        }
+    }
+}
+
 fn unit_or_zero(v: Vec3) -> Vec3 {
     let len = v.len();
     if len > 1e-18 { v / len } else { Vec3::ZERO }
@@ -871,14 +1005,68 @@ pub fn bevel_faces(
     unimplemented!()
 }
 
-/// Solidify a mesh (not yet implemented).
+/// Solidify a mesh by adding an inner shell offset by `thickness`.
 pub fn solidify_mesh(
-    _mesh: &mut PolyMesh,
-    _thickness: f64,
+    mesh: &mut PolyMesh,
+    thickness: f64,
     _open_top: bool,
-    _op_id: u32,
+    op_id: u32,
 ) {
-    unimplemented!()
+    if thickness.abs() <= 1e-12
+        || mesh.faces.is_empty()
+        || mesh.verts.is_empty()
+    {
+        return;
+    }
+    let vert_count = mesh.verts.len();
+    let mut accum = vec![Vec3::ZERO; vert_count];
+    for face in &mesh.faces {
+        let n = face_area_normal(mesh, face);
+        for &vi in &face.verts {
+            if let Some(a) = accum.get_mut(vi) {
+                *a += n;
+            }
+        }
+    }
+    let mut inner = Vec::with_capacity(vert_count);
+    for (vi, acc) in accum.iter().enumerate() {
+        let vn = unit_or_zero(*acc);
+        inner.push(mesh.verts[vi] - vn * thickness);
+    }
+    mesh.verts.extend(inner);
+
+    use std::collections::HashMap;
+    let mut edge_count: HashMap<(usize, usize), usize> = HashMap::new();
+    let mut edge_order: HashMap<(usize, usize), (usize, usize)> =
+        HashMap::new();
+    for face in &mesh.faces {
+        let n = face.verts.len();
+        for i in 0..n {
+            let a = face.verts[i];
+            let b = face.verts[(i + 1) % n];
+            let key = if a <= b { (a, b) } else { (b, a) };
+            *edge_count.entry(key).or_insert(0) += 1;
+            edge_order.entry(key).or_insert((a, b));
+        }
+    }
+
+    let mut new_faces: Vec<Face> = Vec::new();
+    for face in &mesh.faces {
+        let mut f = face.clone();
+        f.verts = face.verts.iter().map(|&vi| vi + vert_count).collect();
+        f.verts.reverse();
+        f.op_id = op_id;
+        new_faces.push(f);
+    }
+    for (key, count) in &edge_count {
+        if *count == 1 {
+            let (a, b) = edge_order[key];
+            let mut rim = Face::new(vec![a, a + vert_count, b + vert_count, b]);
+            rim.op_id = op_id;
+            new_faces.push(rim);
+        }
+    }
+    mesh.faces.extend(new_faces);
 }
 
 /// Mirror a mesh across an arbitrary plane.
@@ -1268,5 +1456,46 @@ mod tests {
         mesh.faces.pop();
         let findings = lint_mesh(&mesh);
         assert!(findings.iter().any(|f| f.message.contains("boundary")));
+    }
+
+    #[test]
+    fn selectors_find_box_faces() {
+        let mesh = primitives::box_mesh(2.0, 2.0, 2.0);
+        assert_eq!(select_faces(&mesh, &FaceSelector::All).len(), 6);
+        assert_eq!(select_faces(&mesh, &FaceSelector::Top).len(), 1);
+        assert_eq!(select_faces(&mesh, &FaceSelector::Bottom).len(), 1);
+        assert_eq!(select_faces(&mesh, &FaceSelector::Sides).len(), 4);
+        let top = select_faces(&mesh, &FaceSelector::Top);
+        assert!(face_normal(&mesh, top[0]).dot(Vec3::Z) > 0.9);
+    }
+
+    #[test]
+    fn selector_combinators_and_coords() {
+        let mesh = primitives::box_mesh(2.0, 2.0, 2.0);
+        let top_or_bottom = FaceSelector::Or(
+            Box::new(FaceSelector::Top),
+            Box::new(FaceSelector::Bottom),
+        );
+        assert_eq!(select_faces(&mesh, &top_or_bottom).len(), 2);
+        let not_top = FaceSelector::Not(Box::new(FaceSelector::Top));
+        assert_eq!(select_faces(&mesh, &not_top).len(), 5);
+        let upper = select_faces(&mesh, &FaceSelector::CoordGt(0.0, 2));
+        assert_eq!(upper.len(), 1);
+    }
+
+    #[test]
+    fn solidify_open_quad_produces_closed_shell() {
+        let verts = vec![
+            Vec3::new(0.0, 0.0, 0.0),
+            Vec3::new(1.0, 0.0, 0.0),
+            Vec3::new(1.0, 1.0, 0.0),
+            Vec3::new(0.0, 1.0, 0.0),
+        ];
+        let mut mesh = PolyMesh::new(verts, vec![Face::new(vec![0, 1, 2, 3])]);
+        solidify_mesh(&mut mesh, 0.2, false, 11);
+        assert_eq!(mesh.verts.len(), 8);
+        assert_eq!(mesh.faces.len(), 6);
+        assert!(mesh.verts.iter().any(|v| (v.z + 0.2).abs() < 1e-9));
+        assert!(lint_mesh(&mesh).is_empty());
     }
 }
