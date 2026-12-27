@@ -58,9 +58,10 @@ enum Arg {
     Num(f64),
     List(Vec<f64>),
     Ident(String),
+    Call(Box<Call>),
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 struct Call {
     name: String,
     args: Vec<Arg>,
@@ -268,7 +269,14 @@ impl Parser {
     fn parse_arg(&mut self) -> Result<Arg, LangError> {
         match self.bump() {
             Token::Num(n) => Ok(Arg::Num(n)),
-            Token::Ident(s) => Ok(Arg::Ident(s)),
+            Token::Ident(s) => {
+                if matches!(self.peek(), Token::LParen) {
+                    let call = self.parse_call(s)?;
+                    Ok(Arg::Call(Box::new(call)))
+                } else {
+                    Ok(Arg::Ident(s))
+                }
+            }
             Token::LBracket => {
                 let mut nums = Vec::new();
                 if matches!(self.peek(), Token::RBracket) {
@@ -314,7 +322,7 @@ fn num_args(call: &Call) -> Result<Vec<f64>, LangError> {
         match arg {
             Arg::Num(n) => out.push(*n),
             Arg::List(nums) => out.extend_from_slice(nums),
-            Arg::Ident(_) => {
+            Arg::Ident(_) | Arg::Call(_) => {
                 return Err(LangError::Eval {
                     name: call.name.clone(),
                     line: call.line,
@@ -554,7 +562,7 @@ mod tests {
 
     #[test]
     fn reports_unsupported_booleans() {
-        let err = eval("p = box(1, 1, 1) | cut(0.5)").unwrap_err();
+        let err = eval("p = box(1, 1, 1) | cut(cyl(0.5, 1))").unwrap_err();
         assert!(matches!(err, LangError::Unsupported { .. }));
     }
 
