@@ -547,27 +547,41 @@ fn parse_selector(arg: &Arg) -> Result<FaceSelector, String> {
     }
 }
 
-fn eval_tool_arg(call: &Call) -> Result<PolyMesh, LangError> {
+fn eval_tool_arg(
+    call: &Call,
+    env: &HashMap<String, PolyMesh>,
+) -> Result<PolyMesh, LangError> {
     if call.args.len() != 1 {
         return Err(LangError::Eval {
             name: call.name.clone(),
             line: call.line,
-            message: "boolean operation expects exactly one primitive argument"
+            message: "boolean operation expects exactly one tool argument"
                 .to_string(),
         });
     }
     match &call.args[0] {
         Arg::Call(tool) => eval_primitive(tool),
+        Arg::Ident(name) => {
+            env.get(name).cloned().ok_or_else(|| LangError::UnknownVar {
+                name: name.clone(),
+                line: call.line,
+            })
+        }
         _ => Err(LangError::Eval {
             name: call.name.clone(),
             line: call.line,
-            message: "boolean operation argument must be a primitive call"
+            message: "boolean operation argument must be a primitive call or \
+                      part name"
                 .to_string(),
         }),
     }
 }
 
-fn eval_op(call: &Call, mut mesh: PolyMesh) -> Result<PolyMesh, LangError> {
+fn eval_op(
+    call: &Call,
+    mut mesh: PolyMesh,
+    env: &HashMap<String, PolyMesh>,
+) -> Result<PolyMesh, LangError> {
     match call.name.as_str() {
         "translate" | "at" => {
             let v = num_args(call)?;
@@ -649,16 +663,62 @@ fn eval_op(call: &Call, mut mesh: PolyMesh) -> Result<PolyMesh, LangError> {
             Ok(mesh)
         }
         "mat" => Ok(mesh),
+        "rotate" => {
+            if call.args.len() != 2 {
+                return Err(LangError::Eval {
+                    name: call.name.clone(),
+                    line: call.line,
+                    message: "rotate expects (axis, degrees)".to_string(),
+                });
+            }
+            let axis = match &call.args[0] {
+                Arg::Num(n) if *n == 0.0 || *n == 1.0 || *n == 2.0 => {
+                    *n as usize
+                }
+                Arg::Ident(s) => match s.as_str() {
+                    "x" => 0,
+                    "y" => 1,
+                    "z" => 2,
+                    _ => {
+                        return Err(LangError::Eval {
+                            name: call.name.clone(),
+                            line: call.line,
+                            message: "rotate axis must be x, y, or z"
+                                .to_string(),
+                        });
+                    }
+                },
+                _ => {
+                    return Err(LangError::Eval {
+                        name: call.name.clone(),
+                        line: call.line,
+                        message: "rotate expects an axis".to_string(),
+                    });
+                }
+            };
+            let degrees = match &call.args[1] {
+                Arg::Num(n) => *n,
+                _ => {
+                    return Err(LangError::Eval {
+                        name: call.name.clone(),
+                        line: call.line,
+                        message: "rotate angle must be numeric".to_string(),
+                    });
+                }
+            };
+            mesh.rotate_axis(axis, degrees);
+            Ok(mesh)
+        }
         "cut" | "difference" => {
-            let tool = eval_tool_arg(call)?;
+            let tool = eval_tool_arg(call, env)?;
             Ok(mesh.boolean(&tool, BoolOp::Difference, call.line as u32))
         }
         "union" | "add" => {
-            let tool = eval_tool_arg(call)?;
+            let tool = eval_tool_arg(call, env)?;
             Ok(mesh.boolean(&tool, BoolOp::Union, call.line as u32))
         }
         "intersect" | "intersection" => {
-            let tool = eval_tool_arg(call)?;
+            let tool = eval_tool_arg(call, env)?;
             Ok(mesh.boolean(&tool, BoolOp::Intersection, call.line as u32))
         }
         "extrude" => {
@@ -1044,7 +1104,7 @@ fn eval_line(
                 Head::Call(call) => eval_primitive(&call)?,
             };
             for pipe in stmt.pipes {
-                mesh = eval_op(&pipe, mesh)?;
+                mesh = eval_op(&pipe, mesh, env)?;
             }
             if !order.contains(&stmt.name) {
                 order.push(stmt.name.clone());
@@ -1323,5 +1383,20 @@ mod tests {
     fn if_without_colon_is_syntax_error() {
         let err = eval("p = box(2, 2, 2)\nif volume(p) == 8\n").unwrap_err();
         assert!(matches!(err, LangError::Syntax { line: 2, .. }));
+    }
+
+    #[test]
+    fn evaluates_variable_tool_and_rotate() {
+        let src = "tool = box(1, 1, 4)\npart = box(2, 2, 2) | cut(tool)\nrot \
+                   = cyl(0.5, 4, 12) | rotate(y, 90)\n";
+        let result = eval(src).unwrap();
+        let part = result.part("part").unwrap();
+        assert!((montrs_modeling::mesh_volume(part) - 6.0).abs() < 1e-6);
+        let rot = result.part("rot").unwrap();
+        let (min, max) = montrs_modeling::mesh_bounds(rot).unwrap();
+        assert!((max.x - 2.0).abs() < 1e-9);
+        assert!((min.x + 2.0).abs() < 1e-9);
+        assert!((max.z - 0.5).abs() < 1e-9);
+        assert!((min.z + 0.5).abs() < 1e-9);
     }
 }

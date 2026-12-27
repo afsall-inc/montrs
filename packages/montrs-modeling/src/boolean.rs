@@ -312,29 +312,45 @@ fn boolean_polygons(a: &PolyMesh, b: &PolyMesh, op: BoolOp) -> Vec<Polygon> {
     out
 }
 
+const WELD_TOL: f64 = 1e-6;
+const WELD_CELL: f64 = 1e-5;
+
+fn weld_vertex(
+    v: Vec3,
+    verts: &mut Vec<Vec3>,
+    grid: &mut HashMap<(i64, i64, i64), Vec<usize>>,
+) -> usize {
+    let cx = (v.x / WELD_CELL).floor() as i64;
+    let cy = (v.y / WELD_CELL).floor() as i64;
+    let cz = (v.z / WELD_CELL).floor() as i64;
+    for dx in -1..=1 {
+        for dy in -1..=1 {
+            for dz in -1..=1 {
+                if let Some(bucket) = grid.get(&(cx + dx, cy + dy, cz + dz)) {
+                    for &idx in bucket {
+                        if (verts[idx] - v).len_sq() <= WELD_TOL * WELD_TOL {
+                            return idx;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let idx = verts.len();
+    verts.push(v);
+    grid.entry((cx, cy, cz)).or_default().push(idx);
+    idx
+}
+
 fn polygons_to_mesh(polys: &[Polygon], op_id: u32) -> PolyMesh {
-    const WELD_SCALE: f64 = 1e7;
     let mut verts: Vec<Vec3> = Vec::new();
     let mut faces: Vec<Face> = Vec::new();
-    let mut index: HashMap<(i64, i64, i64), usize> = HashMap::new();
+    let mut grid: HashMap<(i64, i64, i64), Vec<usize>> = HashMap::new();
 
     for poly in polys {
         let mut tri_indices: Vec<usize> = Vec::with_capacity(poly.verts.len());
         for v in &poly.verts {
-            let key = (
-                (v.x * WELD_SCALE).round() as i64,
-                (v.y * WELD_SCALE).round() as i64,
-                (v.z * WELD_SCALE).round() as i64,
-            );
-            let idx = match index.get(&key) {
-                Some(&i) => i,
-                None => {
-                    let i = verts.len();
-                    verts.push(*v);
-                    index.insert(key, i);
-                    i
-                }
-            };
+            let idx = weld_vertex(*v, &mut verts, &mut grid);
             tri_indices.push(idx);
         }
         for i in 1..tri_indices.len().saturating_sub(1) {
@@ -364,7 +380,9 @@ pub fn boolean_mesh(
     op_id: u32,
 ) -> PolyMesh {
     let polys = boolean_polygons(a, b, op);
-    polygons_to_mesh(&polys, op_id)
+    let mut mesh = polygons_to_mesh(&polys, op_id);
+    crate::repair::repair_tjunctions(&mut mesh);
+    mesh
 }
 
 /// Signed volume of a closed mesh (positive with outward-facing winding).

@@ -141,6 +141,78 @@ pub fn extrude(profile: &Profile2D, height: f64) -> Result<PolyMesh, CadError> {
     Ok(PolyMesh::new(verts, faces))
 }
 
+/// Revolve a closed counter-clockwise `(radius, z)` profile around the Z axis.
+pub fn revolve(
+    profile: &[[f64; 2]],
+    segments: usize,
+) -> Result<PolyMesh, CadError> {
+    if profile.len() < 3 {
+        return Err(CadError::Profile(
+            "revolve profile needs at least 3 points".to_string(),
+        ));
+    }
+    if !profile
+        .iter()
+        .all(|p| p[0].is_finite() && p[1].is_finite() && p[0] >= 0.0)
+    {
+        return Err(CadError::Profile(
+            "revolve profile must be finite with radius >= 0".to_string(),
+        ));
+    }
+    let segs = segments.max(3);
+    let mut verts: Vec<Vec3> = Vec::new();
+    let mut rings: Vec<Vec<usize>> = Vec::with_capacity(profile.len());
+    for p in profile {
+        if p[0] <= 1e-12 {
+            let idx = verts.len();
+            verts.push(Vec3::new(0.0, 0.0, p[1]));
+            rings.push(vec![idx]);
+        } else {
+            let mut ids = Vec::with_capacity(segs);
+            for j in 0..segs {
+                let theta = std::f64::consts::TAU * (j as f64) / (segs as f64);
+                let idx = verts.len();
+                verts.push(Vec3::new(
+                    p[0] * theta.cos(),
+                    p[0] * theta.sin(),
+                    p[1],
+                ));
+                ids.push(idx);
+            }
+            rings.push(ids);
+        }
+    }
+
+    let mut faces: Vec<Face> = Vec::new();
+    let n = profile.len();
+    for i in 0..n {
+        let ni = (i + 1) % n;
+        let a = &rings[i];
+        let b = &rings[ni];
+        let a_axis = a.len() == 1;
+        let b_axis = b.len() == 1;
+        if a_axis && b_axis {
+            continue;
+        }
+        for j in 0..segs {
+            let jn = (j + 1) % segs;
+            if a_axis {
+                faces.push(Face::new(vec![a[0], b[jn], b[j]]));
+            } else if b_axis {
+                faces.push(Face::new(vec![a[j], a[jn], b[0]]));
+            } else {
+                faces.push(Face::new(vec![a[j], a[jn], b[jn], b[j]]));
+            }
+        }
+    }
+    if faces.is_empty() {
+        return Err(CadError::Profile(
+            "revolved profile produced no faces".to_string(),
+        ));
+    }
+    Ok(PolyMesh::new(verts, faces))
+}
+
 /// Export a profile as a minimal ASCII DXF LWPOLYLINE document.
 pub fn export_dxf_profile(profile: &Profile2D) -> String {
     let mut out = String::new();
@@ -580,5 +652,40 @@ mod tests {
         let prism = extrude(&triangle, 1.0).unwrap();
         let cut = section_profile(&prism, 2, 0.5);
         assert!(!cut.is_empty());
+    }
+
+    #[test]
+    fn revolve_cylinder_profile_is_closed() {
+        let mesh =
+            revolve(&[[0.0, 0.0], [0.5, 0.0], [0.5, 1.0], [0.0, 1.0]], 24)
+                .unwrap();
+        assert_eq!(mesh.verts.len(), 50);
+        assert_eq!(mesh.faces.len(), 72);
+        assert!(montrs_modeling::lint_mesh(&mesh).is_empty());
+        let volume = montrs_modeling::mesh_volume(&mesh);
+        assert!(volume > 0.74 && volume < 0.80, "volume {volume}");
+    }
+
+    #[test]
+    fn revolve_pedestal_bowl_profile() {
+        let profile = [
+            [0.0, 0.0],
+            [0.55, 0.0],
+            [0.55, 0.15],
+            [0.22, 0.15],
+            [0.22, 0.60],
+            [0.35, 0.60],
+            [1.00, 1.30],
+            [0.90, 1.30],
+            [0.30, 0.70],
+            [0.0, 0.70],
+        ];
+        let mesh = revolve(&profile, 48).unwrap();
+        assert!(montrs_modeling::lint_mesh(&mesh).is_empty());
+        assert!(montrs_modeling::mesh_volume(&mesh) > 0.0);
+        let (min, max) = montrs_modeling::mesh_bounds(&mesh).unwrap();
+        assert!((min.z).abs() < 1e-9);
+        assert!((max.z - 1.3).abs() < 1e-9);
+        assert!((max.x - 1.0).abs() < 1e-9);
     }
 }

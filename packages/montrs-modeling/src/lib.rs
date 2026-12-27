@@ -8,7 +8,9 @@ use smallvec::SmallVec;
 
 pub mod boolean;
 pub mod export;
+pub mod preview;
 pub mod primitives;
+pub mod repair;
 
 pub use boolean::{boolean_mesh, mesh_volume};
 
@@ -591,6 +593,27 @@ impl PolyMesh {
         }
         for f in &mut self.faces {
             f.verts.reverse();
+        }
+    }
+
+    pub fn rotate_axis(&mut self, axis: usize, angle_deg: f64) {
+        let (sin, cos) = angle_deg.to_radians().sin_cos();
+        for v in &mut self.verts {
+            let (x, y, z) = (v.x, v.y, v.z);
+            match axis {
+                0 => {
+                    v.y = y * cos - z * sin;
+                    v.z = y * sin + z * cos;
+                }
+                1 => {
+                    v.x = x * cos + z * sin;
+                    v.z = -x * sin + z * cos;
+                }
+                _ => {
+                    v.x = x * cos - y * sin;
+                    v.y = x * sin + y * cos;
+                }
+            }
         }
     }
 
@@ -1693,5 +1716,17 @@ mod tests {
             assert!((seg[1].z).abs() < 1e-9);
         }
         assert!(mesh_bounds(&PolyMesh::default()).is_none());
+    }
+
+    #[test]
+    fn rotate_axis_rotates_about_origin() {
+        let mut mesh = primitives::box_mesh(4.0, 1.0, 2.0);
+        mesh.rotate_axis(1, 90.0);
+        assert_eq!(mesh.verts.len(), 8);
+        let (min, max) = mesh_bounds(&mesh).unwrap();
+        assert!((min.x + 1.0).abs() < 1e-9);
+        assert!((max.x - 1.0).abs() < 1e-9);
+        assert!((min.z + 2.0).abs() < 1e-9);
+        assert!((max.z - 2.0).abs() < 1e-9);
     }
 }
