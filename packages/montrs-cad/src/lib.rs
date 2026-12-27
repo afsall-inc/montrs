@@ -1,6 +1,7 @@
 //! `montrs-cad` — 2D profiles, extrusion, and CAD export helpers.
 
 use montrs_modeling::{Face, PolyMesh, Vec3};
+use std::collections::HashMap;
 
 /// Errors produced by CAD profile and export operations.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -280,9 +281,197 @@ pub fn section_profile(
         .collect()
 }
 
-/// Export a faceted mesh as a STEP AP214 file (not yet implemented).
-pub fn export_step(_mesh: &PolyMesh) -> Result<String, CadError> {
-    Err(CadError::Unsupported("step"))
+/// Export a mesh as a STEP AP214 faceted B-Rep with `POLY_LOOP` faces.
+pub fn export_step(mesh: &PolyMesh) -> Result<String, CadError> {
+    if mesh.faces.is_empty() {
+        return Err(CadError::Profile("mesh has no faces".to_string()));
+    }
+    let mut out = String::new();
+    out.push_str(
+        "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION((''),'2;1');\nFILE_NAME('\
+         montrs.step','',(''),(''),'montrs-cad','montrs-cad','');\\
+         nFILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 \
+         }'));\nENDSEC;\nDATA;\n#1 = APPLICATION_CONTEXT('automotive \
+         design');\n#2 = APPLICATION_PROTOCOL_DEFINITION('international \
+         standard','automotive design',2000,#1);\n#3 = \
+         PRODUCT_CONTEXT('',#1,'mechanical');\n#4 = \
+         PRODUCT('montrs','montrs','',(#3));\n#5 = \
+         PRODUCT_DEFINITION_FORMATION('','',#4);\n#6 = \
+         PRODUCT_DEFINITION_CONTEXT('part definition',#1,'design');\n#7 = \
+         PRODUCT_DEFINITION('design','',#5,#6);\n#8 = \
+         PRODUCT_DEFINITION_SHAPE('','',#7);\n#9 = ( LENGTH_UNIT() \
+         NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.) );\n#10 = ( NAMED_UNIT(*) \
+         PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.) );\n#11 = ( NAMED_UNIT(*) \
+         SI_UNIT($,.STERADIAN.) SOLID_ANGLE_UNIT() );\n#12 = \
+         UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-06),#9,'\
+         distance_accuracy_value','');\n#13 = ( \
+         GEOMETRIC_REPRESENTATION_CONTEXT(3) \
+         GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((#12)) \
+         GLOBAL_UNIT_ASSIGNED_CONTEXT((#9,#10,#11)) \
+         REPRESENTATION_CONTEXT('','') );\n#14 = \
+         CARTESIAN_POINT('',(0.,0.,0.));\n#15 = \
+         DIRECTION('',(0.,0.,1.));\n#16 = DIRECTION('',(1.,0.,0.));\n#17 = \
+         AXIS2_PLACEMENT_3D('',#14,#15,#16);\n",
+    );
+
+    let mut next_id: u32 = 18;
+    let mut vertex_ids: Vec<u32> = Vec::with_capacity(mesh.verts.len());
+    for v in &mesh.verts {
+        let id = next_id;
+        next_id += 1;
+        vertex_ids.push(id);
+        out.push_str(&format!(
+            "#{id} = CARTESIAN_POINT('',({},{},{}));\n",
+            v.x, v.y, v.z
+        ));
+    }
+
+    let mut face_ids: Vec<u32> = Vec::new();
+    for face in &mesh.faces {
+        let verts = &face.verts;
+        if verts.len() < 3 {
+            continue;
+        }
+        for i in 1..verts.len() - 1 {
+            let (Some(&p0), Some(&p1), Some(&p2)) = (
+                vertex_ids.get(verts[0]),
+                vertex_ids.get(verts[i]),
+                vertex_ids.get(verts[i + 1]),
+            ) else {
+                continue;
+            };
+            let loop_id = next_id;
+            next_id += 1;
+            out.push_str(&format!(
+                "#{loop_id} = POLY_LOOP('',(#{p0},#{p1},#{p2}));\n"
+            ));
+            let bound_id = next_id;
+            next_id += 1;
+            out.push_str(&format!(
+                "#{bound_id} = FACE_OUTER_BOUND('',#{loop_id},.T.);\n"
+            ));
+            let face_id = next_id;
+            next_id += 1;
+            out.push_str(&format!("#{face_id} = FACE('',(#{bound_id}));\n"));
+            face_ids.push(face_id);
+        }
+    }
+
+    let shell_id = next_id;
+    next_id += 1;
+    let face_list: Vec<String> =
+        face_ids.iter().map(|id| format!("#{id}")).collect();
+    out.push_str(&format!(
+        "#{shell_id} = CLOSED_SHELL('',({}));\n",
+        face_list.join(",")
+    ));
+    let brep_id = next_id;
+    next_id += 1;
+    out.push_str(&format!("#{brep_id} = FACETED_BREP('',#{shell_id});\n"));
+    let rep_id = next_id;
+    out.push_str(&format!(
+        "#{rep_id} = \
+         FACETED_BREP_SHAPE_REPRESENTATION('',(#{brep_id},#17),#13);\n"
+    ));
+    let sdr_id = next_id + 1;
+    out.push_str(&format!(
+        "#{sdr_id} = SHAPE_DEFINITION_REPRESENTATION(#8,#{rep_id});\n"
+    ));
+    out.push_str("ENDSEC;\nEND-ISO-10303-21;\n");
+    Ok(out)
+}
+
+/// Import `CARTESIAN_POINT` / `POLY_LOOP` faces from a faceted STEP file.
+pub fn import_step(text: &str) -> Result<PolyMesh, CadError> {
+    let mut points: HashMap<u32, Vec3> = HashMap::new();
+    let mut loops: Vec<Vec<u32>> = Vec::new();
+
+    for raw in text.lines() {
+        let line = raw.trim();
+        let Some(rest) = line.strip_prefix('#') else {
+            continue;
+        };
+        let Some(eq) = rest.find('=') else {
+            continue;
+        };
+        let Ok(id) = rest[..eq].trim().parse::<u32>() else {
+            continue;
+        };
+        let body = rest[eq + 1..].trim();
+
+        if body.starts_with("CARTESIAN_POINT") {
+            let Some(p1) = body.find('(') else {
+                continue;
+            };
+            let Some(p2) = body[p1 + 1..].find('(').map(|i| p1 + 1 + i) else {
+                continue;
+            };
+            let Some(p3) = body[p2..].find(')').map(|i| p2 + i) else {
+                continue;
+            };
+            let nums: Vec<f64> = body[p2 + 1..p3]
+                .split(',')
+                .filter_map(|t| t.trim().parse::<f64>().ok())
+                .collect();
+            if nums.len() == 3 {
+                points.insert(id, Vec3::new(nums[0], nums[1], nums[2]));
+            }
+        } else if body.starts_with("POLY_LOOP") {
+            let chars: Vec<char> = body.chars().collect();
+            let mut i = 0;
+            let mut ids = Vec::new();
+            while i < chars.len() {
+                if chars[i] == '#' {
+                    let start = i + 1;
+                    i += 1;
+                    while i < chars.len() && chars[i].is_ascii_digit() {
+                        i += 1;
+                    }
+                    let num: String = chars[start..i].iter().collect();
+                    if let Ok(pid) = num.parse::<u32>() {
+                        ids.push(pid);
+                    }
+                } else {
+                    i += 1;
+                }
+            }
+            if ids.len() >= 3 {
+                loops.push(ids);
+            }
+        }
+    }
+
+    if loops.is_empty() {
+        return Err(CadError::Profile(
+            "STEP file contains no POLY_LOOP faces".to_string(),
+        ));
+    }
+
+    let mut remap: HashMap<u32, usize> = HashMap::new();
+    let mut verts: Vec<Vec3> = Vec::new();
+    let mut faces: Vec<Face> = Vec::new();
+    for pids in loops {
+        let mut indices = Vec::with_capacity(pids.len());
+        for pid in pids {
+            if let Some(&idx) = remap.get(&pid) {
+                indices.push(idx);
+            } else if let Some(&pos) = points.get(&pid) {
+                let idx = verts.len();
+                verts.push(pos);
+                remap.insert(pid, idx);
+                indices.push(idx);
+            }
+        }
+        if indices.len() >= 3 {
+            faces.push(Face::new(indices));
+        }
+    }
+    if faces.is_empty() {
+        return Err(CadError::Profile(
+            "STEP file contains no resolvable faces".to_string(),
+        ));
+    }
+    Ok(PolyMesh::new(verts, faces))
 }
 
 #[cfg(test)]
@@ -330,10 +519,31 @@ mod tests {
     }
 
     #[test]
-    fn step_export_reports_unsupported() {
-        let mesh =
-            extrude(&Profile2D::rectangle(1.0, 1.0).unwrap(), 1.0).unwrap();
-        assert_eq!(export_step(&mesh), Err(CadError::Unsupported("step")));
+    fn step_export_and_import_round_trip() {
+        let profile = Profile2D::rectangle(2.0, 1.0).unwrap();
+        let mesh = extrude(&profile, 3.0).unwrap();
+        let step = export_step(&mesh).unwrap();
+        assert!(step.starts_with("ISO-10303-21;\n"));
+        assert!(step.contains("FACETED_BREP("));
+        assert!(step.contains("CLOSED_SHELL("));
+        assert_eq!(step.matches("POLY_LOOP").count(), 12);
+
+        let parsed = import_step(&step).unwrap();
+        assert_eq!(parsed.verts.len(), 8);
+        assert_eq!(parsed.faces.len(), 12);
+        let volume = montrs_modeling::mesh_volume(&parsed);
+        assert!((volume - 6.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn step_round_trip_on_circle_prism() {
+        let profile = Profile2D::circle(1.0, 8).unwrap();
+        let mesh = extrude(&profile, 2.0).unwrap();
+        let parsed = import_step(&export_step(&mesh).unwrap()).unwrap();
+        assert_eq!(parsed.verts.len(), 16);
+        let volume = montrs_modeling::mesh_volume(&parsed);
+        assert!((volume - montrs_modeling::mesh_volume(&mesh)).abs() < 1e-6);
+        assert!(volume > 0.0);
     }
 
     #[test]
