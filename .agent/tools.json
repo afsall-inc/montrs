@@ -449,6 +449,14 @@
       }
     },
     {
+      "description": "Capability provided by package montrs-showcase. MUST follow invariants defined in agent.json under packages['montrs-showcase'].invariants",
+      "name": "montrs_pkg_montrs-showcase",
+      "parameters": {
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
       "description": "Capability provided by package montrs-wasm. MUST follow invariants defined in agent.json under packages['montrs-wasm'].invariants",
       "name": "montrs_pkg_montrs-wasm",
       "parameters": {
