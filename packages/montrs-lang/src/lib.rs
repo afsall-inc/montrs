@@ -872,14 +872,14 @@ fn metric_arg(
     }
 }
 
-fn eval_assert(
-    stmt: &AssertStmt,
-    env: &HashMap<String, PolyMesh>,
-) -> Result<(), LangError> {
-    let lhs = metric_arg(&stmt.lhs, env, stmt.line)?;
-    let rhs = metric_arg(&stmt.rhs, env, stmt.line)?;
+fn compare_values(
+    lhs: f64,
+    rhs: f64,
+    op: &str,
+    line: usize,
+) -> Result<bool, LangError> {
     const TOL: f64 = 1e-6;
-    let ok = match stmt.op.as_str() {
+    let ok = match op {
         "==" => (lhs - rhs).abs() <= TOL,
         "!=" => (lhs - rhs).abs() > TOL,
         "<" => lhs < rhs - TOL,
@@ -887,13 +887,28 @@ fn eval_assert(
         ">" => lhs > rhs + TOL,
         ">=" => lhs >= rhs - TOL,
         _ => {
-            return Err(syntax(
-                stmt.line,
-                format!("unknown comparison `{}`", stmt.op),
-            ));
+            return Err(syntax(line, format!("unknown comparison `{op}`")));
         }
     };
-    if ok {
+    Ok(ok)
+}
+
+fn eval_condition(
+    stmt: &AssertStmt,
+    env: &HashMap<String, PolyMesh>,
+) -> Result<bool, LangError> {
+    let lhs = metric_arg(&stmt.lhs, env, stmt.line)?;
+    let rhs = metric_arg(&stmt.rhs, env, stmt.line)?;
+    compare_values(lhs, rhs, &stmt.op, stmt.line)
+}
+
+fn eval_assert(
+    stmt: &AssertStmt,
+    env: &HashMap<String, PolyMesh>,
+) -> Result<(), LangError> {
+    let lhs = metric_arg(&stmt.lhs, env, stmt.line)?;
+    let rhs = metric_arg(&stmt.rhs, env, stmt.line)?;
+    if compare_values(lhs, rhs, &stmt.op, stmt.line)? {
         return Ok(());
     }
     let mut message = format!("{} {} {} failed", lhs, stmt.op, rhs);
@@ -986,42 +1001,148 @@ fn eval_bare_call(
     Ok(())
 }
 
+#[derive(Debug, Clone)]
+struct SrcLine {
+    line: usize,
+    indent: usize,
+    text: String,
+}
+
+fn parse_condition(cond: &str, line: usize) -> Result<AssertStmt, LangError> {
+    let toks = lex(&format!("assert {cond}"), line)?;
+    let mut parser = Parser { toks, pos: 0, line };
+    match parser.parse_line()? {
+        ParsedLine::Assert(stmt) => Ok(stmt),
+        _ => Err(syntax(line, "invalid condition")),
+    }
+}
+
+fn eval_line(
+    line: &SrcLine,
+    env: &mut HashMap<String, PolyMesh>,
+    order: &mut Vec<String>,
+    sections: &mut Vec<Section>,
+) -> Result<(), LangError> {
+    let toks = lex(&line.text, line.line)?;
+    if toks.len() == 1 && toks[0] == Token::End {
+        return Ok(());
+    }
+    let mut parser = Parser {
+        toks,
+        pos: 0,
+        line: line.line,
+    };
+    match parser.parse_line()? {
+        ParsedLine::Assign(stmt) => {
+            let mut mesh = match stmt.head {
+                Head::Var(name) => {
+                    env.get(&name).cloned().ok_or(LangError::UnknownVar {
+                        name,
+                        line: line.line,
+                    })?
+                }
+                Head::Call(call) => eval_primitive(&call)?,
+            };
+            for pipe in stmt.pipes {
+                mesh = eval_op(&pipe, mesh)?;
+            }
+            if !order.contains(&stmt.name) {
+                order.push(stmt.name.clone());
+            }
+            env.insert(stmt.name, mesh);
+        }
+        ParsedLine::Assert(stmt) => eval_assert(&stmt, env)?,
+        ParsedLine::BareCall(call) => eval_bare_call(&call, env, sections)?,
+    }
+    Ok(())
+}
+
+fn run_lines(
+    lines: &[SrcLine],
+    env: &mut HashMap<String, PolyMesh>,
+    order: &mut Vec<String>,
+    sections: &mut Vec<Section>,
+) -> Result<(), LangError> {
+    let mut i = 0;
+    while i < lines.len() {
+        let cur = &lines[i];
+        if cur.text.is_empty() || cur.text.starts_with('#') {
+            i += 1;
+            continue;
+        }
+        if let Some(rest) = cur.text.strip_prefix("if ") {
+            let rest = rest.trim();
+            let Some(cond_text) = rest.strip_suffix(':') else {
+                return Err(syntax(cur.line, "if statement must end with `:`"));
+            };
+            let cond = parse_condition(cond_text.trim(), cur.line)?;
+            let base = cur.indent;
+
+            let mut then_end = i + 1;
+            while then_end < lines.len() {
+                let l = &lines[then_end];
+                if l.text.is_empty() {
+                    then_end += 1;
+                    continue;
+                }
+                if l.indent <= base {
+                    break;
+                }
+                then_end += 1;
+            }
+
+            let mut next = then_end;
+            let mut else_range: Option<(usize, usize)> = None;
+            if next < lines.len()
+                && lines[next].indent == base
+                && lines[next].text == "else:"
+            {
+                let mut else_end = next + 1;
+                while else_end < lines.len() {
+                    let l = &lines[else_end];
+                    if l.text.is_empty() {
+                        else_end += 1;
+                        continue;
+                    }
+                    if l.indent <= base {
+                        break;
+                    }
+                    else_end += 1;
+                }
+                else_range = Some((next + 1, else_end));
+                next = else_end;
+            }
+
+            let holds = eval_condition(&cond, env)?;
+            if holds {
+                run_lines(&lines[i + 1..then_end], env, order, sections)?;
+            } else if let Some((start, end)) = else_range {
+                run_lines(&lines[start..end], env, order, sections)?;
+            }
+            i = next;
+            continue;
+        }
+        eval_line(cur, env, order, sections)?;
+        i += 1;
+    }
+    Ok(())
+}
+
 /// Evaluate a pipe-language script into named meshes.
 pub fn eval(source: &str) -> Result<EvalResult, LangError> {
     let mut env: HashMap<String, PolyMesh> = HashMap::new();
     let mut order: Vec<String> = Vec::new();
     let mut sections: Vec<Section> = Vec::new();
-
-    for (idx, raw) in source.lines().enumerate() {
-        let line = idx + 1;
-        let toks = lex(raw, line)?;
-        if toks.len() == 1 && toks[0] == Token::End {
-            continue;
-        }
-        let mut parser = Parser { toks, pos: 0, line };
-        match parser.parse_line()? {
-            ParsedLine::Assign(stmt) => {
-                let mut mesh = match stmt.head {
-                    Head::Var(name) => env
-                        .get(&name)
-                        .cloned()
-                        .ok_or(LangError::UnknownVar { name, line })?,
-                    Head::Call(call) => eval_primitive(&call)?,
-                };
-                for pipe in stmt.pipes {
-                    mesh = eval_op(&pipe, mesh)?;
-                }
-                if !order.contains(&stmt.name) {
-                    order.push(stmt.name.clone());
-                }
-                env.insert(stmt.name, mesh);
-            }
-            ParsedLine::Assert(stmt) => eval_assert(&stmt, &env)?,
-            ParsedLine::BareCall(call) => {
-                eval_bare_call(&call, &env, &mut sections)?;
-            }
-        }
-    }
+    let lines: Vec<SrcLine> = source
+        .lines()
+        .enumerate()
+        .map(|(idx, raw)| SrcLine {
+            line: idx + 1,
+            indent: raw.chars().take_while(|c| *c == ' ').count(),
+            text: raw.trim_start().to_string(),
+        })
+        .collect();
+    run_lines(&lines, &mut env, &mut order, &mut sections)?;
 
     let parts: Vec<(String, PolyMesh)> = order
         .iter()
@@ -1173,5 +1294,34 @@ mod tests {
                 .iter()
                 .all(|s| s[0].z.abs() < 1e-9 && s[1].z.abs() < 1e-9)
         );
+    }
+
+    #[test]
+    fn conditional_blocks_select_branch() {
+        let src = "p = box(2, 2, 2)\nif volume(p) == 8:\n    q = p | \
+                   translate(5, 0, 0)\nelse:\n    q = p\n";
+        let result = eval(src).unwrap();
+        let q = result.part("q").unwrap();
+        assert!(q.verts.iter().any(|v| v.x > 4.0));
+
+        let src2 = "p = box(2, 2, 2)\nif volume(p) > 100:\n    q = p | \
+                    translate(5, 0, 0)\nelse:\n    q = p\n";
+        let result2 = eval(src2).unwrap();
+        let q2 = result2.part("q").unwrap();
+        assert!(q2.verts.iter().all(|v| v.x.abs() <= 1.0));
+    }
+
+    #[test]
+    fn nested_conditionals_and_section_in_block() {
+        let src = "p = box(2, 2, 2)\nif faces(p) == 6:\n    if size_x(p) == \
+                   2:\n        section(p, 0.0)\n";
+        let result = eval(src).unwrap();
+        assert_eq!(result.sections.len(), 1);
+    }
+
+    #[test]
+    fn if_without_colon_is_syntax_error() {
+        let err = eval("p = box(2, 2, 2)\nif volume(p) == 8\n").unwrap_err();
+        assert!(matches!(err, LangError::Syntax { line: 2, .. }));
     }
 }
