@@ -41,6 +41,7 @@ use montrs_ui::prelude::*;
 /// `(label, href, icon)` - top-level navigation. Framework destinations live
 /// in the dedicated "Framework" dropdown; the UI section has its own sub-nav.
 const NAV: &[(&str, &str, Glyph)] = &[
+    ("Demos", "/demos", Glyph::Blocks),
     ("Packages", "/packages", Glyph::Package),
     ("Docs", "/docs", Glyph::BookOpen),
 ];
@@ -116,6 +117,7 @@ const FRAMEWORK: &[FrameworkEntry] = &[
 /// `(label, href, group)` — consumed by the command palette.
 const COMMANDS: &[(&str, &str, &str)] = &[
     ("Home", "/", "Pages"),
+    ("3D Demos", "/demos", "Pages"),
     ("Docs", "/docs", "Pages"),
     ("MontRS UI", "/ui", "Pages"),
     ("Components", "/ui/components", "Pages"),

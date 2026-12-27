@@ -223,6 +223,9 @@ fn Hero() -> impl IntoView {
                         <a href="/packages" class="inline-flex items-center rounded-md border border-border px-6 py-3 text-sm font-semibold transition-colors hover:bg-accent">
                             "Browse packages"
                         </a>
+                        <a href="/demos" class="inline-flex items-center rounded-md border border-border px-6 py-3 text-sm font-semibold transition-colors hover:bg-accent">
+                            "See 3D demos"
+                        </a>
                     </div>
                     <div class="mx-auto mt-12 max-w-xl">
                         <div class="code-window">

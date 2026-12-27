@@ -46,6 +46,15 @@ impl RouteView for HomeView {
     }
 }
 
+pub struct DemosView;
+impl RouteView for DemosView {
+    fn render(&self) -> impl IntoView {
+        view! {
+            <crate::pages::Demos />
+        }
+    }
+}
+
 pub struct UiView;
 impl RouteView for UiView {
     fn render(&self) -> impl IntoView {
@@ -204,6 +213,7 @@ impl RouteView for DocsView {
 // ---------------------------------------------------------------------------
 
 view_route! { HomeRoute, "/", HomeView }
+view_route! { DemosRoute, "/demos", DemosView }
 
 // UI section (components, blocks, icons, motion)
 view_route! { UiRoute, "/ui", UiView }
@@ -259,6 +269,7 @@ impl<C: AppConfig + 'static> Plate<C> for WebsitePlate {
 
     fn register_routes(&self, router: &mut Router<C>) {
         router.register(HomeRoute);
+        router.register(DemosRoute);
         router.register(UiRoute);
         router.register(ComponentsRoute);
         router.register(BlocksRoute);

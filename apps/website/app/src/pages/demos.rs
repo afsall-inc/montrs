@@ -1,0 +1,239 @@
+// بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم
+// This file is part of montrs.
+// Copyright (C) 2026-Present Afsall Inc.
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+// http://www.apache.org/licenses/LICENSE-2.0
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+// Alternatively, this file is available under the MIT License:
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
+use crate::{
+    copy::CopyButton,
+    demos_data::{DEMOS, DemoData},
+    highlight::highlight_pipe,
+};
+use leptos::prelude::*;
+
+fn format_bytes(bytes: usize) -> String {
+    if bytes >= 1024 * 1024 {
+        format!("{:.2} MB", bytes as f64 / (1024.0 * 1024.0))
+    } else if bytes >= 1024 {
+        format!("{:.1} KB", bytes as f64 / 1024.0)
+    } else {
+        format!("{bytes} B")
+    }
+}
+
+fn format_volume(volume: f64) -> String {
+    if volume >= 100.0 {
+        format!("{volume:.1}")
+    } else {
+        format!("{volume:.3}")
+    }
+}
+
+fn stat_chip(label: &'static str, value: String) -> impl IntoView {
+    view! {
+        <span class="inline-flex items-baseline gap-1 rounded-md border border-border/60 bg-muted/40 px-2 py-1 font-mono">
+            <span class="text-[10px] uppercase tracking-wide text-muted-foreground">
+                {label}
+            </span>
+            <span class="text-foreground">{value}</span>
+        </span>
+    }
+}
+
+fn render_demo_card(demo: &'static DemoData) -> impl IntoView {
+    let id = demo.id;
+    let title = demo.title;
+    let category = demo.category;
+    let summary = demo.summary;
+    let language = demo.language;
+    let source = demo.source;
+    let source_html = highlight_pipe(source);
+    let preview = demo.preview;
+    let vertices = demo.vertices;
+    let faces = demo.faces;
+    let volume = demo.volume;
+    let stl_bytes = demo.stl_bytes;
+    let glb_bytes = demo.glb_bytes;
+    let step_bytes = demo.step_bytes;
+
+    view! {
+        <article class="showcase-card flex flex-col overflow-hidden">
+            <div class="flex aspect-[3/2] items-center justify-center border-b border-border/60 bg-[radial-gradient(circle_at_50%_25%,rgba(59,130,246,0.16),transparent_65%)] p-3">
+                <img
+                    src=preview
+                    alt=format!("{} 3D preview", demo.title)
+                    class="h-full w-full object-contain"
+                    loading="lazy"
+                    decoding="async"
+                />
+            </div>
+            <div class="flex flex-1 flex-col p-5">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                        <h2 class="text-lg font-semibold">{title}</h2>
+                        <p class="font-mono text-xs text-primary">{id}</p>
+                    </div>
+                    <span class="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+                        {category}
+                    </span>
+                </div>
+                <p class="mt-3 text-sm text-muted-foreground">{summary}</p>
+                <div class="mt-4 flex flex-wrap gap-1.5 text-[11px]">
+                    {stat_chip("verts", vertices.to_string())}
+                    {stat_chip("faces", faces.to_string())}
+                    {stat_chip("volume", format_volume(volume))}
+                </div>
+                <div class="mt-3 flex flex-wrap gap-1.5 text-[11px] text-muted-foreground">
+                    <span class="rounded-md border border-border/60 px-2 py-1 font-mono">
+                        "STL " {format_bytes(stl_bytes)}
+                    </span>
+                    <span class="rounded-md border border-border/60 px-2 py-1 font-mono">
+                        "GLB " {format_bytes(glb_bytes)}
+                    </span>
+                    <span class="rounded-md border border-border/60 px-2 py-1 font-mono">
+                        "STEP " {format_bytes(step_bytes)}
+                    </span>
+                </div>
+                <div class="code-window mt-4">
+                    <div class="code-window-bar">
+                        <span class="traffic-light traffic-light-red" />
+                        <span class="traffic-light traffic-light-yellow" />
+                        <span class="traffic-light traffic-light-green" />
+                        <span class="code-window-tab">{language}</span>
+                        <span class="ml-auto">
+                            <CopyButton text=source.to_string() label="Copy" />
+                        </span>
+                    </div>
+                    <pre
+                        class="code-window-body text-left text-[11px] leading-relaxed"
+                        inner_html=source_html
+                    />
+                </div>
+            </div>
+        </article>
+    }
+}
+
+#[component]
+pub fn Demos() -> impl IntoView {
+    let filter = RwSignal::new("All".to_string());
+    let groups = ["All", "Boolean", "Assembly", "Organic"];
+    let cards = DEMOS
+        .iter()
+        .map(|demo| {
+            let category = demo.category;
+            let card = render_demo_card(demo);
+            view! {
+                <div class=move || {
+                    let current = filter.get();
+                    if current == "All" || current == category {
+                        "flex"
+                    } else {
+                        "hidden"
+                    }
+                }>{card}</div>
+            }
+        })
+        .collect::<Vec<_>>();
+
+    view! {
+        <div class="page-container py-12">
+            <div class="mb-10">
+                <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-[11px] text-muted-foreground">
+                    <span class="h-1.5 w-1.5 rounded-full bg-primary" />
+                    "Frontier-model 3D benchmark demos"
+                </div>
+                <h1 class="text-3xl font-bold tracking-tight">"3D Demos"</h1>
+                <p class="mt-3 max-w-3xl text-muted-foreground">
+                    "Eight canonical hard-surface, assembly, and organic modeling tasks from the public frontier-model 3D benchmark suite — "
+                    "built, analysed, and exported with MontRS's own pure-Rust kernel: "
+                    <span class="font-mono text-xs text-foreground">
+                        "montrs-lang"
+                    </span>
+                    ", "
+                    <span class="font-mono text-xs text-foreground">
+                        "montrs-modeling"
+                    </span>
+                    ", "
+                    <span class="font-mono text-xs text-foreground">
+                        "montrs-cad"
+                    </span>
+                    " and "
+                    <span class="font-mono text-xs text-foreground">"montrs-print"</span>
+                    "."
+                </p>
+                <p class="mt-2 max-w-3xl text-xs text-muted-foreground">
+                    "Every preview is rendered from the generated mesh, and the stats and export sizes are recomputed from the geometry produced by the script shown on each card."
+                </p>
+            </div>
+
+            <div class="mb-6 flex flex-wrap gap-2">
+                {groups
+                    .into_iter()
+                    .map(|g| {
+                        let value = g.to_string();
+                        let set_value = value.clone();
+                        let set_filter = filter;
+                        view! {
+                            <button
+                                type="button"
+                                class=move || {
+                                    let base = "rounded-full border px-4 py-1.5 text-sm font-medium transition-colors";
+                                    if set_filter.get() == value {
+                                        format!("{base} border-primary bg-primary/10 text-primary")
+                                    } else {
+                                        format!("{base} border-border text-muted-foreground hover:bg-accent hover:text-foreground")
+                                    }
+                                }
+                                on:click=move |_| set_filter.set(set_value.clone())
+                            >
+                                {g}
+                            </button>
+                        }
+                    })
+                    .collect::<Vec<_>>()}
+            </div>
+
+            <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                {cards}
+            </div>
+
+            <div class="mt-10 rounded-xl border border-border/60 bg-card/50 p-5 text-xs text-muted-foreground">
+                <p>
+                    "The benchmark prompts cover booleans, parametric assemblies, and organic shapes; the specs above are paraphrased and the geometry here is a cleanroom MontRS implementation assembled from the same public specifications. "
+                    "Try the pipeline yourself from the "
+                    <span class="font-mono text-foreground">"montrs-wasm"</span>
+                    " bindings ("
+                    <span class="font-mono text-foreground">"eval_pipe"</span>
+                    ", "
+                    <span class="font-mono text-foreground">"eval_pipe_export"</span>
+                    ")."
+                </p>
+            </div>
+        </div>
+    }
+}

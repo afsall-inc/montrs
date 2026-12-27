@@ -35,6 +35,7 @@
 pub mod blocks;
 pub mod components;
 pub mod copy;
+pub mod demos_data;
 pub mod highlight;
 pub mod pages;
 pub mod routes;
