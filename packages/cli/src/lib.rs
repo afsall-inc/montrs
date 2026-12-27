@@ -288,6 +288,7 @@ pub enum Commands {
     /// Generate a lockfile for tool versions.
     Lock,
     /// Install all prerequisites and dependencies for MontRS serve/build.
+    #[command(visible_alias = "i")]
     Install {
         /// Install a specific tool by registry name (e.g. "tailwindcss" or "tailwindcss@4").
         #[arg(long)]
@@ -980,5 +981,26 @@ impl CargoCli {
         match self {
             CargoCli::Montrs(cli) => cli,
         }
+    }
+}
+
+#[cfg(test)]
+mod alias_tests {
+    use super::{Commands, MontrsCli};
+    use clap::Parser;
+
+    #[test]
+    fn install_alias_i_parses_like_install() {
+        let short = MontrsCli::try_parse_from(["montrs", "i"])
+            .expect("`montrs i` should parse");
+        assert!(matches!(short.command, Commands::Install { .. }));
+
+        let long =
+            MontrsCli::try_parse_from(["montrs", "install", "--dry-run"])
+                .expect("`montrs install --dry-run` should parse");
+        assert!(matches!(
+            long.command,
+            Commands::Install { dry_run: true, .. }
+        ));
     }
 }
