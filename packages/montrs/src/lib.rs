@@ -32,6 +32,8 @@
 
 #[cfg(feature = "three-d")]
 pub use montrs_3d as three_d;
+#[cfg(feature = "cad")]
+pub use montrs_cad as cad;
 #[cfg(feature = "command")]
 pub use montrs_command as command;
 #[cfg(feature = "content")]
@@ -53,6 +55,8 @@ pub use montrs_icons as icons;
 pub use montrs_image_core as image;
 #[cfg(feature = "image-optimizer")]
 pub use montrs_image_optimizer as image_optimizer;
+#[cfg(feature = "lang")]
+pub use montrs_lang as lang;
 #[cfg(feature = "mobile")]
 pub use montrs_mobile as mobile;
 #[cfg(feature = "modeling")]

@@ -9,7 +9,7 @@ description = "The main entry point for the MontRS framework."
 
 [package.metadata.montrs]
 layer = "3"
-allowed_deps = ["montrs-core", "montrs-haptics", "montrs-orm", "montrs-validator", "montrs-test", "montrs-cli", "montrs-icons", "montrs-ui", "montrs-motion", "montrs-renderer", "montrs-desktop", "montrs-mobile", "montrs-state", "montrs-content", "montrs-table-core", "montrs-hotkeys-core", "montrs-hotkeys-web", "montrs-image-core", "montrs-image-optimizer", "montrs-command", "montrs-3d", "montrs-fluid", "montrs-modeling", "montrs-print", "montrs-wasm"]
+allowed_deps = ["montrs-core", "montrs-haptics", "montrs-orm", "montrs-validator", "montrs-test", "montrs-cli", "montrs-icons", "montrs-ui", "montrs-motion", "montrs-renderer", "montrs-desktop", "montrs-mobile", "montrs-state", "montrs-content", "montrs-table-core", "montrs-hotkeys-core", "montrs-hotkeys-web", "montrs-image-core", "montrs-image-optimizer", "montrs-command", "montrs-3d", "montrs-fluid", "montrs-modeling", "montrs-print", "montrs-wasm", "montrs-lang", "montrs-cad"]
 
 [dependencies]
 montrs-platform = { path = "../platform", version = "0.1.0" }
@@ -38,6 +38,8 @@ montrs-command = { path = "../command", version = "0.1.0", optional = true }
 montrs-modeling = { path = "../montrs-modeling", version = "0.1.0", optional = true }
 montrs-print = { path = "../montrs-print", version = "0.1.0", optional = true }
 montrs-wasm = { path = "../montrs-wasm", version = "0.1.0", optional = true }
+montrs-lang = { path = "../montrs-lang", version = "0.1.0", optional = true }
+montrs-cad = { path = "../montrs-cad", version = "0.1.0", optional = true }
 
 [[bin]]
 name = "montrs"
@@ -49,7 +51,7 @@ haptics = ["dep:montrs-haptics"]
 default = ["full"]
 
 # Enable the entire framework including the CLI
-full = ["orm", "validator", "test", "cli", "state", "content", "table", "hotkeys", "command", "image", "modeling", "print", "wasm"]
+full = ["orm", "validator", "test", "cli", "state", "content", "table", "hotkeys", "command", "image", "modeling", "print", "wasm", "lang", "cad"]
 state = ["dep:montrs-state"]
 content = ["dep:montrs-content"]
 table = ["dep:montrs-table-core"]
@@ -61,6 +63,8 @@ command = ["dep:montrs-command"]
 modeling = ["dep:montrs-modeling"]
 print = ["modeling", "dep:montrs-print"]
 wasm = ["modeling", "print", "dep:montrs-wasm"]
+lang = ["modeling", "dep:montrs-lang"]
+cad = ["modeling", "dep:montrs-cad"]
 
 # --- Auth ---
 auth = ["cli", "montrs-cli/auth"]

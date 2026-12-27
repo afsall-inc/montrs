@@ -409,8 +409,24 @@
       }
     },
     {
+      "description": "Capability provided by package montrs-cad. MUST follow invariants defined in agent.json under packages['montrs-cad'].invariants",
+      "name": "montrs_pkg_montrs-cad",
+      "parameters": {
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
       "description": "Capability provided by package montrs-fluid. MUST follow invariants defined in agent.json under packages['montrs-fluid'].invariants",
       "name": "montrs_pkg_montrs-fluid",
+      "parameters": {
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
+      "description": "Capability provided by package montrs-lang. MUST follow invariants defined in agent.json under packages['montrs-lang'].invariants",
+      "name": "montrs_pkg_montrs-lang",
       "parameters": {
         "properties": {},
         "type": "object"

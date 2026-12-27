@@ -6,6 +6,8 @@
 use serde::{Deserialize, Serialize};
 use smallvec::SmallVec;
 
+pub mod primitives;
+
 /// A 3‑dimensional vector of f64 coordinates.
 #[derive(Clone, Copy, PartialEq, Debug, Default, Serialize, Deserialize)]
 pub struct Vec3 {
@@ -535,6 +537,56 @@ impl PolyMesh {
             ..Self::default()
         }
     }
+
+    pub fn translate(&mut self, delta: Vec3) {
+        for v in &mut self.verts {
+            *v += delta;
+        }
+    }
+
+    pub fn scale(&mut self, factor: Vec3) {
+        for v in &mut self.verts {
+            v.x *= factor.x;
+            v.y *= factor.y;
+            v.z *= factor.z;
+        }
+    }
+
+    pub fn mirror_axis(&mut self, axis: usize) {
+        for v in &mut self.verts {
+            match axis {
+                0 => v.x = -v.x,
+                1 => v.y = -v.y,
+                _ => v.z = -v.z,
+            }
+        }
+        for f in &mut self.faces {
+            f.verts.reverse();
+        }
+    }
+
+    pub fn array_linear(&mut self, count: usize, spacing: Vec3) {
+        if count <= 1 {
+            return;
+        }
+        let base_verts = self.verts.clone();
+        let base_faces = self.faces.clone();
+        for k in 1..count {
+            let offset = spacing * (k as f64);
+            let vert_base = self.verts.len();
+            for v in &base_verts {
+                self.verts.push(*v + offset);
+            }
+            for f in &base_faces {
+                let mut nf = f.clone();
+                for vi in &mut nf.verts {
+                    *vi += vert_base;
+                }
+                nf.lineage = nf.lineage.wrapping_add(k as u64);
+                self.faces.push(nf);
+            }
+        }
+    }
 }
 
 /// Rendering‑metadata attached to a mesh.
@@ -840,4 +892,45 @@ pub fn write_3mf_bytes(
     _settings: &ExportSettings,
 ) -> Vec<u8> {
     unimplemented!("write 3mf bytes")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn box_primitive_has_expected_counts() {
+        let mesh = primitives::box_mesh(2.0, 4.0, 6.0);
+        assert_eq!(mesh.verts.len(), 8);
+        assert_eq!(mesh.faces.len(), 6);
+        assert_eq!(mesh.verts[0], Vec3::new(-1.0, -2.0, -3.0));
+        assert_eq!(mesh.verts[6], Vec3::new(1.0, 2.0, 3.0));
+    }
+
+    #[test]
+    fn cylinder_and_sphere_primitives_build() {
+        let cyl = primitives::cylinder_mesh(1.0, 2.0, 8);
+        assert_eq!(cyl.verts.len(), 16);
+        assert_eq!(cyl.faces.len(), 10);
+
+        let sphere = primitives::sphere_mesh(1.0, 8, 4);
+        assert_eq!(sphere.faces.len(), 8 + 8 * 2 + 8);
+    }
+
+    #[test]
+    fn transforms_move_and_mirror() {
+        let mut mesh = primitives::box_mesh(2.0, 2.0, 2.0);
+        mesh.translate(Vec3::new(1.0, 2.0, 3.0));
+        assert!(mesh.verts.contains(&Vec3::new(0.0, 1.0, 2.0)));
+        mesh.mirror_axis(0);
+        assert!(mesh.verts.contains(&Vec3::new(0.0, 1.0, 2.0)));
+    }
+
+    #[test]
+    fn linear_array_duplicates_mesh() {
+        let mut mesh = primitives::box_mesh(1.0, 1.0, 2.0);
+        mesh.array_linear(3, Vec3::new(2.0, 0.0, 0.0));
+        assert_eq!(mesh.verts.len(), 24);
+        assert_eq!(mesh.faces.len(), 18);
+    }
 }
