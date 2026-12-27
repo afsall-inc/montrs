@@ -6,7 +6,10 @@
 use serde::{Deserialize, Serialize};
 use smallvec::SmallVec;
 
+pub mod boolean;
 pub mod primitives;
+
+pub use boolean::{boolean_mesh, mesh_volume};
 
 /// A 3‑dimensional vector of f64 coordinates.
 #[derive(Clone, Copy, PartialEq, Debug, Default, Serialize, Deserialize)]
@@ -131,6 +134,16 @@ impl std::ops::Mul<Vec3> for f64 {
             x: o.x * self,
             y: o.y * self,
             z: o.z * self,
+        }
+    }
+}
+impl std::ops::Neg for Vec3 {
+    type Output = Vec3;
+    fn neg(self) -> Vec3 {
+        Self {
+            x: -self.x,
+            y: -self.y,
+            z: -self.z,
         }
     }
 }
@@ -586,6 +599,15 @@ impl PolyMesh {
                 self.faces.push(nf);
             }
         }
+    }
+
+    pub fn boolean(
+        &self,
+        other: &PolyMesh,
+        op: BoolOp,
+        op_id: u32,
+    ) -> PolyMesh {
+        boolean::boolean_mesh(self, other, op, op_id)
     }
 }
 

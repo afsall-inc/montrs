@@ -1,6 +1,6 @@
 //! `montrs-lang` — declarative pipe language for `montrs-modeling`.
 
-use montrs_modeling::{PolyMesh, Vec3, primitives};
+use montrs_modeling::{BoolOp, PolyMesh, Vec3, primitives};
 use std::collections::HashMap;
 
 /// Errors produced while parsing or evaluating a pipe-language script.
@@ -388,6 +388,26 @@ fn eval_primitive(call: &Call) -> Result<PolyMesh, LangError> {
     }
 }
 
+fn eval_tool_arg(call: &Call) -> Result<PolyMesh, LangError> {
+    if call.args.len() != 1 {
+        return Err(LangError::Eval {
+            name: call.name.clone(),
+            line: call.line,
+            message: "boolean operation expects exactly one primitive argument"
+                .to_string(),
+        });
+    }
+    match &call.args[0] {
+        Arg::Call(tool) => eval_primitive(tool),
+        _ => Err(LangError::Eval {
+            name: call.name.clone(),
+            line: call.line,
+            message: "boolean operation argument must be a primitive call"
+                .to_string(),
+        }),
+    }
+}
+
 fn eval_op(call: &Call, mut mesh: PolyMesh) -> Result<PolyMesh, LangError> {
     match call.name.as_str() {
         "translate" | "at" => {
@@ -470,14 +490,24 @@ fn eval_op(call: &Call, mut mesh: PolyMesh) -> Result<PolyMesh, LangError> {
             Ok(mesh)
         }
         "mat" => Ok(mesh),
-        "cut" | "union" | "intersect" | "difference" | "extrude" | "bevel"
-        | "solidify" | "deform" | "subdiv" | "shell" | "loft" | "sweep"
-        | "pattern_linear" | "pattern_radial" | "repair" | "decimate" => {
-            Err(LangError::Unsupported {
-                name: call.name.clone(),
-                line: call.line,
-            })
+        "cut" | "difference" => {
+            let tool = eval_tool_arg(call)?;
+            Ok(mesh.boolean(&tool, BoolOp::Difference, call.line as u32))
         }
+        "union" | "add" => {
+            let tool = eval_tool_arg(call)?;
+            Ok(mesh.boolean(&tool, BoolOp::Union, call.line as u32))
+        }
+        "intersect" | "intersection" => {
+            let tool = eval_tool_arg(call)?;
+            Ok(mesh.boolean(&tool, BoolOp::Intersection, call.line as u32))
+        }
+        "extrude" | "bevel" | "solidify" | "deform" | "subdiv" | "shell"
+        | "loft" | "sweep" | "pattern_linear" | "pattern_radial" | "repair"
+        | "decimate" => Err(LangError::Unsupported {
+            name: call.name.clone(),
+            line: call.line,
+        }),
         _ => Err(LangError::UnknownOp {
             name: call.name.clone(),
             line: call.line,
@@ -561,9 +591,33 @@ mod tests {
     }
 
     #[test]
-    fn reports_unsupported_booleans() {
-        let err = eval("p = box(1, 1, 1) | cut(cyl(0.5, 1))").unwrap_err();
-        assert!(matches!(err, LangError::Unsupported { .. }));
+    fn evaluates_boolean_cut() {
+        let src = "part = box(2, 2, 2) | cut(box(1, 1, 4))";
+        let result = eval(src).unwrap();
+        let mesh = result.last_mesh().unwrap();
+        let volume = montrs_modeling::mesh_volume(mesh);
+        assert!((volume - 6.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn evaluates_union_and_intersection() {
+        let union =
+            eval("a = box(2, 2, 2)\nu = a | union(box(1, 1, 1))").unwrap();
+        let union_volume =
+            montrs_modeling::mesh_volume(union.last_mesh().unwrap());
+        assert!((union_volume - 8.0).abs() < 1e-6);
+
+        let inter =
+            eval("a = box(2, 2, 2)\ni = a | intersect(box(1, 1, 1))").unwrap();
+        let inter_volume =
+            montrs_modeling::mesh_volume(inter.last_mesh().unwrap());
+        assert!((inter_volume - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn boolean_argument_must_be_primitive_call() {
+        let err = eval("p = box(1, 1, 1) | cut(0.5)").unwrap_err();
+        assert!(matches!(err, LangError::Eval { .. }));
     }
 
     #[test]
