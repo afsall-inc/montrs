@@ -1,8 +1,8 @@
 //! `montrs-lang` — declarative pipe language for `montrs-modeling`.
 
 use montrs_modeling::{
-    BoolOp, FaceSelector, PolyMesh, Vec3, extrude_faces, face_normal,
-    primitives, select_faces, solidify_mesh,
+    BoolOp, FaceSelector, PolyMesh, Vec3, bevel_faces, extrude_faces,
+    face_normal, primitives, select_faces, solidify_mesh,
 };
 use std::collections::HashMap;
 
@@ -615,8 +615,45 @@ fn eval_op(call: &Call, mut mesh: PolyMesh) -> Result<PolyMesh, LangError> {
                 .collect();
             Ok(mesh)
         }
-        "bevel" | "deform" | "subdiv" | "shell" | "loft" | "sweep"
-        | "pattern_linear" | "pattern_radial" | "repair" | "decimate" => {
+        "bevel" => {
+            if call.args.len() != 2 {
+                return Err(LangError::Eval {
+                    name: call.name.clone(),
+                    line: call.line,
+                    message: "bevel expects (selector, width)".to_string(),
+                });
+            }
+            let selector =
+                parse_selector(&call.args[0]).map_err(|message| {
+                    LangError::Eval {
+                        name: call.name.clone(),
+                        line: call.line,
+                        message,
+                    }
+                })?;
+            let width = match &call.args[1] {
+                Arg::Num(n) => *n,
+                _ => {
+                    return Err(LangError::Eval {
+                        name: call.name.clone(),
+                        line: call.line,
+                        message: "bevel width must be numeric".to_string(),
+                    });
+                }
+            };
+            let faces = select_faces(&mesh, &selector);
+            if faces.is_empty() {
+                return Err(LangError::Eval {
+                    name: call.name.clone(),
+                    line: call.line,
+                    message: "bevel selector matched no faces".to_string(),
+                });
+            }
+            bevel_faces(&mut mesh, &faces, width, call.line as u32);
+            Ok(mesh)
+        }
+        "deform" | "subdiv" | "shell" | "loft" | "sweep" | "pattern_linear"
+        | "pattern_radial" | "repair" | "decimate" => {
             Err(LangError::Unsupported {
                 name: call.name.clone(),
                 line: call.line,
@@ -763,5 +800,13 @@ mod tests {
         let result = eval("p = box(2, 2, 2) | delete(top)").unwrap();
         let mesh = result.last_mesh().unwrap();
         assert_eq!(mesh.faces.len(), 5);
+    }
+
+    #[test]
+    fn evaluates_bevel_selector() {
+        let result = eval("p = box(2, 2, 2) | bevel(top, 0.2)").unwrap();
+        let mesh = result.last_mesh().unwrap();
+        assert_eq!(mesh.verts.len(), 12);
+        assert_eq!(mesh.faces.len(), 10);
     }
 }

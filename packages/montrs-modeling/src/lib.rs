@@ -1011,14 +1011,90 @@ pub fn extrude_faces(
     mesh.faces = kept;
 }
 
-/// Bevel selected faces (not yet implemented).
+/// Bevel selected faces by insetting each face in-plane and adding a flat
+/// chamfer ring along its boundary edges.
 pub fn bevel_faces(
-    _mesh: &mut PolyMesh,
-    _face_indices: &[usize],
-    _width: f64,
-    _op_id: u32,
+    mesh: &mut PolyMesh,
+    face_indices: &[usize],
+    width: f64,
+    op_id: u32,
 ) {
-    unimplemented!()
+    if width <= 1e-12 || face_indices.is_empty() {
+        return;
+    }
+    let mut selected: Vec<usize> = face_indices
+        .iter()
+        .copied()
+        .filter(|&i| i < mesh.faces.len())
+        .collect();
+    selected.sort_unstable();
+    selected.dedup();
+    if selected.is_empty() {
+        return;
+    }
+
+    let orig_faces = mesh.faces.clone();
+    let mut new_faces: Vec<Face> = Vec::new();
+    for &fi in &selected {
+        let face = &orig_faces[fi];
+        let n = face.verts.len();
+        if n < 3 {
+            continue;
+        }
+        let centroid = face_centroid(mesh, face);
+        let area = face_area_normal(mesh, face).len() * 0.5;
+        let mut perimeter = 0.0;
+        for i in 0..n {
+            let a =
+                mesh.verts.get(face.verts[i]).copied().unwrap_or(Vec3::ZERO);
+            let b = mesh
+                .verts
+                .get(face.verts[(i + 1) % n])
+                .copied()
+                .unwrap_or(Vec3::ZERO);
+            perimeter += (b - a).len();
+        }
+        let inradius = if perimeter > 1e-12 {
+            2.0 * area / perimeter
+        } else {
+            0.0
+        };
+        if inradius <= 1e-12 {
+            continue;
+        }
+        let factor = (1.0 - width / inradius).clamp(0.1, 0.99);
+        let mut inset_idx: Vec<usize> = Vec::with_capacity(n);
+        for &vi in &face.verts {
+            let v = mesh.verts.get(vi).copied().unwrap_or(Vec3::ZERO);
+            let p = centroid + (v - centroid) * factor;
+            let idx = mesh.verts.len();
+            mesh.verts.push(p);
+            inset_idx.push(idx);
+        }
+
+        let mut inset_face = face.clone();
+        inset_face.verts = inset_idx.iter().copied().collect();
+        inset_face.op_id = op_id;
+        new_faces.push(inset_face);
+
+        for i in 0..n {
+            let j = (i + 1) % n;
+            let a = face.verts[i];
+            let b = face.verts[j];
+            let mut quad = Face::new(vec![a, b, inset_idx[j], inset_idx[i]]);
+            quad.op_id = op_id;
+            new_faces.push(quad);
+        }
+    }
+
+    let mut kept: Vec<Face> = Vec::with_capacity(mesh.faces.len());
+    for (i, face) in mesh.faces.iter().enumerate() {
+        if !selected.contains(&i) {
+            kept.push(face.clone());
+        }
+    }
+    kept.extend(new_faces);
+    mesh.faces = kept;
 }
 
 /// Solidify a mesh by adding an inner shell offset by `thickness`.
@@ -1513,5 +1589,22 @@ mod tests {
         assert_eq!(mesh.faces.len(), 6);
         assert!(mesh.verts.iter().any(|v| (v.z + 0.2).abs() < 1e-9));
         assert!(lint_mesh(&mesh).is_empty());
+    }
+
+    #[test]
+    fn bevel_top_face_of_box_chamfers_edges() {
+        let mut mesh = primitives::box_mesh(2.0, 2.0, 2.0);
+        let top = select_faces(&mesh, &FaceSelector::Top);
+        assert_eq!(top.len(), 1);
+        bevel_faces(&mut mesh, &top, 0.2, 12);
+        assert_eq!(mesh.verts.len(), 12);
+        assert_eq!(mesh.faces.len(), 10);
+        assert!(
+            mesh.verts
+                .iter()
+                .any(|v| (v.x + 0.8).abs() < 1e-9 && (v.z - 1.0).abs() < 1e-9)
+        );
+        assert!(lint_mesh(&mesh).is_empty());
+        assert!((mesh_volume(&mesh) - 8.0).abs() < 1e-6);
     }
 }
