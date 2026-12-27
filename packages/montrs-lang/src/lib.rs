@@ -154,7 +154,10 @@ fn lex(src: &str, line: usize) -> Result<Vec<Token>, LangError> {
                 out.push(Token::Num(num));
             }
             _ => {
-                return Err(syntax(line, format!("unexpected character `{c}`")));
+                return Err(syntax(
+                    line,
+                    format!("unexpected character `{c}`"),
+                ));
             }
         }
     }
@@ -205,7 +208,10 @@ impl Parser {
                 }
             }
             _ => {
-                return Err(syntax(self.line, "expected primitive or variable"));
+                return Err(syntax(
+                    self.line,
+                    "expected primitive or variable",
+                ));
             }
         };
         let mut pipes = Vec::new();
