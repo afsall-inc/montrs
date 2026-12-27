@@ -23,6 +23,18 @@ pub enum LangError {
         line: usize,
         message: String,
     },
+    #[error("assertion failed on line {line}: {message}")]
+    Assertion { line: usize, message: String },
+}
+
+/// A planar cross-section collected from a `section(part, value[, axis])`
+/// statement.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Section {
+    pub part: String,
+    pub axis: usize,
+    pub value: f64,
+    pub segments: Vec<[Vec3; 2]>,
 }
 
 /// Result of evaluating a pipe-language script.
@@ -30,6 +42,7 @@ pub enum LangError {
 pub struct EvalResult {
     pub parts: Vec<(String, PolyMesh)>,
     pub last: String,
+    pub sections: Vec<Section>,
 }
 
 impl EvalResult {
@@ -51,6 +64,8 @@ enum Token {
     Comma,
     Pipe,
     Eq,
+    Cmp(String),
+    Str(String),
     LBracket,
     RBracket,
     End,
@@ -82,6 +97,22 @@ struct Statement {
     name: String,
     head: Head,
     pipes: Vec<Call>,
+}
+
+#[derive(Debug, Clone)]
+struct AssertStmt {
+    lhs: Arg,
+    op: String,
+    rhs: Arg,
+    message: Option<String>,
+    line: usize,
+}
+
+#[derive(Debug, Clone)]
+enum ParsedLine {
+    Assign(Statement),
+    Assert(AssertStmt),
+    BareCall(Call),
 }
 
 fn syntax(line: usize, message: impl Into<String>) -> LangError {
@@ -122,7 +153,53 @@ fn lex(src: &str, line: usize) -> Result<Vec<Token>, LangError> {
                 i += 1;
             }
             '=' => {
-                out.push(Token::Eq);
+                if i + 1 < chars.len() && chars[i + 1] == '=' {
+                    out.push(Token::Cmp("==".to_string()));
+                    i += 2;
+                } else {
+                    out.push(Token::Eq);
+                    i += 1;
+                }
+            }
+            '<' => {
+                if i + 1 < chars.len() && chars[i + 1] == '=' {
+                    out.push(Token::Cmp("<=".to_string()));
+                    i += 2;
+                } else {
+                    out.push(Token::Cmp("<".to_string()));
+                    i += 1;
+                }
+            }
+            '>' => {
+                if i + 1 < chars.len() && chars[i + 1] == '=' {
+                    out.push(Token::Cmp(">=".to_string()));
+                    i += 2;
+                } else {
+                    out.push(Token::Cmp(">".to_string()));
+                    i += 1;
+                }
+            }
+            '!' => {
+                if i + 1 < chars.len() && chars[i + 1] == '=' {
+                    out.push(Token::Cmp("!=".to_string()));
+                    i += 2;
+                } else {
+                    return Err(syntax(
+                        line,
+                        "expected `!=` after `!`".to_string(),
+                    ));
+                }
+            }
+            '"' => {
+                let start = i + 1;
+                i += 1;
+                while i < chars.len() && chars[i] != '"' {
+                    i += 1;
+                }
+                if i >= chars.len() {
+                    return Err(syntax(line, "unterminated string"));
+                }
+                out.push(Token::Str(chars[start..i].iter().collect()));
                 i += 1;
             }
             '[' => {
@@ -236,6 +313,67 @@ impl Parser {
             return Err(syntax(self.line, "unexpected trailing tokens"));
         }
         Ok(Statement { name, head, pipes })
+    }
+
+    fn parse_line(&mut self) -> Result<ParsedLine, LangError> {
+        if let Token::Ident(word) = self.peek()
+            && word == "assert"
+            && !matches!(
+                self.toks.get(self.pos + 1),
+                Some(Token::Eq) | Some(Token::LParen)
+            )
+        {
+            self.bump();
+            let lhs = self.parse_arg()?;
+            let op = match self.bump() {
+                Token::Cmp(op) => op,
+                _ => {
+                    return Err(syntax(
+                        self.line,
+                        "expected comparison operator",
+                    ));
+                }
+            };
+            let rhs = self.parse_arg()?;
+            let message = if matches!(self.peek(), Token::Comma) {
+                self.bump();
+                match self.bump() {
+                    Token::Str(s) => Some(s),
+                    _ => {
+                        return Err(syntax(
+                            self.line,
+                            "expected assert message string",
+                        ));
+                    }
+                }
+            } else {
+                None
+            };
+            if !matches!(self.peek(), Token::End) {
+                return Err(syntax(self.line, "unexpected trailing tokens"));
+            }
+            return Ok(ParsedLine::Assert(AssertStmt {
+                lhs,
+                op,
+                rhs,
+                message,
+                line: self.line,
+            }));
+        }
+        if matches!(self.peek(), Token::Ident(_))
+            && matches!(self.toks.get(self.pos + 1), Some(Token::LParen))
+        {
+            let name = match self.bump() {
+                Token::Ident(name) => name,
+                _ => return Err(syntax(self.line, "expected call name")),
+            };
+            let call = self.parse_call(name)?;
+            if !matches!(self.peek(), Token::End) {
+                return Err(syntax(self.line, "unexpected trailing tokens"));
+            }
+            return Ok(ParsedLine::BareCall(call));
+        }
+        Ok(ParsedLine::Assign(self.parse_statement()?))
     }
 
     fn parse_call(&mut self, name: String) -> Result<Call, LangError> {
@@ -666,10 +804,193 @@ fn eval_op(call: &Call, mut mesh: PolyMesh) -> Result<PolyMesh, LangError> {
     }
 }
 
+fn eval_metric(
+    call: &Call,
+    env: &HashMap<String, PolyMesh>,
+) -> Result<f64, LangError> {
+    if call.args.len() != 1 {
+        return Err(LangError::Eval {
+            name: call.name.clone(),
+            line: call.line,
+            message: "metric expects a single part name".to_string(),
+        });
+    }
+    let part_name = match &call.args[0] {
+        Arg::Ident(name) => name,
+        _ => {
+            return Err(LangError::Eval {
+                name: call.name.clone(),
+                line: call.line,
+                message: "metric argument must be a part name".to_string(),
+            });
+        }
+    };
+    let mesh = env.get(part_name).ok_or_else(|| LangError::UnknownVar {
+        name: part_name.clone(),
+        line: call.line,
+    })?;
+    match call.name.as_str() {
+        "volume" => Ok(montrs_modeling::mesh_volume(mesh)),
+        "faces" => Ok(mesh.faces.len() as f64),
+        "verts" | "vertices" => Ok(mesh.verts.len() as f64),
+        "size_x" | "size_y" | "size_z" => {
+            let (min, max) =
+                montrs_modeling::mesh_bounds(mesh).ok_or_else(|| {
+                    LangError::Eval {
+                        name: call.name.clone(),
+                        line: call.line,
+                        message: "mesh has no vertices".to_string(),
+                    }
+                })?;
+            let d = max - min;
+            Ok(match call.name.as_str() {
+                "size_x" => d.x,
+                "size_y" => d.y,
+                _ => d.z,
+            })
+        }
+        _ => Err(LangError::UnknownOp {
+            name: call.name.clone(),
+            line: call.line,
+        }),
+    }
+}
+
+fn metric_arg(
+    arg: &Arg,
+    env: &HashMap<String, PolyMesh>,
+    line: usize,
+) -> Result<f64, LangError> {
+    match arg {
+        Arg::Num(n) => Ok(*n),
+        Arg::Call(call) => eval_metric(call, env),
+        _ => Err(LangError::Eval {
+            name: "assert".to_string(),
+            line,
+            message: "expected metric or number".to_string(),
+        }),
+    }
+}
+
+fn eval_assert(
+    stmt: &AssertStmt,
+    env: &HashMap<String, PolyMesh>,
+) -> Result<(), LangError> {
+    let lhs = metric_arg(&stmt.lhs, env, stmt.line)?;
+    let rhs = metric_arg(&stmt.rhs, env, stmt.line)?;
+    const TOL: f64 = 1e-6;
+    let ok = match stmt.op.as_str() {
+        "==" => (lhs - rhs).abs() <= TOL,
+        "!=" => (lhs - rhs).abs() > TOL,
+        "<" => lhs < rhs - TOL,
+        "<=" => lhs <= rhs + TOL,
+        ">" => lhs > rhs + TOL,
+        ">=" => lhs >= rhs - TOL,
+        _ => {
+            return Err(syntax(
+                stmt.line,
+                format!("unknown comparison `{}`", stmt.op),
+            ));
+        }
+    };
+    if ok {
+        return Ok(());
+    }
+    let mut message = format!("{} {} {} failed", lhs, stmt.op, rhs);
+    if let Some(custom) = &stmt.message {
+        message.push_str(&format!(": {custom}"));
+    }
+    Err(LangError::Assertion {
+        line: stmt.line,
+        message,
+    })
+}
+
+fn eval_bare_call(
+    call: &Call,
+    env: &HashMap<String, PolyMesh>,
+    sections: &mut Vec<Section>,
+) -> Result<(), LangError> {
+    if call.name != "section" {
+        return Err(LangError::UnknownOp {
+            name: call.name.clone(),
+            line: call.line,
+        });
+    }
+    if call.args.len() < 2 || call.args.len() > 3 {
+        return Err(LangError::Eval {
+            name: call.name.clone(),
+            line: call.line,
+            message: "section expects (part, value[, axis])".to_string(),
+        });
+    }
+    let part_name = match &call.args[0] {
+        Arg::Ident(name) => name.clone(),
+        _ => {
+            return Err(LangError::Eval {
+                name: call.name.clone(),
+                line: call.line,
+                message: "section part must be a variable name".to_string(),
+            });
+        }
+    };
+    let value = match &call.args[1] {
+        Arg::Num(v) => *v,
+        _ => {
+            return Err(LangError::Eval {
+                name: call.name.clone(),
+                line: call.line,
+                message: "section value must be numeric".to_string(),
+            });
+        }
+    };
+    let axis = if call.args.len() == 3 {
+        match &call.args[2] {
+            Arg::Num(n) if *n == 0.0 || *n == 1.0 || *n == 2.0 => *n as usize,
+            Arg::Ident(s) => match s.as_str() {
+                "x" => 0,
+                "y" => 1,
+                "z" => 2,
+                _ => {
+                    return Err(LangError::Eval {
+                        name: call.name.clone(),
+                        line: call.line,
+                        message: "section axis must be x, y, z, 0, 1, or 2"
+                            .to_string(),
+                    });
+                }
+            },
+            _ => {
+                return Err(LangError::Eval {
+                    name: call.name.clone(),
+                    line: call.line,
+                    message: "section axis must be x, y, z, 0, 1, or 2"
+                        .to_string(),
+                });
+            }
+        }
+    } else {
+        2
+    };
+    let mesh = env.get(&part_name).ok_or_else(|| LangError::UnknownVar {
+        name: part_name.clone(),
+        line: call.line,
+    })?;
+    let segments = montrs_modeling::section_plane(mesh, axis, value);
+    sections.push(Section {
+        part: part_name,
+        axis,
+        value,
+        segments,
+    });
+    Ok(())
+}
+
 /// Evaluate a pipe-language script into named meshes.
 pub fn eval(source: &str) -> Result<EvalResult, LangError> {
     let mut env: HashMap<String, PolyMesh> = HashMap::new();
     let mut order: Vec<String> = Vec::new();
+    let mut sections: Vec<Section> = Vec::new();
 
     for (idx, raw) in source.lines().enumerate() {
         let line = idx + 1;
@@ -678,23 +999,28 @@ pub fn eval(source: &str) -> Result<EvalResult, LangError> {
             continue;
         }
         let mut parser = Parser { toks, pos: 0, line };
-        let stmt = parser.parse_statement()?;
-
-        let mut mesh = match stmt.head {
-            Head::Var(name) => env
-                .get(&name)
-                .cloned()
-                .ok_or(LangError::UnknownVar { name, line })?,
-            Head::Call(call) => eval_primitive(&call)?,
-        };
-        for pipe in stmt.pipes {
-            mesh = eval_op(&pipe, mesh)?;
+        match parser.parse_line()? {
+            ParsedLine::Assign(stmt) => {
+                let mut mesh = match stmt.head {
+                    Head::Var(name) => env
+                        .get(&name)
+                        .cloned()
+                        .ok_or(LangError::UnknownVar { name, line })?,
+                    Head::Call(call) => eval_primitive(&call)?,
+                };
+                for pipe in stmt.pipes {
+                    mesh = eval_op(&pipe, mesh)?;
+                }
+                if !order.contains(&stmt.name) {
+                    order.push(stmt.name.clone());
+                }
+                env.insert(stmt.name, mesh);
+            }
+            ParsedLine::Assert(stmt) => eval_assert(&stmt, &env)?,
+            ParsedLine::BareCall(call) => {
+                eval_bare_call(&call, &env, &mut sections)?;
+            }
         }
-
-        if !order.contains(&stmt.name) {
-            order.push(stmt.name.clone());
-        }
-        env.insert(stmt.name, mesh);
     }
 
     let parts: Vec<(String, PolyMesh)> = order
@@ -702,7 +1028,11 @@ pub fn eval(source: &str) -> Result<EvalResult, LangError> {
         .filter_map(|name| env.get(name).map(|m| (name.clone(), m.clone())))
         .collect();
     let last = parts.last().map(|(n, _)| n.clone()).unwrap_or_default();
-    Ok(EvalResult { parts, last })
+    Ok(EvalResult {
+        parts,
+        last,
+        sections,
+    })
 }
 
 #[cfg(test)]
@@ -808,5 +1138,40 @@ mod tests {
         let mesh = result.last_mesh().unwrap();
         assert_eq!(mesh.verts.len(), 12);
         assert_eq!(mesh.faces.len(), 10);
+    }
+
+    #[test]
+    fn assert_contracts_pass_and_fail() {
+        let src = "p = box(2, 2, 2)\nassert volume(p) == 8\nassert size_x(p) \
+                   >= 2\nassert faces(p) == 6";
+        let result = eval(src).unwrap();
+        assert_eq!(result.parts.len(), 1);
+
+        let err =
+            eval("p = box(2, 2, 2)\nassert volume(p) > 10, \"too small\"")
+                .unwrap_err();
+        match err {
+            LangError::Assertion { line, message } => {
+                assert_eq!(line, 2);
+                assert!(message.contains("too small"));
+            }
+            other => panic!("expected assertion error, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn section_statement_collects_segments() {
+        let src = "p = box(2, 2, 2)\nsection(p, 0.0)";
+        let result = eval(src).unwrap();
+        assert_eq!(result.sections.len(), 1);
+        let sec = &result.sections[0];
+        assert_eq!(sec.part, "p");
+        assert_eq!(sec.axis, 2);
+        assert!(!sec.segments.is_empty());
+        assert!(
+            sec.segments
+                .iter()
+                .all(|s| s[0].z.abs() < 1e-9 && s[1].z.abs() < 1e-9)
+        );
     }
 }

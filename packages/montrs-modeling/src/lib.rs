@@ -839,6 +839,77 @@ pub fn select_faces(mesh: &PolyMesh, selector: &FaceSelector) -> Vec<usize> {
     }
 }
 
+/// Axis-aligned bounds of the mesh, or `None` when it has no vertices.
+pub fn mesh_bounds(mesh: &PolyMesh) -> Option<(Vec3, Vec3)> {
+    let first = *mesh.verts.first()?;
+    let mut min = first;
+    let mut max = first;
+    for v in &mesh.verts {
+        min.x = min.x.min(v.x);
+        min.y = min.y.min(v.y);
+        min.z = min.z.min(v.z);
+        max.x = max.x.max(v.x);
+        max.y = max.y.max(v.y);
+        max.z = max.z.max(v.z);
+    }
+    Some((min, max))
+}
+
+fn push_unique_point(hits: &mut Vec<Vec3>, pt: Vec3) {
+    if !hits.iter().any(|h| (*h - pt).len_sq() <= 1e-18) {
+        hits.push(pt);
+    }
+}
+
+/// Intersect the mesh with the plane `coordinate(axis) == value`.
+pub fn section_plane(
+    mesh: &PolyMesh,
+    axis: usize,
+    value: f64,
+) -> Vec<[Vec3; 2]> {
+    const EPS: f64 = 1e-9;
+    let mut segments: Vec<[Vec3; 2]> = Vec::new();
+    for face in &mesh.faces {
+        let verts = &face.verts;
+        if verts.len() < 3 {
+            continue;
+        }
+        for i in 1..verts.len() - 1 {
+            let tri = [verts[0], verts[i], verts[i + 1]];
+            let p = [
+                mesh.verts.get(tri[0]).copied().unwrap_or(Vec3::ZERO),
+                mesh.verts.get(tri[1]).copied().unwrap_or(Vec3::ZERO),
+                mesh.verts.get(tri[2]).copied().unwrap_or(Vec3::ZERO),
+            ];
+            let d = [
+                component(p[0], axis) - value,
+                component(p[1], axis) - value,
+                component(p[2], axis) - value,
+            ];
+            let mut hits: Vec<Vec3> = Vec::new();
+            for (k, &da) in d.iter().enumerate() {
+                let j = (k + 1) % 3;
+                let db = d[j];
+                if da.abs() <= EPS {
+                    push_unique_point(&mut hits, p[k]);
+                }
+                if db.abs() <= EPS {
+                    push_unique_point(&mut hits, p[j]);
+                }
+                if (da > EPS && db < -EPS) || (da < -EPS && db > EPS) {
+                    let t = da / (da - db);
+                    let pt = p[k] + (p[j] - p[k]) * t;
+                    push_unique_point(&mut hits, pt);
+                }
+            }
+            if hits.len() >= 2 {
+                segments.push([hits[0], hits[1]]);
+            }
+        }
+    }
+    segments
+}
+
 fn unit_or_zero(v: Vec3) -> Vec3 {
     let len = v.len();
     if len > 1e-18 { v / len } else { Vec3::ZERO }
@@ -1606,5 +1677,21 @@ mod tests {
         );
         assert!(lint_mesh(&mesh).is_empty());
         assert!((mesh_volume(&mesh) - 8.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn bounds_and_section_plane() {
+        let mesh = primitives::box_mesh(2.0, 4.0, 6.0);
+        let (min, max) = mesh_bounds(&mesh).unwrap();
+        assert_eq!(min, Vec3::new(-1.0, -2.0, -3.0));
+        assert_eq!(max, Vec3::new(1.0, 2.0, 3.0));
+
+        let segments = section_plane(&mesh, 2, 0.0);
+        assert!(!segments.is_empty());
+        for seg in &segments {
+            assert!((seg[0].z).abs() < 1e-9);
+            assert!((seg[1].z).abs() < 1e-9);
+        }
+        assert!(mesh_bounds(&PolyMesh::default()).is_none());
     }
 }
