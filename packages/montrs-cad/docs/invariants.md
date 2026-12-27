@@ -16,6 +16,7 @@ meshes, and CAD export entry points for MontRS.
 
 ## 3. Boundary Definitions
 - **In-Scope**: 2D profile types, rectangle/circle profiles, prism extrusion,
-  STEP export entry point.
+  DXF/SVG profile import and export, 2D cross-section extraction, STEP export
+  entry point.
 - **Out-of-Scope**: Mesh modeling operations (owned by `montrs-modeling`),
   rendering, print analysis, WASM bindings.
