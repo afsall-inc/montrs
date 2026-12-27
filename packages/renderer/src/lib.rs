@@ -53,6 +53,8 @@ pub mod pipeline;
 pub mod viewport;
 
 pub use compositor::*;
+#[cfg(feature = "modeling")]
+pub use montrs_modeling as modeling;
 pub use viewport::Viewport;
 
 /// The core rendering trait.

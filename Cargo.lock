@@ -4456,15 +4456,18 @@ dependencies = [
  "montrs-image-core",
  "montrs-image-optimizer",
  "montrs-mobile",
+ "montrs-modeling",
  "montrs-motion",
  "montrs-orm",
  "montrs-platform",
+ "montrs-print",
  "montrs-renderer",
  "montrs-state",
  "montrs-table-core",
  "montrs-test",
  "montrs-ui",
  "montrs-validator",
+ "montrs-wasm",
 ]
 
 [[package]]
@@ -4978,6 +4981,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "montrs-modeling"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "smallvec",
+ "thiserror 2.0.20",
+]
+
+[[package]]
 name = "montrs-motion"
 version = "0.1.0"
 dependencies = [
@@ -5032,6 +5045,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "montrs-print"
+version = "0.1.0"
+dependencies = [
+ "montrs-modeling",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.20",
+]
+
+[[package]]
 name = "montrs-proxy"
 version = "0.1.0"
 dependencies = [
@@ -5081,6 +5104,7 @@ dependencies = [
  "glyphon",
  "image",
  "lyon",
+ "montrs-modeling",
  "resvg",
  "serde",
  "thiserror 2.0.20",
@@ -5284,6 +5308,17 @@ dependencies = [
  "quote",
  "regex",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "montrs-wasm"
+version = "0.1.0"
+dependencies = [
+ "montrs-modeling",
+ "montrs-print",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
 ]
 
 [[package]]
@@ -8288,9 +8323,12 @@ dependencies = [
 
 [[package]]
 name = "smallvec"
-version = "1.15.2"
+version = "1.16.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8ed6a63f02c8539c91a8685a86f4099661ba3da017932f6ebbea6de3f0fa7c90"
+checksum = "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b"
+dependencies = [
+ "serde",
+]
 
 [[package]]
 name = "smithay-client-toolkit"

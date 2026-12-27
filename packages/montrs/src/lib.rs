@@ -55,10 +55,14 @@ pub use montrs_image_core as image;
 pub use montrs_image_optimizer as image_optimizer;
 #[cfg(feature = "mobile")]
 pub use montrs_mobile as mobile;
+#[cfg(feature = "modeling")]
+pub use montrs_modeling as modeling;
 #[cfg(feature = "motion")]
 pub use montrs_motion as motion;
 #[cfg(feature = "orm")]
 pub use montrs_orm as orm;
+#[cfg(feature = "print")]
+pub use montrs_print as print;
 #[cfg(feature = "renderer")]
 pub use montrs_renderer as renderer;
 #[cfg(feature = "state")]
@@ -71,6 +75,8 @@ pub use montrs_test as test;
 pub use montrs_ui as ui;
 #[cfg(feature = "validator")]
 pub use montrs_validator as validator;
+#[cfg(feature = "wasm")]
+pub use montrs_wasm as wasm;
 
 /// A convenience plate for importing the most commonly used types and traits.
 #[allow(ambiguous_glob_reexports)]
