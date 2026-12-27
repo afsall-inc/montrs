@@ -15,7 +15,8 @@ WebAssembly/JavaScript consumers.
   outputs across native and WASM targets.
 
 ## 3. Boundary Definitions
-- **In-Scope**: `wasm-bindgen` wrappers, JSON mesh parsing, analysis and export
-  bridge functions.
+- **In-Scope**: `wasm-bindgen` wrappers, JSON mesh parsing, pipe-language
+  evaluation, transactional sessions, analysis/DFM and export bridge functions,
+  DXF/STEP CAD bridge functions.
 - **Out-of-Scope**: Mesh modeling algorithms, print analysis implementation,
   UI or server integration.

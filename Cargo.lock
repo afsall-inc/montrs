@@ -5332,6 +5332,8 @@ dependencies = [
 name = "montrs-wasm"
 version = "0.1.0"
 dependencies = [
+ "montrs-cad",
+ "montrs-lang",
  "montrs-modeling",
  "montrs-print",
  "serde",
