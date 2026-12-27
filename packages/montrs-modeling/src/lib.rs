@@ -667,25 +667,179 @@ pub enum FaceSelector {
     Not(Box<FaceSelector>),
 }
 
-/// Core modeling operations (stubs – full impls added later).
-pub fn compute_corner_normals(_mesh: &PolyMesh) -> Vec<Vec<Vec3>> {
-    unimplemented!()
+fn unit_or_zero(v: Vec3) -> Vec3 {
+    let len = v.len();
+    if len > 1e-18 { v / len } else { Vec3::ZERO }
 }
+
+fn face_area_normal(mesh: &PolyMesh, face: &Face) -> Vec3 {
+    let n = face.verts.len();
+    if n < 3 {
+        return Vec3::ZERO;
+    }
+    let mut acc = Vec3::ZERO;
+    for i in 0..n {
+        let a = mesh.verts.get(face.verts[i]).copied().unwrap_or(Vec3::ZERO);
+        let b = mesh
+            .verts
+            .get(face.verts[(i + 1) % n])
+            .copied()
+            .unwrap_or(Vec3::ZERO);
+        acc.x += (a.y - b.y) * (a.z + b.z);
+        acc.y += (a.z - b.z) * (a.x + b.x);
+        acc.z += (a.x - b.x) * (a.y + b.y);
+    }
+    acc
+}
+
+/// Compute per-corner shading normals (flat unless smoothing is enabled).
+pub fn compute_corner_normals(mesh: &PolyMesh) -> Vec<Vec<Vec3>> {
+    let face_normals: Vec<Vec3> = mesh
+        .faces
+        .iter()
+        .map(|f| face_area_normal(mesh, f))
+        .collect();
+    let mut vertex_accum = vec![Vec3::ZERO; mesh.verts.len()];
+    for (fi, face) in mesh.faces.iter().enumerate() {
+        for &vi in &face.verts {
+            if let Some(acc) = vertex_accum.get_mut(vi) {
+                *acc += face_normals[fi];
+            }
+        }
+    }
+    let smooth_limit = mesh.smooth_angle_deg.map(|deg| deg.to_radians().cos());
+    mesh.faces
+        .iter()
+        .enumerate()
+        .map(|(fi, face)| {
+            let face_n = unit_or_zero(face_normals[fi]);
+            face.verts
+                .iter()
+                .map(|&vi| {
+                    if let Some(limit) = smooth_limit {
+                        let vn = unit_or_zero(vertex_accum[vi]);
+                        if face_n.dot(vn) >= limit { vn } else { face_n }
+                    } else {
+                        face_n
+                    }
+                })
+                .collect()
+        })
+        .collect()
+}
+
+/// Fan-triangulate the face at index `fi`.
 pub fn triangulate_face(
-    _mesh: &PolyMesh,
-    _fi: usize,
+    mesh: &PolyMesh,
+    fi: usize,
 ) -> SmallVec<[[usize; 3]; 2]> {
-    unimplemented!()
+    let mut tris = SmallVec::new();
+    let Some(face) = mesh.faces.get(fi) else {
+        return tris;
+    };
+    let v = &face.verts;
+    if v.len() < 3 {
+        return tris;
+    }
+    for i in 1..v.len() - 1 {
+        tris.push([v[0], v[i], v[i + 1]]);
+    }
+    tris
 }
+
+/// Extrude the selected faces along `direction` by `depth`.
+///
+/// Boundary edges of the selected region become side walls; interior edges of
+/// a contiguous face patch stay shared.
 pub fn extrude_faces(
-    _mesh: &mut PolyMesh,
-    _face_indices: &[usize],
-    _direction: Vec3,
-    _depth: f64,
-    _op_id: u32,
+    mesh: &mut PolyMesh,
+    face_indices: &[usize],
+    direction: Vec3,
+    depth: f64,
+    op_id: u32,
 ) {
-    unimplemented!()
+    if face_indices.is_empty() || depth.abs() <= 1e-12 {
+        return;
+    }
+    let dir = unit_or_zero(direction);
+    if dir.len_sq() <= 1e-24 {
+        return;
+    }
+    let delta = dir * depth;
+
+    let mut selected: Vec<usize> = face_indices
+        .iter()
+        .copied()
+        .filter(|&i| i < mesh.faces.len())
+        .collect();
+    selected.sort_unstable();
+    selected.dedup();
+    if selected.is_empty() {
+        return;
+    }
+
+    use std::collections::HashMap;
+    let mut edge_count: HashMap<(usize, usize), usize> = HashMap::new();
+    for &fi in &selected {
+        let verts = &mesh.faces[fi].verts;
+        let n = verts.len();
+        for i in 0..n {
+            let a = verts[i];
+            let b = verts[(i + 1) % n];
+            let key = if a <= b { (a, b) } else { (b, a) };
+            *edge_count.entry(key).or_insert(0) += 1;
+        }
+    }
+
+    let mut old_to_new: HashMap<usize, usize> = HashMap::new();
+    for &fi in &selected {
+        for &vi in &mesh.faces[fi].verts {
+            if let std::collections::hash_map::Entry::Vacant(e) =
+                old_to_new.entry(vi)
+            {
+                let base = mesh.verts.get(vi).copied().unwrap_or(Vec3::ZERO);
+                let new_idx = mesh.verts.len();
+                mesh.verts.push(base + delta);
+                e.insert(new_idx);
+            }
+        }
+    }
+
+    let mut new_faces: Vec<Face> = Vec::new();
+    for &fi in &selected {
+        let face = &mesh.faces[fi];
+        let mut top = face.clone();
+        top.verts = face.verts.iter().map(|vi| old_to_new[vi]).collect();
+        top.op_id = op_id;
+        new_faces.push(top);
+    }
+    for &fi in &selected {
+        let verts = mesh.faces[fi].verts.clone();
+        let n = verts.len();
+        for i in 0..n {
+            let a = verts[i];
+            let b = verts[(i + 1) % n];
+            let key = if a <= b { (a, b) } else { (b, a) };
+            if edge_count.get(&key) == Some(&1) {
+                let mut side =
+                    Face::new(vec![a, b, old_to_new[&b], old_to_new[&a]]);
+                side.op_id = op_id;
+                new_faces.push(side);
+            }
+        }
+    }
+
+    let mut kept: Vec<Face> = Vec::with_capacity(mesh.faces.len());
+    for (i, face) in mesh.faces.iter().enumerate() {
+        if !selected.contains(&i) {
+            kept.push(face.clone());
+        }
+    }
+    kept.extend(new_faces);
+    mesh.faces = kept;
 }
+
+/// Bevel selected faces (not yet implemented).
 pub fn bevel_faces(
     _mesh: &mut PolyMesh,
     _face_indices: &[usize],
@@ -694,6 +848,8 @@ pub fn bevel_faces(
 ) {
     unimplemented!()
 }
+
+/// Solidify a mesh (not yet implemented).
 pub fn solidify_mesh(
     _mesh: &mut PolyMesh,
     _thickness: f64,
@@ -702,21 +858,101 @@ pub fn solidify_mesh(
 ) {
     unimplemented!()
 }
+
+/// Mirror a mesh across an arbitrary plane.
 pub fn mirror_mesh(
-    _mesh: &mut PolyMesh,
-    _plane_normal: Vec3,
-    _plane_origin: Vec3,
-    _op_id: u32,
+    mesh: &mut PolyMesh,
+    plane_normal: Vec3,
+    plane_origin: Vec3,
+    op_id: u32,
 ) {
-    unimplemented!()
+    let n = unit_or_zero(plane_normal);
+    if n.len_sq() <= 1e-24 {
+        return;
+    }
+    for v in &mut mesh.verts {
+        let distance = (*v - plane_origin).dot(n);
+        *v -= n * (2.0 * distance);
+    }
+    for face in &mut mesh.faces {
+        face.verts.reverse();
+        face.op_id = op_id;
+    }
 }
+
+/// Append `count - 1` linear copies of the mesh spaced by `spacing`.
 pub fn array_transform(
-    _mesh: &mut PolyMesh,
-    _count: usize,
-    _spacing: Vec3,
-    _op_id: u32,
+    mesh: &mut PolyMesh,
+    count: usize,
+    spacing: Vec3,
+    op_id: u32,
 ) {
-    unimplemented!()
+    let existing = mesh.faces.len();
+    mesh.array_linear(count, spacing);
+    for face in mesh.faces.iter_mut().skip(existing) {
+        face.op_id = op_id;
+    }
+}
+
+/// Check mesh invariants (finite vertices, valid faces, closed manifold edges).
+pub fn lint_mesh(mesh: &PolyMesh) -> Vec<scene::LintFinding> {
+    use std::collections::HashMap;
+    let mut findings = Vec::new();
+    for (i, v) in mesh.verts.iter().enumerate() {
+        if !v.is_finite() {
+            findings.push(scene::LintFinding {
+                severity: scene::LintSeverity::Error,
+                message: format!("vertex {i} is not finite"),
+                location: None,
+            });
+        }
+    }
+    let mut edge_count: HashMap<(usize, usize), usize> = HashMap::new();
+    for (fi, face) in mesh.faces.iter().enumerate() {
+        if face.verts.len() < 3 {
+            findings.push(scene::LintFinding {
+                severity: scene::LintSeverity::Error,
+                message: format!("face {fi} has fewer than 3 vertices"),
+                location: None,
+            });
+            continue;
+        }
+        for &vi in &face.verts {
+            if vi >= mesh.verts.len() {
+                findings.push(scene::LintFinding {
+                    severity: scene::LintSeverity::Error,
+                    message: format!(
+                        "face {fi} references missing vertex {vi}"
+                    ),
+                    location: None,
+                });
+            }
+        }
+        let n = face.verts.len();
+        for k in 0..n {
+            let a = face.verts[k];
+            let b = face.verts[(k + 1) % n];
+            let key = if a <= b { (a, b) } else { (b, a) };
+            *edge_count.entry(key).or_insert(0) += 1;
+        }
+    }
+    let boundary = edge_count.values().filter(|&&c| c == 1).count();
+    let non_manifold = edge_count.values().filter(|&&c| c > 2).count();
+    if boundary > 0 {
+        findings.push(scene::LintFinding {
+            severity: scene::LintSeverity::Warning,
+            message: format!("{boundary} boundary edge(s) found"),
+            location: None,
+        });
+    }
+    if non_manifold > 0 {
+        findings.push(scene::LintFinding {
+            severity: scene::LintSeverity::Error,
+            message: format!("{non_manifold} non-manifold edge(s) found"),
+            location: None,
+        });
+    }
+    findings
 }
 
 /// Unit enum for model units (metre by default).
@@ -845,7 +1081,17 @@ pub mod scene {
             self.observation = Observation { kind, detail };
         }
         pub fn invariants(&self) -> Vec<LintFinding> {
-            unimplemented!()
+            let mut out = Vec::new();
+            for (&id, part) in &self.parts {
+                for finding in crate::lint_mesh(&part.mesh) {
+                    out.push(LintFinding {
+                        severity: finding.severity,
+                        message: format!("part {id}: {}", finding.message),
+                        location: finding.location,
+                    });
+                }
+            }
+            out
         }
     }
     /// Lint finding reported by the scene invariant checker.
@@ -932,5 +1178,73 @@ mod tests {
         mesh.array_linear(3, Vec3::new(2.0, 0.0, 0.0));
         assert_eq!(mesh.verts.len(), 24);
         assert_eq!(mesh.faces.len(), 18);
+    }
+
+    #[test]
+    fn triangulate_face_fans_polygon() {
+        let mesh = primitives::box_mesh(1.0, 1.0, 1.0);
+        let tris = triangulate_face(&mesh, 0);
+        assert_eq!(tris.len(), 2);
+        assert_eq!(tris[0][0], mesh.faces[0].verts[0]);
+    }
+
+    #[test]
+    fn corner_normals_are_unit_length() {
+        let mesh = primitives::box_mesh(2.0, 2.0, 2.0);
+        let normals = compute_corner_normals(&mesh);
+        assert_eq!(normals.len(), mesh.faces.len());
+        for (fi, face_normals) in normals.iter().enumerate() {
+            assert_eq!(face_normals.len(), mesh.faces[fi].verts.len());
+            for n in face_normals {
+                assert!((n.len() - 1.0).abs() < 1e-9);
+            }
+        }
+    }
+
+    #[test]
+    fn extrude_top_face_extends_box() {
+        let mut mesh = primitives::box_mesh(2.0, 2.0, 2.0);
+        let faces_before = mesh.faces.len();
+        extrude_faces(&mut mesh, &[1], Vec3::new(0.0, 0.0, 1.0), 2.0, 7);
+        assert_eq!(mesh.faces.len(), faces_before - 1 + 1 + 4);
+        assert!(mesh.verts.len() == 12);
+        assert!(mesh.faces.iter().any(|f| f.op_id == 7));
+        assert!(mesh.verts.iter().any(|v| v.z > 2.0));
+    }
+
+    #[test]
+    fn mirror_mesh_reflects_across_plane() {
+        let mut mesh = primitives::box_mesh(2.0, 2.0, 2.0);
+        mirror_mesh(
+            &mut mesh,
+            Vec3::new(0.0, 0.0, 1.0),
+            Vec3::new(0.0, 0.0, 1.0),
+            5,
+        );
+        assert!(mesh.verts.iter().any(|v| (v.z - 3.0).abs() < 1e-9));
+        assert!(mesh.verts.iter().all(|v| v.z >= 1.0 - 1e-9));
+        assert!(mesh.faces.iter().all(|f| f.op_id == 5));
+    }
+
+    #[test]
+    fn array_transform_tags_new_faces() {
+        let mut mesh = primitives::box_mesh(1.0, 1.0, 1.0);
+        array_transform(&mut mesh, 2, Vec3::new(3.0, 0.0, 0.0), 9);
+        assert_eq!(mesh.faces.len(), 12);
+        assert_eq!(mesh.faces.iter().filter(|f| f.op_id == 9).count(), 6);
+    }
+
+    #[test]
+    fn lint_closed_box_is_clean() {
+        let mesh = primitives::box_mesh(1.0, 1.0, 1.0);
+        assert!(lint_mesh(&mesh).is_empty());
+    }
+
+    #[test]
+    fn lint_detects_open_surface() {
+        let mut mesh = primitives::box_mesh(1.0, 1.0, 1.0);
+        mesh.faces.pop();
+        let findings = lint_mesh(&mesh);
+        assert!(findings.iter().any(|f| f.message.contains("boundary")));
     }
 }
