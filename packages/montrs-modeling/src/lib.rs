@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use smallvec::SmallVec;
 
 pub mod boolean;
+pub mod export;
 pub mod primitives;
 
 pub use boolean::{boolean_mesh, mesh_volume};
@@ -301,6 +302,21 @@ pub struct Material {
     pub ior: f32,
     #[serde(default)]
     pub double_sided: bool,
+}
+
+impl Default for Material {
+    fn default() -> Self {
+        Self {
+            color: [0.8, 0.8, 0.8, 1.0],
+            metallic: 0.0,
+            roughness: 0.5,
+            emissive: [0.0; 3],
+            emissive_strength: 1.0,
+            transmission: 0.0,
+            ior: 1.5,
+            double_sided: false,
+        }
+    }
 }
 
 #[inline]
@@ -1185,6 +1201,18 @@ pub struct ExportSettings {
     pub quantize_position: u8,
 }
 
+impl Default for ExportSettings {
+    fn default() -> Self {
+        Self {
+            yup: false,
+            meters_per_unit: 1.0,
+            selector: None,
+            embed_textures: false,
+            quantize_position: 0,
+        }
+    }
+}
+
 /// High‑level scene graph with transactional state, checkpoint/undo, and invariant checking.
 pub mod scene {
     use crate::{FaceSelector, PolyMesh};
@@ -1321,33 +1349,21 @@ pub mod scene {
 /// Transactional scene with undo/redo, checkpoint, and invariant checking.
 pub use self::scene::Scene;
 
-/// Export a mesh as GLB bytes (stub).
-pub fn write_glb_bytes(
-    _mesh: &PolyMesh,
-    _settings: &ExportSettings,
-) -> Vec<u8> {
-    unimplemented!("write glb bytes")
+/// Export a mesh as GLB bytes.
+pub fn write_glb_bytes(mesh: &PolyMesh, settings: &ExportSettings) -> Vec<u8> {
+    export::glb_bytes(mesh, settings)
 }
-/// Export a mesh as OBJ bytes (stub).
-pub fn write_obj_bytes(
-    _mesh: &PolyMesh,
-    _settings: &ExportSettings,
-) -> Vec<u8> {
-    unimplemented!("write obj bytes")
+/// Export a mesh as OBJ bytes.
+pub fn write_obj_bytes(mesh: &PolyMesh, settings: &ExportSettings) -> Vec<u8> {
+    export::obj_bytes(mesh, settings)
 }
-/// Export a mesh as STL (binary) bytes (stub).
-pub fn write_stl_bytes(
-    _mesh: &PolyMesh,
-    _settings: &ExportSettings,
-) -> Vec<u8> {
-    unimplemented!("write stl bytes")
+/// Export a mesh as STL (binary) bytes.
+pub fn write_stl_bytes(mesh: &PolyMesh, settings: &ExportSettings) -> Vec<u8> {
+    export::stl_binary_bytes(mesh, settings)
 }
-/// Export a mesh as 3MF bytes (stub).
-pub fn write_3mf_bytes(
-    _mesh: &PolyMesh,
-    _settings: &ExportSettings,
-) -> Vec<u8> {
-    unimplemented!("write 3mf bytes")
+/// Export a mesh as 3MF bytes.
+pub fn write_3mf_bytes(mesh: &PolyMesh, settings: &ExportSettings) -> Vec<u8> {
+    export::three_mf_bytes(mesh, settings)
 }
 
 #[cfg(test)]
