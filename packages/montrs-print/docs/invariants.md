@@ -15,7 +15,8 @@ top of `montrs-modeling`.
   `PrintError::EmptyMesh`.
 
 ## 3. Boundary Definitions
-- **In-Scope**: Printability analysis, bounding-box fit, overhang ratio,
-  binary/ASCII STL export, OBJ export, export stubs for GLB/3MF.
+- **In-Scope**: Printability analysis, design-for-manufacturing checks,
+  bounding-box fit, overhang ratio (excluding faces resting on the build plate),
+  binary/ASCII STL export, OBJ export, GLB/3MF export via `montrs-modeling`.
 - **Out-of-Scope**: Mesh construction and modeling operations (owned by
   `montrs-modeling`), rendering, WASM bindings (owned by `montrs-wasm`).

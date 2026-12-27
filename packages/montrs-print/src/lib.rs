@@ -167,7 +167,7 @@ pub fn analyze(
         }
     }
 
-    let overhang_cos = (-settings.overhang_angle_deg.to_radians()).cos();
+    let overhang_cos = -settings.overhang_angle_deg.to_radians().cos();
     let mut surface_area = 0.0;
     let mut overhang_area = 0.0;
     let mut volume = 0.0;
@@ -185,7 +185,9 @@ pub fn analyze(
 
         if n.len_sq() > 1e-18 {
             let unit = n.normalized();
-            if unit.z < overhang_cos {
+            let centroid_z = (va.z + vb.z + vc.z) / 3.0;
+            let on_plate = (centroid_z - min.z).abs() <= 1e-6;
+            if unit.z < overhang_cos && !on_plate {
                 overhang_area += area;
             }
         }
@@ -308,14 +310,91 @@ pub fn export_obj(mesh: &PolyMesh) -> Result<String, PrintError> {
     Ok(out)
 }
 
-/// Export a mesh as GLB bytes (not yet implemented).
-pub fn export_glb(_mesh: &PolyMesh) -> Result<Vec<u8>, PrintError> {
-    Err(PrintError::Unsupported("glb"))
+/// Export a mesh as GLB bytes using the modeling export writer.
+pub fn export_glb(mesh: &PolyMesh) -> Result<Vec<u8>, PrintError> {
+    if mesh.verts.is_empty() || mesh.faces.is_empty() {
+        return Err(PrintError::EmptyMesh);
+    }
+    let bytes = montrs_modeling::write_glb_bytes(
+        mesh,
+        &montrs_modeling::ExportSettings::default(),
+    );
+    if bytes.is_empty() {
+        Err(PrintError::EmptyMesh)
+    } else {
+        Ok(bytes)
+    }
 }
 
-/// Export a mesh as 3MF bytes (not yet implemented).
-pub fn export_3mf(_mesh: &PolyMesh) -> Result<Vec<u8>, PrintError> {
-    Err(PrintError::Unsupported("3mf"))
+/// Export a mesh as 3MF bytes using the modeling export writer.
+pub fn export_3mf(mesh: &PolyMesh) -> Result<Vec<u8>, PrintError> {
+    if mesh.verts.is_empty() || mesh.faces.is_empty() {
+        return Err(PrintError::EmptyMesh);
+    }
+    let bytes = montrs_modeling::write_3mf_bytes(
+        mesh,
+        &montrs_modeling::ExportSettings::default(),
+    );
+    if bytes.is_empty() {
+        Err(PrintError::EmptyMesh)
+    } else {
+        Ok(bytes)
+    }
+}
+
+/// Design-for-manufacturing report for 3D printing.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DfmReport {
+    pub oversized: bool,
+    pub wall_thickness_ok: bool,
+    pub needs_support: bool,
+    pub overhang_area_mm2: f64,
+    pub min_feature_mm: f64,
+    pub issues: Vec<String>,
+}
+
+/// Run a design-for-manufacturing check against print settings.
+pub fn dfm_check(
+    mesh: &PolyMesh,
+    settings: &PrintSettings,
+) -> Result<DfmReport, PrintError> {
+    let analysis = analyze(mesh, settings)?;
+    let size = analysis.bounds.size();
+    let min_feature = size.x.min(size.y).min(size.z).abs();
+    let wall_thickness_ok = min_feature >= settings.wall_thickness_mm - 1e-9;
+    let needs_support = analysis.overhang_area_mm2 > 1e-9;
+
+    let mut issues = Vec::new();
+    if analysis.oversized {
+        issues.push(format!(
+            "model exceeds build volume ({:.2} x {:.2} x {:.2} mm)",
+            size.x, size.y, size.z
+        ));
+    }
+    if !wall_thickness_ok {
+        issues.push(format!(
+            "minimum feature {:.2} mm is below wall thickness {:.2} mm",
+            min_feature, settings.wall_thickness_mm
+        ));
+    }
+    if needs_support {
+        issues.push(format!(
+            "overhang area {:.2} mm^2 requires support",
+            analysis.overhang_area_mm2
+        ));
+    }
+    if !analysis.closed {
+        issues.push("mesh is not watertight".to_string());
+    }
+
+    Ok(DfmReport {
+        oversized: analysis.oversized,
+        wall_thickness_ok,
+        needs_support,
+        overhang_area_mm2: analysis.overhang_area_mm2,
+        min_feature_mm: min_feature,
+        issues,
+    })
 }
 
 #[cfg(test)]
@@ -377,5 +456,35 @@ mod tests {
         let obj = export_obj(&mesh).unwrap();
         assert!(obj.contains("v 1 0 0\n"));
         assert!(obj.contains("f "));
+    }
+
+    #[test]
+    fn glb_and_3mf_exports_work() {
+        let mesh = tetrahedron();
+        let glb = export_glb(&mesh).unwrap();
+        assert_eq!(&glb[..4], b"glTF");
+        let mf = export_3mf(&mesh).unwrap();
+        assert_eq!(&mf[..4], b"PK\x03\x04");
+        assert!(export_glb(&PolyMesh::default()).is_err());
+        assert!(export_3mf(&PolyMesh::default()).is_err());
+    }
+
+    #[test]
+    fn dfm_reports_clean_box() {
+        let mesh = montrs_modeling::primitives::box_mesh(2.0, 2.0, 2.0);
+        let report = dfm_check(&mesh, &PrintSettings::default()).unwrap();
+        assert!(!report.oversized);
+        assert!(report.wall_thickness_ok);
+        assert!(!report.needs_support);
+        assert!(report.issues.is_empty());
+    }
+
+    #[test]
+    fn dfm_flags_oversized_and_thin() {
+        let mesh = montrs_modeling::primitives::box_mesh(0.4, 300.0, 300.0);
+        let report = dfm_check(&mesh, &PrintSettings::default()).unwrap();
+        assert!(report.oversized);
+        assert!(!report.wall_thickness_ok);
+        assert!(report.issues.len() >= 2);
     }
 }
