@@ -68,8 +68,16 @@ pub fn UiSubNav() -> impl IntoView {
 
     view! {
         <Show when=move || visible()>
-            <nav class="page-container" aria-label="UI sections">
-                <FloatingTabBar items=items.clone() active=path on_select=on_select />
+            <nav
+                class="page-container sticky top-16 z-30"
+                aria-label="UI sections"
+            >
+                <FloatingTabBar
+                    items=items.clone()
+                    active=path
+                    on_select=on_select
+                    sticky=false
+                />
             </nav>
         </Show>
     }
