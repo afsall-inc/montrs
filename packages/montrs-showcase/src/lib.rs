@@ -1,8 +1,8 @@
-//! Frontier-model 3D demos, built and analysed with MontRS's own kernel.
+//! 3D modeling demos built with MontRS's geometry stack.
 
 use montrs_modeling::{BoolOp, Face, PolyMesh, Vec3};
 
-/// One benchmark-style demo built with MontRS.
+/// One 3D demo built with MontRS.
 #[derive(Debug, Clone)]
 pub struct Demo {
     pub id: &'static str,

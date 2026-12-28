@@ -5,7 +5,7 @@ edition.workspace = true
 license = "Apache-2.0 OR MIT"
 authors.workspace = true
 repository.workspace = true
-description = "Cleanroom 3D-print preparation and mesh export (STL/OBJ, analysis) built on montrs-modeling — Apache-2.0 / MIT"
+description = "3D-print preparation and mesh export (STL/OBJ, analysis) built on montrs-modeling — Apache-2.0 / MIT"
 
 [package.metadata.montrs]
 layer = "2"

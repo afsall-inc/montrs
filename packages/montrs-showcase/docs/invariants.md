@@ -1,9 +1,8 @@
 # Montrs-Showcase Package Invariants
 
 ## 1. Responsibility
-`montrs-showcase` defines canonical frontier-model 3D benchmark demos built
-entirely with MontRS's own crates, and generates static demo data/previews for
-the website.
+`montrs-showcase` defines 3D modeling demos built entirely with MontRS's own
+crates, and generates static demo data and previews for the website.
 
 ## 2. Invariants
 - **Own Kernel Only**: Demos must be constructed with `montrs-modeling`,

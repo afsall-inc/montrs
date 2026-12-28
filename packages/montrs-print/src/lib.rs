@@ -1,4 +1,4 @@
-//! `montrs-print` — Cleanroom 3D-print preparation and mesh export (`montrs-modeling` consumer).
+//! `montrs-print` — 3D-print preparation and mesh export (`montrs-modeling` consumer).
 
 use montrs_modeling::{PolyMesh, Vec3};
 use serde::{Deserialize, Serialize};

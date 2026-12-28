@@ -165,12 +165,12 @@ pub fn Demos() -> impl IntoView {
             <div class="mb-10">
                 <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-[11px] text-muted-foreground">
                     <span class="h-1.5 w-1.5 rounded-full bg-primary" />
-                    "Frontier-model 3D benchmark demos"
+                    "Parametric 3D modeling demos"
                 </div>
                 <h1 class="text-3xl font-bold tracking-tight">"3D Demos"</h1>
                 <p class="mt-3 max-w-3xl text-muted-foreground">
-                    "Eight canonical hard-surface, assembly, and organic modeling tasks from the public frontier-model 3D benchmark suite — "
-                    "built, analysed, and exported with MontRS's own pure-Rust kernel: "
+                    "Eight hard-surface, assembly, and organic modeling examples — "
+                    "built, analysed, and exported with MontRS's pure-Rust geometry stack: "
                     <span class="font-mono text-xs text-foreground">
                         "montrs-lang"
                     </span>
@@ -224,8 +224,9 @@ pub fn Demos() -> impl IntoView {
 
             <div class="mt-10 rounded-xl border border-border/60 bg-card/50 p-5 text-xs text-muted-foreground">
                 <p>
-                    "The benchmark prompts cover booleans, parametric assemblies, and organic shapes; the specs above are paraphrased and the geometry here is a cleanroom MontRS implementation assembled from the same public specifications. "
-                    "Try the pipeline yourself from the "
+                    "Each example is defined by a compact script or profile and runs through the same pipeline: "
+                    <span class="font-mono text-foreground">"evaluate → mesh → analyse → export"</span>
+                    " (STL, GLB, STEP). Try the pipeline from the "
                     <span class="font-mono text-foreground">"montrs-wasm"</span>
                     " bindings ("
                     <span class="font-mono text-foreground">"eval_pipe"</span>

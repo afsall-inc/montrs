@@ -50,10 +50,10 @@ apps/website/
 
 ## 3D demos (`/demos`)
 
-`/demos` showcases eight canonical frontier-model 3D modeling tasks built with
-`montrs-modeling`, `montrs-lang`, `montrs-cad`, and `montrs-print`. The page is
-static: demo data (`app/src/demos_data.rs`) and SVG previews (`assets/demos/`)
-are produced by `montrs-showcase`:
+`/demos` showcases eight hard-surface, assembly, and organic 3D modeling
+examples built with `montrs-modeling`, `montrs-lang`, `montrs-cad`, and
+`montrs-print`. The page is static: demo data (`app/src/demos_data.rs`) and SVG
+previews (`assets/demos/`) are produced by `montrs-showcase`:
 
 ```bash
 cargo run -p montrs-showcase --bin generate-website-demos
