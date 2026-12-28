@@ -28,7 +28,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-use crate::{AgentErrorMetadata, ProjectError};
+use crate::{AgentErrorMetadata, ErrorLevel, ProjectError};
 use regex::Regex;
 use std::{fs, path::Path, sync::OnceLock};
 
@@ -116,7 +116,7 @@ pub fn parse_rustc_errors(output: &str) -> Vec<ProjectError> {
             column: column as u32,
             message: message.clone(),
             code_context,
-            level: "Error".to_string(),
+            level: ErrorLevel::Error,
             agent_metadata: Some(AgentErrorMetadata {
                 error_code: code.clone(),
                 explanation: format!(

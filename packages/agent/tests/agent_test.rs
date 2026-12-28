@@ -65,7 +65,7 @@ async fn test_error_reporting() {
             column: 0,
             message: "Something went wrong".to_string(),
             code_context: "".to_string(),
-            level: "Error".to_string(),
+            level: montrs_agent::ErrorLevel::Error,
             agent_metadata: None,
         })
         .unwrap();
@@ -101,7 +101,7 @@ async fn test_consolidated_error_tracking() {
             column: 5,
             message: "Test error".to_string(),
             code_context: "fn error() {}".to_string(),
-            level: "Error".to_string(),
+            level: montrs_agent::ErrorLevel::Error,
             agent_metadata: None,
         })
         .unwrap();
@@ -110,5 +110,8 @@ async fn test_consolidated_error_tracking() {
     let tracking = manager.load_tracking().unwrap();
     assert_eq!(tracking.errors.len(), 1);
     assert_eq!(tracking.errors[0].package, Some("test-pkg".to_string()));
-    assert_eq!(tracking.errors[0].status, "Pending");
+    assert_eq!(
+        tracking.errors[0].status,
+        montrs_agent::ConsolidatedStatus::Pending
+    );
 }
