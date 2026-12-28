@@ -1,0 +1,193 @@
+// بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم
+// This file is part of montrs.
+// Copyright (C) 2026-Present Afsall Inc.
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+
+//! Small presentational building blocks shared by the website pages.
+
+use crate::copy::CopyButton;
+use leptos::prelude::*;
+
+#[derive(Clone, Copy)]
+pub enum Glyph {
+    Menu,
+    Close,
+    ArrowRight,
+    Copy,
+    Check,
+    Terminal,
+    Book,
+    Package,
+    Cube,
+    Cpu,
+    Route,
+    Flask,
+    Bot,
+    Layers,
+    Shield,
+    Search,
+    ChevronRight,
+    External,
+    Sparkles,
+    GitBranch,
+    Blocks,
+    Wrench,
+    Code,
+}
+
+impl Glyph {
+    pub fn svg(self) -> &'static str {
+        match self {
+            Glyph::Menu => "<path d=\"M4 6h16M4 12h16M4 18h16\"/>",
+            Glyph::Close => "<path d=\"M6 6l12 12M18 6L6 18\"/>",
+            Glyph::ArrowRight => "<path d=\"M5 12h14M13 6l6 6-6 6\"/>",
+            Glyph::Copy => {
+                "<rect x=\"9\" y=\"9\" width=\"11\" height=\"11\" \
+                 rx=\"2\"/><path d=\"M5 15V5a2 2 0 0 1 2-2h10\"/>"
+            }
+            Glyph::Check => "<path d=\"M5 13l4 4L19 7\"/>",
+            Glyph::Terminal => "<path d=\"M4 17l6-5-6-5M12 19h8\"/>",
+            Glyph::Book => {
+                "<path d=\"M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 \
+                 2V5z\"/><path d=\"M8 7h7M8 11h7\"/>"
+            }
+            Glyph::Package => {
+                "<path d=\"M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z\"/><path d=\"M4 \
+                 7.5l8 4.5 8-4.5M12 12v9\"/>"
+            }
+            Glyph::Cube => {
+                "<path d=\"M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z\"/><path \
+                 d=\"M12 12l8-4.5M12 12L4 7.5M12 12v9\"/>"
+            }
+            Glyph::Cpu => {
+                "<rect x=\"6\" y=\"6\" width=\"12\" height=\"12\" \
+                 rx=\"2\"/><path d=\"M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 \
+                 15h4M18 9h4M18 15h4\"/>"
+            }
+            Glyph::Route => {
+                "<circle cx=\"6\" cy=\"19\" r=\"2\"/><circle cx=\"18\" \
+                 cy=\"5\" r=\"2\"/><path d=\"M8 19h6a4 4 0 0 0 0-8H9a4 4 0 0 1 \
+                 0-8h7\"/>"
+            }
+            Glyph::Flask => {
+                "<path d=\"M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 \
+                 2-3l-5-9V3\"/><path d=\"M8 15h8\"/>"
+            }
+            Glyph::Bot => {
+                "<rect x=\"4\" y=\"8\" width=\"16\" height=\"12\" \
+                 rx=\"2\"/><path d=\"M12 8V4M8 4h8\"/><circle cx=\"9\" \
+                 cy=\"14\" r=\"1\"/><circle cx=\"15\" cy=\"14\" r=\"1\"/>"
+            }
+            Glyph::Layers => {
+                "<path d=\"M12 3l9 5-9 5-9-5 9-5z\"/><path d=\"M3 13l9 5 \
+                 9-5\"/>"
+            }
+            Glyph::Shield => {
+                "<path d=\"M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6l7-3z\"/><path \
+                 d=\"M9 12l2 2 4-4\"/>"
+            }
+            Glyph::Search => {
+                "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M20 20l-4-4\"/>"
+            }
+            Glyph::ChevronRight => "<path d=\"M9 6l6 6-6 6\"/>",
+            Glyph::External => {
+                "<path d=\"M14 4h6v6M20 4l-9 9M10 6H6a2 2 0 0 0-2 2v10a2 2 0 0 \
+                 0 2 2h10a2 2 0 0 0 2-2v-4\"/>"
+            }
+            Glyph::Sparkles => {
+                "<path d=\"M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 \
+                 9l4.2-1.4L12 3z\"/><path d=\"M19 15l.9 2.1L22 18l-2.1.9L19 \
+                 21l-.9-2.1L16 18l2.1-.9L19 15z\"/>"
+            }
+            Glyph::GitBranch => {
+                "<circle cx=\"6\" cy=\"5\" r=\"2\"/><circle cx=\"6\" cy=\"19\" \
+                 r=\"2\"/><circle cx=\"18\" cy=\"7\" r=\"2\"/><path d=\"M6 \
+                 7v10M18 9c0 4-6 3-12 6\"/>"
+            }
+            Glyph::Blocks => {
+                "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" \
+                 rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" \
+                 rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" \
+                 rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" \
+                 rx=\"1\"/>"
+            }
+            Glyph::Wrench => {
+                "<path d=\"M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 \
+                 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6z\"/>"
+            }
+            Glyph::Code => "<path d=\"M8 6l-6 6 6 6M16 6l6 6-6 6\"/>",
+        }
+    }
+}
+
+#[component]
+pub fn Icon(
+    icon: Glyph,
+    #[prop(into, optional)] class: String,
+) -> impl IntoView {
+    let class = format!("h-4 w-4 shrink-0 {class}");
+    view! {
+        <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class=class
+            aria-hidden="true"
+            inner_html=icon.svg()
+        />
+    }
+}
+
+#[component]
+pub fn CodePanel(
+    #[prop(into)] title: String,
+    #[prop(into)] html: String,
+    #[prop(into, optional)] copy: String,
+) -> impl IntoView {
+    let has_copy = !copy.is_empty();
+    view! {
+        <div class="code-window">
+            <div class="code-window-bar">
+                <span class="traffic-light traffic-light-red" />
+                <span class="traffic-light traffic-light-yellow" />
+                <span class="traffic-light traffic-light-green" />
+                <span class="code-window-tab">{title}</span>
+                {has_copy
+                    .then(|| {
+                        view! {
+                            <span class="ml-auto">
+                                <CopyButton text=copy.clone() label="Copy" />
+                            </span>
+                        }
+                    })}
+            </div>
+            <pre class="code-window-body text-left" inner_html=html />
+        </div>
+    }
+}
+
+#[component]
+pub fn PageHeader(
+    #[prop(into)] eyebrow: String,
+    #[prop(into)] title: String,
+    #[prop(into)] lead: String,
+) -> impl IntoView {
+    view! {
+        <header class="mb-10">
+            <div class="pill mb-4">
+                <span class="h-1.5 w-1.5 rounded-full bg-primary" />
+                {eyebrow}
+            </div>
+            <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">
+                {title}
+            </h1>
+            <p class="mt-3 max-w-3xl text-base leading-7 text-muted-foreground">
+                {lead}
+            </p>
+        </header>
+    }
+}

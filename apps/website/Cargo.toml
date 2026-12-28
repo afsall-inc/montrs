@@ -18,36 +18,20 @@ required-features = ["ssr"]
 
 [dependencies]
 montrs-core = { path = "../../packages/core" }
-montrs-icons = { path = "../../packages/icons", features = ["animated", "col-radix", "col-tabler", "col-iconoir", "col-phosphor", "col-mdi", "col-bootstrap", "col-simple-icons", "col-cryptocurrency"] }
-montrs-ui = { path = "../../packages/ui" }
-montrs-motion = { path = "../../packages/motion" }
-montrs-state = { path = "../../packages/state" }
-montrs-table-core = { path = "../../packages/table-core" }
-montrs-content = { path = "../../packages/content" }
-montrs-hotkeys-core = { path = "../../packages/hotkeys-core" }
-montrs-hotkeys-web = { path = "../../packages/hotkeys-web" }
 montrs-app-abi = { path = "../../packages/app-abi" }
 leptos.workspace = true
 leptos_meta.workspace = true
 leptos_router.workspace = true
-serde.workspace = true
-serde_json.workspace = true
 async-trait.workspace = true
-tw_merge.workspace = true
 tokio = { workspace = true, optional = true }
-tracing.workspace = true
 tracing-subscriber = { version = "0.3", features = ["env-filter"], optional = true }
-web-sys = { version = "0.3", features = ["Clipboard", "CssStyleDeclaration", "Document", "DomRect", "DomTokenList", "Element", "ErrorEvent", "Event", "HtmlCollection", "HtmlElement", "IntersectionObserver", "IntersectionObserverEntry", "MediaQueryList", "Navigator", "Node", "NodeList", "Performance", "PromiseRejectionEvent", "Storage", "WebSocket", "Window"] }
+web-sys = { version = "0.3", features = ["Clipboard", "Navigator", "Window"] }
 wasm-bindgen = "0.2"
-wasm-bindgen-futures = "0.4"
-js-sys = "0.3"
 console_error_panic_hook = "0.1"
 
 [features]
 default = []
 hydrate = ["leptos/hydrate"]
-# Rust hot-patching: enables Leptos's subsecond runtime and connects to the
-# dev server's hot-patch socket (`/_dioxus`).
 hotpatch = ["hydrate", "leptos/subsecond"]
 ssr = [
     "leptos/ssr",
@@ -61,8 +45,5 @@ ssr = [
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { version = "0.2", features = ["js"] }
 
-# Dev hot-patch runtime: provides the `serve!` cutover + native patch client.
-# A no-op in release builds, and active only when `montrs serve` exposes a
-# hot-patch socket, so app code contains no hot-patch wiring.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 montrs-hotpatch = { path = "../../packages/hotpatch" }
