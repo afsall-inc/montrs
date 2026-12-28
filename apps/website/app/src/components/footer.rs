@@ -14,23 +14,26 @@ const LINKS: &[(&str, &[(&str, &str)])] = &[
             ("Documentation", "/docs"),
             ("Packages", "/packages"),
             ("3D Demos", "/demos"),
+            ("Templates", "/templates"),
         ],
     ),
     (
         "Guides",
         &[
-            ("Quickstart", "/docs#quickstart"),
-            ("Router", "/docs#routes"),
-            ("CLI", "/docs#cli"),
-            ("Testing", "/docs#testing"),
+            ("Foundations", "/foundations"),
+            ("Router", "/router"),
+            ("CLI", "/cli"),
+            ("Testing", "/testing"),
+            ("Runtime", "/runtime"),
         ],
     ),
     (
         "More",
         &[
-            ("AI Kit", "/docs#agent"),
-            ("3D & CAD", "/docs#modeling"),
-            ("Deployment", "/docs#deploy"),
+            ("AI Kit & MCP", "/ai"),
+            ("Auth", "/auth"),
+            ("3D & CAD", "/modeling"),
+            ("UI & Experience", "/ui"),
         ],
     ),
 ];

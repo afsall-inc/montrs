@@ -12,6 +12,14 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Tailwind v4 auto-detects class sources relative to the app, but montrs-ui
+ * (and other library packages) live outside it — scan them explicitly so
+ * component-only utilities (e.g. h-[24px], translate-x-5) are generated.
+ */
+@source "../../../packages/ui/src";
+@source "../../../packages/icons/src";
+
 @theme {
   /* UI typefaces — loaded via <link> in the SSR shell head */
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;

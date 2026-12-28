@@ -28,12 +28,18 @@ apps/website/
 ├── app/src/
 │   ├── lib.rs           # Shell, App, AppConfig, build_spec()
 │   ├── routes.rs        # view_route! routes + WebsitePlate
+│   ├── content.rs       # Shared snippets and terminal examples
 │   ├── pages/
 │   │   ├── home.rs      # Landing page
-│   │   ├── docs.rs      # Documentation guide
+│   │   ├── docs.rs      # Complete framework guide
+│   │   ├── foundations.rs, router.rs, cli.rs, testing.rs,
+│   │   ├── runtime.rs, ai.rs, auth.rs, modeling.rs,
+│   │   ├── ui.rs, components.rs, blocks.rs, icons.rs,
+│   │   ├── motion.rs, themes.rs, backgrounds.rs, templates.rs
 │   │   ├── packages.rs  # Searchable package catalog
 │   │   └── demos.rs     # 3D modeling demos
-│   ├── components/      # Header, footer, navigation, shared UI
+│   ├── blocks/          # Pre-built UI sections shown on /ui/blocks
+│   ├── components/      # Header (nav, dropdowns, theme switch, star count), footer, shared UI
 │   ├── demos_data.rs    # Generated demo metadata and stats
 │   ├── copy.rs          # Clipboard copy button
 │   └── highlight.rs     # Deterministic Rust / pipe syntax highlighter

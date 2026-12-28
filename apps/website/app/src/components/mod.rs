@@ -6,9 +6,14 @@
 pub mod footer;
 pub mod header;
 pub mod nav;
+pub mod reveal;
+pub mod theme_customizer;
 pub mod ui;
+pub mod ui_subnav;
 
 pub use footer::SiteFooter;
 pub use header::SiteHeader;
 pub use nav::NavLink;
+pub use reveal::RevealOnScroll;
+pub use theme_customizer::ThemeCustomizer;
 pub use ui::*;

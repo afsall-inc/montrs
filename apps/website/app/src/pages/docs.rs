@@ -4,7 +4,8 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 use crate::{
-    components::{CodePanel, PageHeader},
+    components::{CodePanel, CommandTable, DocSection, PageHeader},
+    content::*,
     highlight::{escape_html, highlight_pipe, highlight_rust},
 };
 use leptos::prelude::*;
@@ -24,165 +25,6 @@ const TOC: &[(&str, &str)] = &[
     ("deploy", "Build & deploy"),
     ("contributing", "Contributing"),
 ];
-
-const QUICKSTART_CMDS: &str =
-    "# 1. create a project from a template
-montrs new my-app --template default
-
-# \
-     2. install the tools the project needs
-cd my-app
-montrs i              # alias \
-     for: montrs install
-
-# 3. start the dev server (http://127.0.0.1:3000)
-montrs serve
-
-# 4. build for production
-montrs build --release";
-
-const PROJECT_TREE: &str = "my-app/
-├── Cargo.toml
-├── montrs.toml          # project, serve, deploy, tasks, tools
-├── style/main.css       # Tailwind v4 entry
-├── src/
-│   ├── lib.rs           # AppConfig + build_spec()
-│   ├── routes.rs        # view_route! + Plate
-│   └── pages/
-└── .agent/              # agent.json, tools.json, errorfiles/, rules/";
-
-const MONTRS_TOML: &str = "[project]
-name = \"my-app\"
-version = \"0.1.0\"
-
-[serve]
-site-addr = \"127.0.0.1:3000\"
-reload-port = 3001
-site-root = \"target/site\"
-output-name = \"front\"
-
-[deploy]
-mode = \"production\"
-target = \"ssr\"
-
-[tasks]
-dev = \"montrs serve\"
-build = \"montrs build\"
-test = \"montrs test\"
-fmt = \"montrs fmt\"";
-
-const APPSPEC_SNIPPET: &str = "use montrs_core::{AppConfig, AppSpec, Target};
-
-pub fn build_spec() -> AppSpec<MyConfig> {
-    let mut spec = AppSpec::new(MyConfig, MyEnv)
-        .with_target(Target::Web)
-        .with_plate(WebsitePlate);
-    WebsitePlate.register_routes(&mut spec.router);
-    spec
-}";
-
-const ROUTER_SNIPPET: &str = "use montrs_core::{Plate, Router, view_route};
-
-view_route! { HomeRoute, \"/\", HomeView }
-view_route! { UserRoute, \"/users/:id\", UserView }
-
-pub struct AppPlate;
-
-impl<C: AppConfig + 'static> Plate<C> for AppPlate {
-    fn name(&self) -> &'static str { \"app\" }
-
-    fn register_routes(&self, router: &mut Router<C>) {
-        router.register(HomeRoute);
-        router.register(UserRoute);
-    }
-}
-
-// In the app shell:
-// <RouterOutlet::<MyConfig>() />";
-
-const ROUTE_TRAIT_SNIPPET: &str = "pub trait Route<C: AppConfig>: Send + Sync \
-                                   + 'static {
-    type Params: RouteParams;
-    type Loader: RouteLoader<Self::Params, C>;
-    type Action: RouteAction<Self::Params, C>;
-    type View: RouteView;
-
-    fn path() -> &'static str;
-    fn loader(&self) -> Self::Loader;
-    fn action(&self) -> Self::Action;
-    fn view(&self) -> Self::View;
-}";
-
-const TEST_SNIPPET: &str = "use montrs_test::unit::expect;
-
-#[test]
-fn totals_are_deterministic() {
-    expect(1 + 1).to_equal(2);
-    expect(vec![1, 2, 3]).to_contain(&2);
-    expect(true).to_be_true();
-    expect(1).not().to_equal(2);
-}";
-
-const RUNTIME_SNIPPET: &str = "use montrs_runtime::{MontrsRuntime, \
-                               RuntimeOptions};
-
-let mut rt = MontrsRuntime::new(RuntimeOptions::default())?;
-rt.init()?;
-println!(\"ops: {}, extensions: {}\", rt.op_count(), rt.extension_count());";
-
-const PIPE_SNIPPET: &str = "bore = cyl(0.5, 1.0, 32)
-bolt = cyl(0.25, 1.0, 24) | translate(1.4, 0.5, 0)
-flange = box(4.0, 2.0, 0.4) | cut(bore) | cut(bolt)";
-
-const CI_COMMANDS: &str = "cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-montrs test
-montrs build --release";
-
-#[component]
-fn Section(
-    id: &'static str,
-    title: &'static str,
-    children: Children,
-) -> impl IntoView {
-    view! {
-        <section id=id class="scroll-mt-24 border-t border-border/60 py-10 first:border-t-0 first:pt-0">
-            <h2 class="text-2xl font-bold tracking-tight">{title}</h2>
-            <div class="mt-4 space-y-4 text-sm leading-7 text-muted-foreground">
-                {children()}
-            </div>
-        </section>
-    }
-}
-
-#[component]
-fn CommandTable(
-    rows: &'static [(&'static str, &'static str)],
-) -> impl IntoView {
-    view! {
-        <div class="overflow-x-auto rounded-xl border border-border">
-            <table class="w-full min-w-[520px] text-left text-sm">
-                <tbody>
-                    {rows
-                        .iter()
-                        .map(|(cmd, desc)| {
-                            view! {
-                                <tr class="border-b border-border/60 last:border-b-0">
-                                    <td class="w-64 whitespace-nowrap px-4 py-2.5 align-top font-mono text-xs text-foreground">
-                                        {*cmd}
-                                    </td>
-                                    <td class="px-4 py-2.5 align-top text-muted-foreground">
-                                        {*desc}
-                                    </td>
-                                </tr>
-                            }
-                        })
-                        .collect::<Vec<_>>()}
-                </tbody>
-            </table>
-        </div>
-    }
-}
 
 #[component]
 pub fn Docs() -> impl IntoView {
@@ -215,7 +57,7 @@ pub fn Docs() -> impl IntoView {
         ("montrs fmt [--check]", "Format Rust and view! code."),
         (
             "montrs test",
-            "Run unit, integration, and E2E tests with optional reports.",
+            "Run cargo tests for app, client, and server; supports reports.",
         ),
         (
             "montrs clean [--all] [--dry-run]",
@@ -265,6 +107,33 @@ pub fn Docs() -> impl IntoView {
                 lead="Everything you need to build, test, and ship a MontRS application — from the AppSpec mental model to the CLI, testing runtime, agent kit, and 3D geometry stack."
             />
 
+            <div class="mb-8 flex flex-wrap gap-2">
+                {[
+                    ("Foundations", "/foundations"),
+                    ("Router", "/router"),
+                    ("CLI", "/cli"),
+                    ("Testing", "/testing"),
+                    ("Runtime", "/runtime"),
+                    ("AI Kit & MCP", "/ai"),
+                    ("Auth", "/auth"),
+                    ("3D & CAD", "/modeling"),
+                    ("UI & Experience", "/ui"),
+                    ("Templates", "/templates"),
+                ]
+                    .into_iter()
+                    .map(|(label, href)| {
+                        view! {
+                            <a
+                                href=href
+                                class="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                            >
+                                {label}
+                            </a>
+                        }
+                    })
+                    .collect::<Vec<_>>()}
+            </div>
+
             <div class="mb-8 flex flex-wrap gap-2 lg:hidden">
                 {TOC
                     .iter()
@@ -304,7 +173,7 @@ pub fn Docs() -> impl IntoView {
                 </aside>
 
                 <div class="min-w-0">
-                    <Section id="overview" title="Overview">
+                    <DocSection id="overview" title="Overview">
                         <p>
                             "MontRS is a deterministic, full-stack framework for Rust. An application is described by one "
                             <span class="font-mono text-xs text-foreground">"AppSpec"</span>
@@ -339,9 +208,9 @@ pub fn Docs() -> impl IntoView {
                                 })
                                 .collect::<Vec<_>>()}
                         </div>
-                    </Section>
+                    </DocSection>
 
-                    <Section id="quickstart" title="Quickstart">
+                    <DocSection id="quickstart" title="Quickstart">
                         <p>
                             "Requirements: the Rust toolchain pinned in "
                             <span class="font-mono text-xs text-foreground">"rust-toolchain.toml"</span>
@@ -367,9 +236,9 @@ pub fn Docs() -> impl IntoView {
                             html=escape_html(PROJECT_TREE)
                             copy=PROJECT_TREE.to_string()
                         />
-                    </Section>
+                    </DocSection>
 
-                    <Section id="config" title="Project & config">
+                    <DocSection id="config" title="Project & config">
                         <p>
                             <span class="font-mono text-xs text-foreground">"montrs.toml"</span>
                             " is the single source of truth for project metadata, dev-server settings, deployment targets, tasks, and managed tools."
@@ -412,9 +281,9 @@ pub fn Docs() -> impl IntoView {
                             (".agent/errorfiles/", "Versioned error captures with suggested fixes."),
                             (".agent/rules/", "Persona rules for app developers and framework contributors."),
                         ] />
-                    </Section>
+                    </DocSection>
 
-                    <Section id="routes" title="Plates & routes">
+                    <DocSection id="routes" title="Plates & routes">
                         <p>
                             "Routes are registered by Plates. A "
                             <span class="font-mono text-xs text-foreground">"Plate"</span>
@@ -453,9 +322,9 @@ pub fn Docs() -> impl IntoView {
                             html=highlight_rust(APPSPEC_SNIPPET)
                             copy=APPSPEC_SNIPPET.to_string()
                         />
-                    </Section>
+                    </DocSection>
 
-                    <Section id="cli" title="CLI">
+                    <DocSection id="cli" title="CLI">
                         <p>
                             "One binary wires the whole toolchain. Run "
                             <span class="font-mono text-xs text-foreground">"montrs --help"</span>
@@ -476,9 +345,9 @@ pub fn Docs() -> impl IntoView {
                             html=escape_html(CI_COMMANDS)
                             copy=CI_COMMANDS.to_string()
                         />
-                    </Section>
+                    </DocSection>
 
-                    <Section id="testing" title="Testing">
+                    <DocSection id="testing" title="Testing">
                         <p>
                             "MontRS tests are hermetic, deterministic, and isolated. The same runtime that renders your app drives loaders and actions in-process, so integration tests never need a live server."
                         </p>
@@ -508,13 +377,13 @@ pub fn Docs() -> impl IntoView {
                         />
                         <CommandTable rows=&[
                             ("montrs test", "Run the test suite; supports --report junit --output <file>."),
-                            ("montrs test-pkgs", "Run tests package-by-package (reliable on Windows and for proc-macro crates)."),
+                            ("cargo test -p <package>", "Run tests for a single package directly."),
                             ("montrs e2e", "Run Playwright end-to-end tests."),
                             ("montrs bench", "Run benchmarks with warmup, iterations, and JSON output."),
                         ] />
-                    </Section>
+                    </DocSection>
 
-                    <Section id="runtime" title="Runtime">
+                    <DocSection id="runtime" title="Runtime">
                         <p>
                             "montrs-runtime is a general-purpose Rust runtime with typed ops, extensions, an async event loop, resource tables, and memory-efficient value representations."
                         </p>
@@ -535,9 +404,9 @@ pub fn Docs() -> impl IntoView {
                             ("Arena / TaggedValue / BitField / RomData", "Bump allocation and compact 64-bit value representations."),
                             ("montrs_ext", "Built-in ops: montrs.ping, montrs.resource_count, montrs.sleep_ms."),
                         ] />
-                    </Section>
+                    </DocSection>
 
-                    <Section id="agent" title="AI kit & MCP">
+                    <DocSection id="agent" title="AI kit & MCP">
                         <p>
                             "The agent kit is a sidecar: it does not run LLM inference. It captures project structure, errors, invariants, and curated tools in "
                             <span class="font-mono text-xs text-foreground">".agent/"</span>
@@ -569,9 +438,9 @@ pub fn Docs() -> impl IntoView {
                             <span class="font-mono text-xs text-foreground">"AgentError"</span>
                             " values with stable codes and suggested fixes."
                         </p>
-                    </Section>
+                    </DocSection>
 
-                    <Section id="modeling" title="3D & CAD">
+                    <DocSection id="modeling" title="3D & CAD">
                         <p>
                             "MontRS ships a pure-Rust geometry stack alongside the framework: a polyhedral mesh kernel with booleans, a declarative pipe language, CAD helpers, print preparation, and WASM bindings."
                         </p>
@@ -595,9 +464,9 @@ pub fn Docs() -> impl IntoView {
                             </a>
                             " for complete scripts, stats, and previews."
                         </p>
-                    </Section>
+                    </DocSection>
 
-                    <Section id="ui" title="UI & experience">
+                    <DocSection id="ui" title="UI & experience">
                         <p>
                             "The experience layer is a set of independent crates you can adopt a la carte:"
                         </p>
@@ -616,9 +485,9 @@ pub fn Docs() -> impl IntoView {
                             <span class="font-mono text-xs text-foreground">"montrs add <component>"</span>
                             " to copy UI components, icons, themes, or library dependencies into an app."
                         </p>
-                    </Section>
+                    </DocSection>
 
-                    <Section id="packages" title="Packages">
+                    <DocSection id="packages" title="Packages">
                         <p>
                             "The workspace contains 61 crates arranged in layers: core traits and build tooling, experience packages, full-stack integrations, runtime utilities, tooling, the modeling stack, and testing."
                         </p>
@@ -629,9 +498,9 @@ pub fn Docs() -> impl IntoView {
                             "Browse the full package catalog"
                             " →"
                         </a>
-                    </Section>
+                    </DocSection>
 
-                    <Section id="deploy" title="Build & deploy">
+                    <DocSection id="deploy" title="Build & deploy">
                         <p>
                             "Select a target with "
                             <span class="font-mono text-xs text-foreground">"--target"</span>
@@ -655,9 +524,9 @@ pub fn Docs() -> impl IntoView {
                             <span class="font-mono text-xs text-foreground">"MONTRS_WASM_OPT"</span>
                             ") and always print the final client size. Dev builds skip this step to keep hot reloads fast."
                         </p>
-                    </Section>
+                    </DocSection>
 
-                    <Section id="contributing" title="Contributing">
+                    <DocSection id="contributing" title="Contributing">
                         <p>
                             "This repository is the MontRS framework itself. Start with "
                             <span class="font-mono text-xs text-foreground">"AGENTS.md"</span>
@@ -684,7 +553,7 @@ pub fn Docs() -> impl IntoView {
                             </a>
                             "."
                         </p>
-                    </Section>
+                    </DocSection>
                 </div>
             </div>
         </div>

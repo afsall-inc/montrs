@@ -7,7 +7,9 @@
 
 #![recursion_limit = "512"]
 
+pub mod blocks;
 pub mod components;
+pub mod content;
 pub mod copy;
 pub mod demos_data;
 pub mod highlight;
@@ -19,6 +21,11 @@ use leptos::prelude::*;
 use montrs_core::{
     AppConfig, AppSpec, EnvConfig, EnvError, Plate, RouterOutlet, Target,
 };
+use montrs_ui::{components::toaster::provide_notification_center, prelude::*};
+
+fn provide_website_context() {
+    provide_notification_center();
+}
 
 pub fn build_spec() -> AppSpec<MyConfig> {
     let mut spec = AppSpec::new(MyConfig, MyEnv)
@@ -75,6 +82,13 @@ pub fn Shell() -> impl IntoView {
                     rel="stylesheet"
                 />
                 <title>"MontRS — The deterministic full-stack framework for Rust"</title>
+                // Apply the saved/system theme before first paint so the page
+                // never flashes the wrong colors; the header theme switch takes
+                // over after hydration. SSR markup is dark-first, so the script
+                // only removes `dark` for a light result.
+                <script>
+                    "(function(){try{var t=localStorage.getItem('montrs-theme');var d=t?(t==='dark'):window.matchMedia('(prefers-color-scheme: dark)').matches;if(!d)document.documentElement.classList.remove('dark');}catch(e){}})();"
+                </script>
                 <HydrationScripts options=leptos_options />
                 {is_dev
                     .then(|| {
@@ -99,13 +113,18 @@ pub fn Shell() -> impl IntoView {
 #[component]
 pub fn App() -> impl IntoView {
     leptos_meta::provide_meta_context();
+    provide_website_context();
     view! {
         <leptos_router::components::Router>
-            <SiteHeader />
-            <main id="main-content" class="min-h-screen">
-                {RouterOutlet::<MyConfig>()}
-            </main>
-            <SiteFooter />
+            <ThemeProvider>
+                <RevealOnScroll />
+                <SiteHeader />
+                <ui_subnav::UiSubNav />
+                <main id="main-content" class="min-h-screen">
+                    {RouterOutlet::<MyConfig>()}
+                </main>
+                <SiteFooter />
+            </ThemeProvider>
         </leptos_router::components::Router>
     }
 }

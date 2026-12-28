@@ -33,6 +33,11 @@ pub enum Glyph {
     Blocks,
     Wrench,
     Code,
+    Sun,
+    Moon,
+    Monitor,
+    ChevronDown,
+    Star,
 }
 
 impl Glyph {
@@ -116,6 +121,23 @@ impl Glyph {
                  0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6z\"/>"
             }
             Glyph::Code => "<path d=\"M8 6l-6 6 6 6M16 6l6 6-6 6\"/>",
+            Glyph::Sun => {
+                "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 \
+                 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 \
+                 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41\"/>"
+            }
+            Glyph::Moon => {
+                "<path d=\"M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z\"/>"
+            }
+            Glyph::Monitor => {
+                "<rect x=\"3\" y=\"4\" width=\"18\" height=\"12\" \
+                 rx=\"2\"/><path d=\"M8 20h8M12 16v4\"/>"
+            }
+            Glyph::ChevronDown => "<path d=\"M6 9l6 6 6-6\"/>",
+            Glyph::Star => {
+                "<path d=\"M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 \
+                 20.9l1.1-6.5L2.6 9.8l6.5-.9L12 3z\"/>"
+            }
         }
     }
 }
@@ -189,5 +211,53 @@ pub fn PageHeader(
                 {lead}
             </p>
         </header>
+    }
+}
+
+#[component]
+pub fn DocSection(
+    id: &'static str,
+    title: &'static str,
+    children: Children,
+) -> impl IntoView {
+    view! {
+        <section
+            id=id
+            class="scroll-mt-24 border-t border-border/60 py-10 first:border-t-0 first:pt-0"
+        >
+            <h2 class="text-2xl font-bold tracking-tight">{title}</h2>
+            <div class="mt-4 space-y-4 text-sm leading-7 text-muted-foreground">
+                {children()}
+            </div>
+        </section>
+    }
+}
+
+#[component]
+pub fn CommandTable(
+    rows: &'static [(&'static str, &'static str)],
+) -> impl IntoView {
+    view! {
+        <div class="overflow-x-auto rounded-xl border border-border">
+            <table class="w-full min-w-[520px] text-left text-sm">
+                <tbody>
+                    {rows
+                        .iter()
+                        .map(|(cmd, desc)| {
+                            view! {
+                                <tr class="border-b border-border/60 last:border-b-0">
+                                    <td class="w-64 whitespace-nowrap px-4 py-2.5 align-top font-mono text-xs text-foreground">
+                                        {*cmd}
+                                    </td>
+                                    <td class="px-4 py-2.5 align-top text-muted-foreground">
+                                        {*desc}
+                                    </td>
+                                </tr>
+                            }
+                        })
+                        .collect::<Vec<_>>()}
+                </tbody>
+            </table>
+        </div>
     }
 }
