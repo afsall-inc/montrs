@@ -38,6 +38,13 @@ pub enum Glyph {
     Monitor,
     ChevronDown,
     Star,
+    Crown,
+    Flame,
+    Building,
+    Gem,
+    Heart,
+    Wind,
+    Atom,
 }
 
 impl Glyph {
@@ -137,6 +144,35 @@ impl Glyph {
             Glyph::Star => {
                 "<path d=\"M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 \
                  20.9l1.1-6.5L2.6 9.8l6.5-.9L12 3z\"/>"
+            }
+            Glyph::Crown => {
+                "<path d=\"M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5L3 7z\"/>"
+            }
+            Glyph::Flame => {
+                "<path d=\"M12 3c1 3 5 4.5 5 9a5 5 0 0 1-10 0c0-2 1-3 2-4 0 \
+                 1.5 1 2 2 2 0-3 1-5 1-7z\"/>"
+            }
+            Glyph::Building => {
+                "<path d=\"M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h3a1 1 \
+                 0 0 1 1 1v11M8 7h4M8 11h4M8 15h4M2 21h20\"/>"
+            }
+            Glyph::Gem => {
+                "<path d=\"M6 3h12l4 6-10 12L2 9l4-6z\"/><path d=\"M2 9h20\"/>"
+            }
+            Glyph::Heart => {
+                "<path d=\"M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 \
+                 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z\"/>"
+            }
+            Glyph::Wind => {
+                "<path d=\"M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 \
+                 16h7a3 3 0 1 1-3 3\"/>"
+            }
+            Glyph::Atom => {
+                "<circle cx=\"12\" cy=\"12\" r=\"1\"/><ellipse cx=\"12\" \
+                 cy=\"12\" rx=\"10\" ry=\"4\"/><ellipse cx=\"12\" cy=\"12\" \
+                 rx=\"10\" ry=\"4\" transform=\"rotate(60 12 12)\"/><ellipse \
+                 cx=\"12\" cy=\"12\" rx=\"10\" ry=\"4\" transform=\"rotate(120 \
+                 12 12)\"/>"
             }
         }
     }

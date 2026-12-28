@@ -6,17 +6,20 @@
 //! Shared code snippets and terminal examples used across the docs and guide
 //! pages, so every page presents the same material.
 
-pub const QUICKSTART_CMDS: &str = r#"# 1. create a project from a template
+pub const QUICKSTART_CMDS: &str = r#"# 1. install the MontRS CLI
+cargo install --git https://github.com/afsall-inc/montrs --package montrs-cli
+
+# 2. create a project from a template
 montrs new my-app --template default
 
-# 2. install the tools the project needs
+# 3. move into the project and install its tools
 cd my-app
 montrs i              # alias for: montrs install
 
-# 3. start the dev server (http://127.0.0.1:3000)
+# 4. start the dev server (http://127.0.0.1:3000)
 montrs serve
 
-# 4. build for production
+# 5. build for production
 montrs build --release"#;
 
 pub const PROJECT_TREE: &str = r#"my-app/

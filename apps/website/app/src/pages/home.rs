@@ -10,12 +10,18 @@ use crate::{
 };
 use leptos::prelude::*;
 
-const QUICKSTART: &str = "montrs new my-app --template default
+const QUICKSTART: &str = "# install the MontRS CLI
+cargo install --git https://github.com/afsall-inc/montrs \
+                          --package montrs-cli
+
+# create a project
+montrs new my-app \
+                          --template default
 cd my-app
-montrs i        \
-                          # install tools (Tailwind, wasm-bindgen, wasm32)
-montrs \
-                          serve    # http://127.0.0.1:3000";
+montrs i        # install \
+                          tools (Tailwind, wasm-bindgen, wasm32)
+montrs serve    \
+                          # http://127.0.0.1:3000";
 
 const APPSPEC_SNIPPET: &str = "pub fn build_spec() -> AppSpec<MyConfig> {
     let mut spec = AppSpec::new(MyConfig, MyEnv)
@@ -155,7 +161,7 @@ pub fn Home() -> impl IntoView {
                     <div>
                         <div class="pill">
                             <span class="h-1.5 w-1.5 rounded-full bg-primary" />
-                            "v0.1.0 · Rust 2024 · Web · Desktop · Mobile"
+                            "v0.1.0 · Web · Desktop · Mobile"
                         </div>
                         <h1 class="mt-5 text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
                             "The deterministic full-stack framework for "
@@ -381,6 +387,88 @@ pub fn Home() -> impl IntoView {
                             }
                         })
                         .collect::<Vec<_>>()}
+                </div>
+            </section>
+
+            <section class="border-y border-border/60 bg-card/30">
+                <div class="page-container py-16">
+                    <div class="mx-auto max-w-3xl text-center">
+                        <p class="icons-sidebar-heading">
+                            "Backed by the community"
+                        </p>
+                        <h2 class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+                            "Sponsors"
+                        </h2>
+                        <p class="mt-3 text-sm leading-7 text-muted-foreground">
+                            "MontRS is free and MIT/Apache-2.0 licensed. Sponsors keep the framework growing and the builds fast."
+                        </p>
+                    </div>
+                    <div class="mx-auto mt-10 max-w-3xl">
+                        <div class="relative overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/12 via-card/60 to-card/60 p-5 shadow-lg">
+                            <div class="flex items-center justify-between gap-3">
+                                <span class="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
+                                    <Icon icon=Glyph::Crown class="h-3 w-3" />
+                                    "Legendary"
+                                </span>
+                                <Icon icon=Glyph::Flame class="h-6 w-6 text-primary/80" />
+                            </div>
+                            <div class="mt-3 flex items-center gap-3">
+                                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+                                    <Icon icon=Glyph::Building class="h-6 w-6" />
+                                </span>
+                                <div class="min-w-0">
+                                    <p class="text-lg font-semibold">"Afsall Inc."</p>
+                                    <p class="text-sm text-muted-foreground">
+                                        "Title sponsor — building MontRS end to end."
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <p class="mt-6 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                            <Icon icon=Glyph::Gem class="h-3 w-3" />
+                            "Partners"
+                        </p>
+                        <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                            {[
+                                ("Leptos", Glyph::Atom),
+                                ("Tailwind", Glyph::Wind),
+                                ("shadcn", Glyph::Blocks),
+                                ("OpenCode", Glyph::Terminal),
+                            ]
+                                .into_iter()
+                                .map(|(name, glyph)| {
+                                    view! {
+                                        <div class="sponsor-card flex h-20 items-center justify-center gap-2 rounded-xl border border-border/60 bg-card/60 px-3 text-center font-mono text-xs text-muted-foreground shadow-md backdrop-blur-sm">
+                                            <Icon icon=glyph class="h-4 w-4 text-primary/70" />
+                                            {name}
+                                        </div>
+                                    }
+                                })
+                                .collect::<Vec<_>>()}
+                            <a
+                                href="https://github.com/sponsors/afsall-inc"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="sponsor-card flex h-20 items-center justify-center gap-2 rounded-xl border border-dashed border-border px-3 text-center font-mono text-xs text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+                            >
+                                <Icon icon=Glyph::Sparkles class="h-4 w-4 text-primary/70" />
+                                "Your org"
+                            </a>
+                        </div>
+
+                        <div class="mt-6 flex justify-center">
+                            <a
+                                href="https://github.com/sponsors/afsall-inc"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="inline-flex h-10 items-center gap-2 rounded-md border border-border px-4 text-sm font-medium transition-colors hover:bg-accent"
+                            >
+                                <Icon icon=Glyph::Heart class="h-4 w-4 text-primary" />
+                                "Become a sponsor"
+                            </a>
+                        </div>
+                    </div>
                 </div>
             </section>
 
