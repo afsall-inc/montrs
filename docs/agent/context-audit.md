@@ -4,12 +4,19 @@ Agent-facing text has a real cost: every rule, guide, and prompt spends
 context tokens on every task. The context audit makes that cost visible so
 text can be replaced by executable code, types, lints, and tests.
 
-## Command
+## Commands
 
 ```bash
 montrs agent context
 montrs agent context --json
+montrs agent context --eval
+montrs agent context --eval --json
 ```
+
+`--eval` runs the executable-rule probe suite: each probe applies a compliant
+and a violating fixture and requires the check to accept the first and reject
+the second. The report also shows which context sources have enforced rules and
+how many tokens live in verified vs unverified text.
 
 The command scans the repository and reports every agent-facing text source:
 

@@ -450,6 +450,9 @@ pub enum AgentSubcommand {
         /// Output the full inventory as JSON.
         #[arg(long)]
         json: bool,
+        /// Run executable-rule probes and report context coverage.
+        #[arg(long)]
+        eval: bool,
     },
     /// List, inspect, and run typed executable skills.
     Skills {
