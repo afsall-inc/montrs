@@ -1,0 +1,24 @@
+[package]
+name = "montrs-wasm"
+version.workspace = true
+edition.workspace = true
+license = "Apache-2.0 OR MIT"
+authors.workspace = true
+repository.workspace = true
+description = "WASM bindings for montrs-modeling / montrs-print — Apache-2.0 / MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[package.metadata.montrs]
+layer = "2"
+allowed_deps = ["montrs-modeling", "montrs-print", "montrs-lang", "montrs-cad"]
+
+[dependencies]
+montrs-modeling = { path = "../montrs-modeling" }
+montrs-print = { path = "../montrs-print" }
+montrs-lang = { path = "../montrs-lang" }
+montrs-cad = { path = "../montrs-cad" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+wasm-bindgen = "0.2"

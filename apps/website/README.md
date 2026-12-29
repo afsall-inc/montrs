@@ -2,7 +2,7 @@
 
 The official MontRS website at [montrs.com](https://montrs.com).
 
-Built with MontRS, `montrs-ui`, `montrs-icons`, and Tailwind CSS.
+Built with MontRS, Leptos, and Tailwind CSS — no Node.js toolchain required.
 
 ## Development
 
@@ -26,26 +26,37 @@ montrs build --release
 ```
 apps/website/
 ├── app/src/
-│   ├── lib.rs          # App entry, AppConfig, main()
-│   ├── routes.rs       # MontRS Route impls & WebsitePlate
+│   ├── lib.rs           # Shell, App, AppConfig, build_spec()
+│   ├── routes.rs        # view_route! routes + WebsitePlate
+│   ├── content.rs       # Shared snippets and terminal examples
 │   ├── pages/
-│   │   ├── home.rs     # Landing page
-│   │   ├── icons.rs    # Icon showcase with search
-│   │   ├── components.rs  # UI component showcase
-│   │   └── blocks.rs   # Blocks gallery
-│   ├── components/
-│   │   ├── header.rs   # Site header
-│   │   └── footer.rs   # Site footer
-│   └── blocks/
-│       ├── login.rs    # Login form blocks
-│       ├── headers.rs  # Header blocks
-│       ├── footers.rs  # Footer blocks
-│       └── faq.rs      # FAQ blocks
-├── server/src/main.rs  # Axum SSR server
-├── style/main.css      # Tailwind CSS with theme variables
-├── tailwind.toml       # Tailwind config (no JS!)
-├── components.json     # UI theme config
-└── Cargo.toml          # Workspace member
+│   │   ├── home.rs      # Landing page
+│   │   ├── docs.rs      # Complete framework guide
+│   │   ├── foundations.rs, router.rs, cli.rs, testing.rs,
+│   │   ├── runtime.rs, ai.rs, auth.rs, modeling.rs,
+│   │   ├── ui.rs, components.rs, blocks.rs, icons.rs,
+│   │   ├── motion.rs, themes.rs, backgrounds.rs, templates.rs
+│   │   ├── packages.rs  # Searchable package catalog
+│   │   └── demos.rs     # 3D modeling demos
+│   ├── blocks/          # Pre-built UI sections shown on /ui/blocks
+│   ├── components/      # Header (nav, dropdowns, theme switch, star count), footer, shared UI
+│   ├── demos_data.rs    # Generated demo metadata and stats
+│   ├── copy.rs          # Clipboard copy button
+│   └── highlight.rs     # Deterministic Rust / pipe syntax highlighter
+├── assets/              # Logos, favicons, generated demo previews
+├── style/main.css       # Tailwind v4 entry + design tokens
+└── montrs.toml          # Serve / deploy / task configuration
+```
+
+## 3D demos (`/demos`)
+
+`/demos` showcases eight hard-surface, assembly, and organic 3D modeling
+examples built with `montrs-modeling`, `montrs-lang`, `montrs-cad`, and
+`montrs-print`. The page is static: demo data (`app/src/demos_data.rs`) and SVG
+previews (`assets/demos/`) are produced by `montrs-showcase`:
+
+```bash
+cargo run -p montrs-showcase --bin generate-website-demos
 ```
 
 ## Architecture
@@ -53,7 +64,7 @@ apps/website/
 The website uses MontRS patterns:
 
 - **Plates**: `WebsitePlate` registers all routes
-- **Routes**: Each page is a `view_route!` with a `RouteView`
+- **Routes**: each page is a `view_route!` with a `RouteView`
 - **Router**: `RouterOutlet<MyConfig>` renders the matched page
 - **AppSpec**: `AppSpec::new().with_plate().mount_with_router()`
 

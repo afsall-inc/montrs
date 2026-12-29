@@ -30,7 +30,7 @@
 
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
-use std::{collections::HashMap, fs, path::PathBuf};
+use std::{collections::HashMap, fmt, fs, path::PathBuf};
 use time::OffsetDateTime;
 
 pub mod error_parser;
@@ -102,6 +102,40 @@ pub enum ErrorStatus {
     Resolved,
 }
 
+/// Severity of a reported project error.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "PascalCase")]
+pub enum ErrorLevel {
+    Error,
+    Warning,
+}
+
+impl fmt::Display for ErrorLevel {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Error => "Error",
+            Self::Warning => "Warning",
+        })
+    }
+}
+
+/// Lifecycle status of a consolidated tracked error.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "PascalCase")]
+pub enum ConsolidatedStatus {
+    Pending,
+    Fixed,
+}
+
+impl fmt::Display for ConsolidatedStatus {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Pending => "Pending",
+            Self::Fixed => "Fixed",
+        })
+    }
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct ErrorVersion {
     pub version: u32,
@@ -118,7 +152,7 @@ pub struct ProjectError {
     pub column: u32,
     pub message: String,
     pub code_context: String,
-    pub level: String, // Error, Warning
+    pub level: ErrorLevel,
     pub agent_metadata: Option<AgentErrorMetadata>,
 }
 
@@ -134,9 +168,9 @@ pub struct ConsolidatedError {
     pub file: String,
     pub line: u32,
     pub column: u32,
-    pub level: String,
+    pub level: ErrorLevel,
     pub message: String,
-    pub status: String,
+    pub status: ConsolidatedStatus,
     pub timestamp: OffsetDateTime,
 }
 
@@ -276,7 +310,7 @@ impl AgentManager {
             column: 0,
             message: err.to_string(),
             code_context: "".to_string(),
-            level: "Error".to_string(),
+            level: ErrorLevel::Error,
             agent_metadata: Some(metadata),
         })
     }
@@ -364,11 +398,23 @@ impl AgentManager {
                         issue.get("id").and_then(|v| v.as_str()),
                         issue.get("message").and_then(|v| v.as_str()),
                     ) {
-                        let status = issue
+                        let status = match issue
                             .get("status")
                             .and_then(|v| v.as_str())
                             .unwrap_or("Pending")
-                            .to_string();
+                        {
+                            "Fixed" => ConsolidatedStatus::Fixed,
+                            _ => ConsolidatedStatus::Pending,
+                        };
+                        let level = if issue
+                            .get("type")
+                            .and_then(|v| v.as_str())
+                            .is_some_and(|l| l.eq_ignore_ascii_case("warning"))
+                        {
+                            ErrorLevel::Warning
+                        } else {
+                            ErrorLevel::Error
+                        };
                         errors.push(ConsolidatedError {
                             id: id.to_string(),
                             package: issue
@@ -390,11 +436,7 @@ impl AgentManager {
                                 .and_then(|v| v.as_u64())
                                 .unwrap_or(0)
                                 as u32,
-                            level: issue
-                                .get("type")
-                                .and_then(|v| v.as_str())
-                                .unwrap_or("Error")
-                                .to_string(),
+                            level,
                             message: msg.to_string(),
                             status,
                             timestamp: issue
@@ -431,10 +473,9 @@ impl AgentManager {
             .load_tracking()
             .unwrap_or(ErrorTracking { errors: Vec::new() });
         let status = match record.status {
-            ErrorStatus::Active => "Pending",
-            ErrorStatus::Resolved => "Fixed",
-        }
-        .to_string();
+            ErrorStatus::Active => ConsolidatedStatus::Pending,
+            ErrorStatus::Resolved => ConsolidatedStatus::Fixed,
+        };
 
         let consolidated = ConsolidatedError {
             id: record.id.clone(),
@@ -442,7 +483,7 @@ impl AgentManager {
             file: record.detail.file.clone(),
             line: record.detail.line,
             column: record.detail.column,
-            level: record.detail.level.clone(),
+            level: record.detail.level,
             message: record.detail.message.clone(),
             status,
             timestamp: record.timestamp,
@@ -530,7 +571,7 @@ impl AgentManager {
             column: 0,
             message,
             code_context: "".to_string(),
-            level: "Error".to_string(),
+            level: ErrorLevel::Error,
             agent_metadata: None,
         })?;
         Ok(())
@@ -1467,7 +1508,7 @@ impl AgentManager {
             let active_count = tracking
                 .errors
                 .iter()
-                .filter(|e| e.status == "Active")
+                .filter(|e| e.status == ConsolidatedStatus::Pending)
                 .count();
             if active_count > 0 {
                 reports.push(format!(

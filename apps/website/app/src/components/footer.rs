@@ -68,6 +68,11 @@ pub fn Footer() -> impl IntoView {
                                     </NavLink>
                                 </li>
                                 <li>
+                                    <NavLink class="transition-colors hover:text-foreground" href="/packages">
+                                        "Packages"
+                                    </NavLink>
+                                </li>
+                                <li>
                                     <NavLink class="transition-colors hover:text-foreground" href="/auth">
                                         "Auth"
                                     </NavLink>
@@ -124,6 +129,26 @@ pub fn Footer() -> impl IntoView {
                                 <li>
                                     <NavLink class="transition-colors hover:text-foreground" href="/foundations">
                                         "Foundations"
+                                    </NavLink>
+                                </li>
+                                <li>
+                                    <NavLink class="transition-colors hover:text-foreground" href="/cli">
+                                        "CLI"
+                                    </NavLink>
+                                </li>
+                                <li>
+                                    <NavLink class="transition-colors hover:text-foreground" href="/testing">
+                                        "Testing"
+                                    </NavLink>
+                                </li>
+                                <li>
+                                    <NavLink class="transition-colors hover:text-foreground" href="/modeling">
+                                        "3D & CAD"
+                                    </NavLink>
+                                </li>
+                                <li>
+                                    <NavLink class="transition-colors hover:text-foreground" href="/demos">
+                                        "Demos"
                                     </NavLink>
                                 </li>
                                 <li>

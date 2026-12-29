@@ -2,116 +2,114 @@
 // This file is part of montrs.
 // Copyright (C) 2026-Present Afsall Inc.
 // SPDX-License-Identifier: Apache-2.0 OR MIT
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-// http://www.apache.org/licenses/LICENSE-2.0
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
-// Alternatively, this file is available under the MIT License:
-// Permission is hereby granted, free of charge, to any person obtaining a copy
-// of this software and associated documentation files (the "Software"), to deal
-// in the Software without restriction, including without limitation the rights
-// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-// copies of the Software, and to permit persons to whom the Software is
-// furnished to do so, subject to the following conditions:
-// The above copyright notice and this permission notice shall be included in all
-// copies or substantial portions of the Software.
-// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-// SOFTWARE.
 
-use crate::highlight::highlight_rust;
+use crate::{
+    components::{CodePanel, CommandTable, DocSection, PageHeader},
+    content::*,
+    highlight::highlight_rust,
+};
 use leptos::prelude::*;
-use montrs_icons::*;
-use montrs_ui::prelude::*;
-
-const RUNTIME_SNIPPET: &str = r#"use montrs_runtime::Runtime;
-
-let mut rt = Runtime::builder()
-    .with_op(console::log)
-    .with_op(fs::read)
-    .with_op(net::fetch)
-    .with_memory_limits(64 * 1024 * 1024)
-    .build()?;
-
-rt.run(script)?;
-"#;
 
 #[component]
 pub fn Runtime() -> impl IntoView {
-    let ops = [
-        (
-            Glyph::Terminal,
-            "Ops",
-            "Deno-inspired op registration — typed, async, cancellable.",
-        ),
-        (
-            Glyph::MemoryStick,
-            "Memory",
-            "Memory-optimized execution with ROM and resource tables.",
-        ),
-        (
-            Glyph::Workflow,
-            "Event Loop",
-            "A single-threaded event loop with deterministic scheduling.",
-        ),
-        (
-            Glyph::ShieldCheck,
-            "Permissions",
-            "Per-op permission gates with a typed capability model.",
-        ),
-        (
-            Glyph::Cpu,
-            "Ext",
-            "console, crypto, fs, http, net, os, process, and web extensions.",
-        ),
-        (
-            Glyph::CodeXml,
-            "Modules",
-            "Module graphs, code caching, and hot script reloading.",
-        ),
-    ];
-
     view! {
         <div class="page-container py-12">
-            <div class="mb-10">
-                <h1 class="text-3xl font-bold tracking-tight">
-                    "Runtime"
-                </h1>
-                <p class="mt-2 max-w-2xl text-muted-foreground">
-                    "A native Rust runtime for embedded scripting — Deno-inspired
-                    ops, memory-optimized, and deterministic."
-                </p>
+            <PageHeader
+                eyebrow="Execution"
+                title="Runtime"
+                lead="A general-purpose Rust runtime with typed ops, pluggable extensions, an async event loop, resource tables, and memory-efficient value representations."
+            />
+
+            <div class="mb-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {[
+                    ("Typed ops", "OpDecl registers sync or async operations, with optional JSON input, addressed by OpId or name."),
+                    ("Extensions", "RuntimeExtension bundles ops, dependency ordering, and per-extension state init."),
+                    ("Event loop", "A tokio-based event loop manages async tasks with task IDs."),
+                    ("Resource table", "Typed handles are addressed by ResourceId and stored in shared OpState."),
+                    ("Memory", "Arena bump allocation, TaggedValue NaN-boxing, BitField packing, and RomData."),
+                    ("Permissions", "Per-op capability gates and worker pools for isolated execution."),
+                ]
+                    .into_iter()
+                    .map(|(title, desc)| {
+                        view! {
+                            <div class="showcase-card p-5">
+                                <p class="font-semibold text-foreground">{title}</p>
+                                <p class="mt-2 text-sm leading-6 text-muted-foreground">{desc}</p>
+                            </div>
+                        }
+                    })
+                    .collect::<Vec<_>>()}
             </div>
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {ops.into_iter().map(|(icon, title, desc)| view! {
-                    <div class="showcase-card reveal p-6">
-                        <Icon glyph=icon class="h-6 w-6 text-primary" />
-                        <h3 class="mt-4 font-semibold">{title}</h3>
-                        <p class="mt-2 text-sm leading-6 text-muted-foreground">{desc}</p>
-                    </div>
-                }).collect::<Vec<_>>()}
-            </div>
-            <div class="mt-10">
-                <div class="code-window max-w-2xl">
-                    <div class="code-window-bar">
-                        <span class="traffic-light traffic-light-red" />
-                        <span class="traffic-light traffic-light-yellow" />
-                        <span class="traffic-light traffic-light-green" />
-                        <span class="code-window-tab">
-                            "runtime.rs"
-                        </span>
-                    </div>
-                    <pre class="code-window-body text-left" inner_html=highlight_rust(RUNTIME_SNIPPET) />
-                </div>
+
+            <div class="max-w-4xl">
+                <DocSection id="start" title="Create and initialize a runtime">
+                    <CodePanel
+                        title="runtime.rs"
+                        html=highlight_rust(RUNTIME_SNIPPET)
+                        copy=RUNTIME_SNIPPET.to_string()
+                    />
+                </DocSection>
+
+                <DocSection id="extensions" title="Registering an extension">
+                    <p>
+                        "An extension groups ops and initializes its own state in the runtime's "
+                        <span class="font-mono text-xs text-foreground">"OpState"</span>
+                        ". Extensions start in dependency order and stop in reverse order."
+                    </p>
+                    <CodePanel
+                        title="extension.rs"
+                        html=highlight_rust(RUNTIME_EXT_SNIPPET)
+                        copy=RUNTIME_EXT_SNIPPET.to_string()
+                    />
+                    <p>
+                        "Inside an op, access shared state with "
+                        <span class="font-mono text-xs text-foreground">"state.get::<MyType>()"</span>
+                        " and "
+                        <span class="font-mono text-xs text-foreground">"state.get_mut::<EventLoop>()"</span>
+                        ". Spawn async work with "
+                        <span class="font-mono text-xs text-foreground">"runtime.event_loop.spawn(\"name\", future)"</span>
+                        "."
+                    </p>
+                </DocSection>
+
+                <DocSection id="api" title="API overview">
+                    <CommandTable rows=&[
+                        ("MontrsRuntime", "Main runtime: new, init, shutdown, op_count, extension_count."),
+                        ("RuntimeOptions", "Extensions, module loader, max_tasks, and arena_size (with Default)."),
+                        ("OpDecl / OpFn", "new_sync, new_async, new_sync_with_input, new_async_with_input."),
+                        ("OpState / TypeMap", "One value per type; put, get, get_mut."),
+                        ("RuntimeExtension", "builder(name).ops(...).init_state(...).build()."),
+                        ("EventLoop", "Tokio-based async task management with task IDs."),
+                        ("ResourceTable", "Typed handles addressed by ResourceId."),
+                        ("Permissions", "Per-op capability gates for the runtime."),
+                        ("CodeCache / ModuleLoader", "Module graph, compiled code cache, and module loading."),
+                        ("WorkerPool", "Worker bootstrap options and pooled workers."),
+                        ("Arena / TaggedValue / BitField / RomData", "Bump allocation and compact 64-bit value representations."),
+                        ("montrs_ext", "Built-in ops: montrs.ping, montrs.resource_count, montrs.sleep_ms."),
+                    ] />
+                </DocSection>
+
+                <DocSection id="ext" title="Built-in MontRS extension">
+                    <p>
+                        "The "
+                        <span class="font-mono text-xs text-foreground">"montrs_ext"</span>
+                        " module registers three ops useful for health checks and tests:"
+                    </p>
+                    <CommandTable rows=&[
+                        ("montrs.ping", "Health check returning a pong payload."),
+                        ("montrs.resource_count", "Count of resources in the shared resource table."),
+                        ("montrs.sleep_ms", "Async sleep used for scheduling tests."),
+                    ] />
+                    <p>
+                        "Explore the "
+                        <a href="/packages" class="font-medium text-primary hover:underline">"package catalog"</a>
+                        " for "
+                        <span class="font-mono text-xs text-foreground">"montrs-runtime"</span>
+                        " or read the full "
+                        <a href="/docs#runtime" class="font-medium text-primary hover:underline">"documentation"</a>
+                        "."
+                    </p>
+                </DocSection>
             </div>
         </div>
     }

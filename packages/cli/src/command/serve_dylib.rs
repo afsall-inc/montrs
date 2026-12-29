@@ -50,6 +50,25 @@ pub async fn run(watch_workspace: bool) -> anyhow::Result<()> {
         }
     }
 
+    // Workspace hot patching (opt-in via `MONTRS_HOTPATCH_WORKSPACE`) only
+    // redirects calls that were not inlined into the tip crate, so disable
+    // cross-crate MIR inlining for this build. Nightly-only flag; the pinned
+    // toolchain is nightly.
+    if std::env::var_os("MONTRS_HOTPATCH_WORKSPACE").is_some()
+        && std::env::var_os("MONTRS_RUSTFLAGS_EXTRA").is_none()
+    {
+        unsafe {
+            std::env::set_var(
+                "MONTRS_RUSTFLAGS_EXTRA",
+                "-Zcross-crate-inline-threshold=never",
+            );
+        }
+        println!(
+            "Hot patching workspace crates: cross-crate inlining disabled \
+             (slower builds, dependency edits become patchable)."
+        );
+    }
+
     let addr = pipeline.meta.serve.site_addr.clone();
     let site_root = pipeline.site_root.to_string_lossy().to_string();
     let pkg_dir = pipeline
@@ -316,6 +335,8 @@ fn spawn_shell(
         .env("MONTRS_RELOAD_PORT", reload_port.to_string())
         .env("MONTRS_APP_DYLIB", dylib)
         .env("MONTRS_RELOAD_FILE", reload_file)
+        // Dev shell hosts the app in development mode.
+        .env("MONTRS_MODE", "development")
         .stdout(std::process::Stdio::inherit())
         .stderr(std::process::Stdio::inherit())
         .kill_on_drop(true)

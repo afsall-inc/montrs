@@ -2,134 +2,152 @@
 // This file is part of montrs.
 // Copyright (C) 2026-Present Afsall Inc.
 // SPDX-License-Identifier: Apache-2.0 OR MIT
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-// http://www.apache.org/licenses/LICENSE-2.0
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
-// Alternatively, this file is available under the MIT License:
-// Permission is hereby granted, free of charge, to any person obtaining a copy
-// of this software and associated documentation files (the "Software"), to deal
-// in the Software without restriction, including without limitation the rights
-// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-// copies of the Software, and to permit persons to whom the Software is
-// furnished to do so, subject to the following conditions:
-// The above copyright notice and this permission notice shall be included in all
-// copies or substantial portions of the Software.
-// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-// SOFTWARE.
 
-use crate::copy::CopyButton;
+use crate::{
+    components::{CodePanel, CommandTable, DocSection, PageHeader},
+    content::*,
+    highlight::escape_html,
+};
 use leptos::prelude::*;
-use montrs_icons::*;
-use montrs_ui::prelude::*;
+
+const GLOBAL_FLAGS: &[(&str, &str)] = &[
+    ("--release", "Build artifacts in release mode."),
+    ("--hot-reload", "Enable partial hot reloading."),
+    (
+        "--features <list>",
+        "Features to use when compiling targets.",
+    ),
+    ("-v, -vv", "Increase logging verbosity."),
+    ("--log <filter>", "Output logs from selected dependencies."),
+];
 
 #[component]
 pub fn Cli() -> impl IntoView {
-    let commands: &[(&str, &str)] = &[
-        ("montrs new <name>", "Scaffold a new app from a template."),
-        (
-            "montrs install",
-            "Install the toolchain the project needs (Tailwind, wasm-bindgen, \
-             wasm target).",
-        ),
-        (
-            "montrs serve",
-            "Dev server with hot reload and a live error overlay.",
-        ),
-        (
-            "montrs watch",
-            "Alias for `montrs serve` — rebuild + reload on change.",
-        ),
-        (
-            "montrs build",
-            "Production build for web, desktop, or mobile.",
-        ),
-        (
-            "montrs add <component>",
-            "Copy a component, icon, or theme into your app.",
-        ),
-        ("montrs fmt", "Format Rust and view! macros."),
-        ("montrs test", "Run the workspace test suite."),
-        (
-            "montrs agent check",
-            "Agent-level diagnostics over your project.",
-        ),
-        (
-            "montrs mcp serve",
-            "Start the MCP server for agent tool calls.",
-        ),
-    ];
-
-    let terminals: &[&str] = &[
-        "montrs new my-app",
-        "cd my-app && montrs install",
-        "montrs serve",
-    ];
-
     view! {
         <div class="page-container py-12">
-            <div class="mb-10">
-                <h1 class="text-3xl font-bold tracking-tight">
-                    "CLI"
-                </h1>
-                <p class="mt-2 max-w-2xl text-muted-foreground">
-                    "One binary wires the whole toolchain: scaffold, install,
-                    serve, build, and run agent tooling — no Node, no package
-                    manager, no config sprawl."
-                </p>
-            </div>
-            <div class="mx-auto max-w-3xl">
-                <div class="code-window">
-                    <div class="code-window-bar">
-                        <span class="traffic-light traffic-light-red" />
-                        <span class="traffic-light traffic-light-yellow" />
-                        <span class="traffic-light traffic-light-green" />
-                        <span class="code-window-tab">
-                            "terminal"
-                        </span>
-                    </div>
-                    <div class="code-window-body space-y-2">
-                        {terminals.iter().map(|cmd| view! {
-                            <div class="flex items-center justify-between gap-3">
-                                <span>
-                                    <span class="terminal-prompt">"$"</span>
-                                    {format!(" {cmd}")}
-                                </span>
-                                <CopyButton text=*cmd label="Copy" />
+            <PageHeader
+                eyebrow="Toolchain"
+                title="CLI"
+                lead="One binary wires the whole toolchain: scaffold, install, serve, build, and agent tooling — no Node, no package manager, no config sprawl."
+            />
+
+            <div class="mb-10 grid gap-3 sm:grid-cols-3">
+                {[
+                    ("Scaffold", "Start from a template with montrs new."),
+                    ("Develop", "montrs serve runs the dev server with hot reload."),
+                    ("Ship", "montrs build --release emits the production bundle."),
+                ]
+                    .into_iter()
+                    .map(|(title, desc)| {
+                        view! {
+                            <div class="showcase-card p-5">
+                                <p class="font-semibold text-foreground">{title}</p>
+                                <p class="mt-2 text-sm leading-6 text-muted-foreground">{desc}</p>
                             </div>
-                        }).collect::<Vec<_>>()}
+                        }
+                    })
+                    .collect::<Vec<_>>()}
+            </div>
+
+            <div class="max-w-4xl">
+                <DocSection id="quickstart" title="Quickstart">
+                    <CodePanel
+                        title="terminal"
+                        html=escape_html(QUICKSTART_CMDS)
+                        copy=QUICKSTART_CMDS.to_string()
+                    />
+                </DocSection>
+
+                <DocSection id="commands" title="Command reference">
+                    <p class="text-xs font-semibold uppercase tracking-wide text-foreground">
+                        "Project & development"
+                    </p>
+                    <CommandTable rows=&[
+                        ("montrs new <name> [--template <t>]", "Scaffold a new project from a template."),
+                        ("montrs install | montrs i", "Install the toolchain: Tailwind CSS, wasm-bindgen, and the wasm32 target."),
+                        ("montrs serve", "Dev server with view!/CSS hot reload and reload port."),
+                        ("montrs watch", "Watch for changes and rebuild automatically."),
+                        ("montrs build [--target <t>]", "Production build for ssr, static, desktop, mobile, or all."),
+                        ("montrs run <task>", "Run a custom task defined in montrs.toml."),
+                        ("montrs tasks", "List tasks defined in montrs.toml."),
+                        ("montrs clean [--all] [--dry-run]", "Remove workspace and nested app/template targets."),
+                        ("montrs add <item>", "Add a UI component, icon, theme, or library dependency."),
+                        ("montrs generate plate|route|haptics", "Generate a Plate, a unified Route, or a haptics provider."),
+                        ("montrs sketch <name> [--kind]", "Create a single-file explicit sketch of a Plate/Route/App."),
+                        ("montrs expand <sketch.rs>", "Expand a sketch into a full project structure."),
+                        ("montrs env list|set|unset|exec", "Manage environment variables from montrs.toml [env]."),
+                        ("montrs lock", "Generate a lockfile for managed tool versions."),
+                    ] />
+
+                    <p class="pt-4 text-xs font-semibold uppercase tracking-wide text-foreground">
+                        "Quality & testing"
+                    </p>
+                    <CommandTable rows=&[
+                        ("montrs fmt [--check]", "Format Rust and view! code."),
+                        ("montrs test [filter] [--report human|json|junit] [--output <file>]", "Run cargo tests for app, client, and server."),
+                        ("montrs e2e [--browser <b>] [--headless]", "Start the server and run Playwright end-to-end tests."),
+                        ("montrs bench [target]", "Benchmarks with iterations, warmup, filters, JSON output, and weight generation."),
+                        ("montrs spec", "Print the machine-readable project specification."),
+                    ] />
+
+                    <p class="pt-4 text-xs font-semibold uppercase tracking-wide text-foreground">
+                        "Agent & MCP"
+                    </p>
+                    <CommandTable rows=&[
+                        ("montrs agent check", "Validate structural correctness and project invariants."),
+                        ("montrs agent doctor", "Assess project health and agent readiness."),
+                        ("montrs agent snapshot", "Regenerate .agent/agent.json from the workspace."),
+                        ("montrs agent list-errors | diff | resolve", "Inspect and resolve tracked error files."),
+                        ("montrs agent skills list", "List composable workflows from skills/<name>/skill.toml."),
+                        ("montrs agent rules", "Manage persona rules in .agent/rules/."),
+                        ("montrs agent prdoc validate|generate|show", "Validate, generate, and inspect PR documents."),
+                        ("montrs mcp serve", "Serve MCP tools for agent tool calls."),
+                    ] />
+                </DocSection>
+
+                <DocSection id="flags" title="Global flags">
+                    <CommandTable rows=GLOBAL_FLAGS />
+                </DocSection>
+
+                <DocSection id="ci" title="CI order">
+                    <p>"The repository enforces the same order in CI:"</p>
+                    <CodePanel
+                        title="ci"
+                        html=escape_html(CI_COMMANDS)
+                        copy=CI_COMMANDS.to_string()
+                    />
+                    <p>
+                        "For single-package checks, use Cargo directly, for example "
+                        <span class="font-mono text-xs text-foreground">"cargo test -p montrs-core"</span>
+                        " or "
+                        <span class="font-mono text-xs text-foreground">"cargo clippy -p montrs-core -- -D warnings"</span>
+                        "."
+                    </p>
+                </DocSection>
+
+                <DocSection id="more" title="Related guides">
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        {[
+                            ("Testing", "/testing", "Unit, integration, and E2E workflows."),
+                            ("AI Kit & MCP", "/ai", "Snapshots, invariants, and MCP tools."),
+                            ("Foundations", "/foundations", "AppSpec, plates, and montrs.toml."),
+                            ("Documentation", "/docs", "The complete framework guide."),
+                        ]
+                            .into_iter()
+                            .map(|(title, href, desc)| {
+                                view! {
+                                    <a
+                                        href=href
+                                        class="rounded-xl border border-border/70 bg-card/50 p-4 transition-colors hover:border-ring/50"
+                                    >
+                                        <p class="font-semibold text-foreground">{title}</p>
+                                        <p class="mt-1 text-sm text-muted-foreground">{desc}</p>
+                                    </a>
+                                }
+                            })
+                            .collect::<Vec<_>>()}
                     </div>
-                </div>
-            </div>
-            <div class="mx-auto mt-10 max-w-3xl">
-                <div class="overflow-hidden rounded-xl border border-border">
-                    {commands.iter().map(|(cmd, desc)| view! {
-                        <div class="flex flex-col gap-1 border-b border-border px-4 py-3 last:border-b-0 sm:flex-row sm:items-center sm:gap-4">
-                            <code class="shrink-0 font-mono text-sm text-foreground">{*cmd}</code>
-                            <span class="text-sm text-muted-foreground">{*desc}</span>
-                        </div>
-                    }).collect::<Vec<_>>()}
-                </div>
-            </div>
-            <div class="mt-10 flex flex-wrap gap-3">
-                <a href="/docs" class="inline-flex items-center rounded-md border border-border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">
-                    <Icon glyph=Glyph::BookOpen class="mr-2 h-4 w-4" />
-                    "Read the docs"
-                </a>
-                <a href="/router" class="inline-flex items-center rounded-md border border-border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">
-                    <Icon glyph=Glyph::Route class="mr-2 h-4 w-4" />
-                    "Router guide"
-                </a>
+                </DocSection>
             </div>
         </div>
     }

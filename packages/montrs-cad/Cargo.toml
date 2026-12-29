@@ -1,0 +1,16 @@
+[package]
+name = "montrs-cad"
+version.workspace = true
+edition.workspace = true
+license = "Apache-2.0 OR MIT"
+authors.workspace = true
+repository.workspace = true
+description = "2D profiles, extrusion, and CAD export helpers built on montrs-modeling - Apache-2.0 / MIT"
+
+[package.metadata.montrs]
+layer = "2"
+allowed_deps = ["montrs-modeling"]
+
+[dependencies]
+montrs-modeling = { path = "../montrs-modeling" }
+thiserror = "2.0"

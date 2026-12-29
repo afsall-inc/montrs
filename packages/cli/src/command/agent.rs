@@ -189,7 +189,7 @@ pub async fn run(subcommand: AgentSubcommand) -> anyhow::Result<String> {
                 .into_iter()
                 .filter(|e| {
                     if let Some(s) = &status {
-                        e.status.to_lowercase() == s.to_lowercase()
+                        e.status.to_string().to_lowercase() == s.to_lowercase()
                     } else {
                         true
                     }

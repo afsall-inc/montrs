@@ -39,14 +39,21 @@ static FRAME_LOOP: std::sync::LazyLock<Mutex<FrameLoopState>> =
         Mutex::new(FrameLoopState {
             callbacks: VecDeque::new(),
             start_time: 0.0,
-            running: false,
+            status: FrameLoopStatus::Idle,
         })
     });
+
+/// Explicit scheduler lifecycle: Idle -> Running -> Idle.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum FrameLoopStatus {
+    Idle,
+    Running,
+}
 
 struct FrameLoopState {
     callbacks: VecDeque<Box<dyn FnMut() -> bool + Send>>,
     start_time: f64,
-    running: bool,
+    status: FrameLoopStatus,
 }
 
 pub struct FrameLoop;
@@ -74,8 +81,8 @@ impl FrameLoop {
     pub fn on_frame(callback: impl FnMut() -> bool + Send + 'static) {
         let mut state = FRAME_LOOP.lock().unwrap();
         state.callbacks.push_back(Box::new(callback));
-        if !state.running {
-            state.running = true;
+        if state.status == FrameLoopStatus::Idle {
+            state.status = FrameLoopStatus::Running;
             state.start_time = Self::now();
             Self::schedule_next();
         }
@@ -119,7 +126,7 @@ impl FrameLoop {
             drop(state);
             Self::schedule_next();
         } else {
-            state.running = false;
+            state.status = FrameLoopStatus::Idle;
         }
     }
 }

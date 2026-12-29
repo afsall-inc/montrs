@@ -684,3 +684,8 @@ html {
     );
   }
 }
+.site-nav a[aria-current="page"] {
+  color: hsl(var(--foreground));
+  background-color: hsl(var(--accent) / 0.8);
+}
+

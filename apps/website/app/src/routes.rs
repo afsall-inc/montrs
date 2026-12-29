@@ -199,6 +199,33 @@ impl RouteView for DocsView {
     }
 }
 
+pub struct ModelingView;
+impl RouteView for ModelingView {
+    fn render(&self) -> impl IntoView {
+        view! {
+            <crate::pages::Modeling />
+        }
+    }
+}
+
+pub struct PackagesView;
+impl RouteView for PackagesView {
+    fn render(&self) -> impl IntoView {
+        view! {
+            <crate::pages::Packages />
+        }
+    }
+}
+
+pub struct DemosView;
+impl RouteView for DemosView {
+    fn render(&self) -> impl IntoView {
+        view! {
+            <crate::pages::Demos />
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // MontRS Routes
 // ---------------------------------------------------------------------------
@@ -229,6 +256,9 @@ view_route! { TemplatesRoute, "/templates", TemplatesView }
 view_route! { RouterRoute, "/router", RouterView }
 view_route! { CliRoute, "/cli", CliView }
 view_route! { DocsRoute, "/docs", DocsView }
+view_route! { ModelingRoute, "/modeling", ModelingView }
+view_route! { PackagesRoute, "/packages", PackagesView }
+view_route! { DemosRoute, "/demos", DemosView }
 
 // ---------------------------------------------------------------------------
 // Website Plate
@@ -276,5 +306,8 @@ impl<C: AppConfig + 'static> Plate<C> for WebsitePlate {
         router.register(RuntimeRoute);
         router.register(AiKitRoute);
         router.register(FoundationsRoute);
+        router.register(ModelingRoute);
+        router.register(PackagesRoute);
+        router.register(DemosRoute);
     }
 }

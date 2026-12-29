@@ -237,25 +237,221 @@ impl Default for BuildMeta {
     }
 }
 
-/// Deployment mode configuration.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// Deployment configuration.
+///
+/// Two orthogonal choices:
+/// - [`DeployMode`] — `development` or `production` *behavior* (dev overlay,
+///   live reload, cache headers). Overridable at runtime by `MONTRS_MODE`.
+/// - [`TargetSpec`] — the artifact *shape* (`ssr`, `static`, `desktop`,
+///   `mobile`) — a single target, a list of targets, or `"all"`. Overridable at
+///   build time by `MONTRS_TARGET`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub struct DeployMeta {
-    /// Deployment mode: "ssr" | "static" | "desktop" | "mobile"
-    #[serde(default = "default_deploy_mode")]
-    pub mode: String,
+    /// Development vs production behavior. Defaults to `production`; the
+    /// `MONTRS_MODE` environment variable overrides it at runtime.
+    #[serde(default)]
+    pub mode: DeployMode,
+    /// Which artifacts to produce. Defaults to `["ssr"]`.
+    #[serde(default)]
+    pub target: TargetSpec,
 }
 
-impl Default for DeployMeta {
+impl DeployMeta {
+    /// The concrete, deduplicated target list this config resolves to.
+    pub fn resolved_targets(&self) -> Vec<DeployTarget> {
+        self.target.resolve()
+    }
+}
+
+/// One target, a list of targets, or `"all"`.
+///
+/// Accepts all three spellings so a config can stay terse:
+///
+/// ```toml
+/// [deploy]
+/// target = "ssr"                       # one
+/// target = ["ssr", "desktop"]          # a subset
+/// target = "all"                       # every implemented target
+/// ```
+///
+/// The same grammar is used by the `MONTRS_TARGET` environment variable.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum TargetSpec {
+    /// A single target (or `all`).
+    One(DeployTarget),
+    /// One or more targets.
+    Many(Vec<DeployTarget>),
+}
+
+impl Default for TargetSpec {
     fn default() -> Self {
-        Self {
-            mode: default_deploy_mode(),
+        Self::One(DeployTarget::Ssr)
+    }
+}
+
+impl TargetSpec {
+    /// Expand to a deduplicated, deterministically ordered target list.
+    ///
+    /// `all` expands to every implemented target, so the same config yields
+    /// the same build order on any machine.
+    pub fn resolve(&self) -> Vec<DeployTarget> {
+        let raw: Vec<DeployTarget> = match self {
+            Self::One(t) => t.expand(),
+            Self::Many(list) => list
+                .iter()
+                .copied()
+                .flat_map(DeployTarget::expand)
+                .collect(),
+        };
+        let mut out: Vec<DeployTarget> = Vec::new();
+        for t in raw {
+            if !out.contains(&t) {
+                out.push(t);
+            }
+        }
+        out.sort_by_key(|t: &DeployTarget| t.order());
+        out
+    }
+
+    /// Parse the `MONTRS_TARGET` value: `"all"` or a comma-separated list.
+    ///
+    /// Returns `None` when the input is empty or names an unknown target.
+    pub fn parse(value: &str) -> Option<Self> {
+        let trimmed = value.trim();
+        if trimmed.is_empty() {
+            return None;
+        }
+        if trimmed.eq_ignore_ascii_case("all") {
+            return Some(Self::One(DeployTarget::All));
+        }
+        let mut out = Vec::new();
+        for part in trimmed.split(',') {
+            out.push(DeployTarget::parse(part.trim())?);
+        }
+        if out.is_empty() {
+            return None;
+        }
+        Some(Self::Many(out))
+    }
+}
+
+/// Development vs production behavior.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default,
+)]
+#[serde(rename_all = "kebab-case")]
+pub enum DeployMode {
+    /// Development: dev overlay, live reload, uncached assets.
+    #[serde(alias = "dev")]
+    Development,
+    /// Production: no dev tooling, immutable asset caching.
+    #[serde(alias = "prod")]
+    #[default]
+    Production,
+}
+
+impl DeployMode {
+    /// Stable lowercase name (`development` / `production`).
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Development => "development",
+            Self::Production => "production",
+        }
+    }
+
+    /// Parse from `MONTRS_MODE`-style input (`dev`/`development`/`prod`/`production`).
+    pub fn parse(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "dev" | "development" => Some(Self::Development),
+            "prod" | "production" => Some(Self::Production),
+            _ => None,
         }
     }
 }
 
-fn default_deploy_mode() -> String {
-    "ssr".to_string()
+/// The artifact shape a project produces.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default,
+)]
+#[serde(rename_all = "kebab-case")]
+pub enum DeployTarget {
+    /// Server-rendered app (SSR binary + site bundle).
+    #[default]
+    Ssr,
+    /// Static export.
+    Static,
+    /// Native desktop app.
+    Desktop,
+    /// Native mobile app.
+    Mobile,
+    /// Every implemented target — expands to [`DeployTarget::ALL`].
+    All,
+}
+
+impl DeployTarget {
+    /// Every target `montrs build` can actually produce, in build order.
+    pub const ALL: [DeployTarget; 4] =
+        [Self::Ssr, Self::Static, Self::Desktop, Self::Mobile];
+
+    /// Stable lowercase name.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Ssr => "ssr",
+            Self::Static => "static",
+            Self::Desktop => "desktop",
+            Self::Mobile => "mobile",
+            Self::All => "all",
+        }
+    }
+
+    /// Build order key — guarantees a deterministic build sequence.
+    pub fn order(self) -> u32 {
+        match self {
+            Self::Ssr => 0,
+            Self::Static => 1,
+            Self::Desktop => 2,
+            Self::Mobile => 3,
+            // `All` is always expanded before ordering.
+            Self::All => u32::MAX,
+        }
+    }
+
+    /// Expand a single target (including `all`) into concrete targets.
+    pub fn expand(self) -> Vec<DeployTarget> {
+        match self {
+            Self::All => Self::ALL.to_vec(),
+            other => vec![other],
+        }
+    }
+
+    /// Parse a single target name (`ssr`, `static`, `desktop`, `mobile`, `all`).
+    pub fn parse(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "ssr" => Some(Self::Ssr),
+            "static" => Some(Self::Static),
+            "desktop" => Some(Self::Desktop),
+            "mobile" => Some(Self::Mobile),
+            "all" => Some(Self::All),
+            _ => None,
+        }
+    }
+
+    /// Whether this project can currently produce the target.
+    ///
+    /// `ssr` (server-rendered site), `desktop` (native shell around the built
+    /// site) and `mobile` (cross-compiled app) have build steps. `static`
+    /// prerendering is declared but not implemented yet, so `all` and
+    /// multi-target lists skip it with a note.
+    pub fn is_implemented(self) -> bool {
+        matches!(self, Self::Ssr | Self::Desktop | Self::Mobile)
+    }
+
+    /// A human-readable list of valid target names (for error messages).
+    pub fn valid_names() -> &'static [&'static str] {
+        &["ssr", "static", "desktop", "mobile", "all"]
+    }
 }
 
 /// Environment variable section in montrs.toml.
@@ -482,5 +678,123 @@ impl MontrsMetadata {
         }
 
         Ok(meta)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn deploy_mode_parses_aliases() {
+        assert_eq!(DeployMode::parse("dev"), Some(DeployMode::Development));
+        assert_eq!(
+            DeployMode::parse("Development"),
+            Some(DeployMode::Development)
+        );
+        assert_eq!(DeployMode::parse("prod"), Some(DeployMode::Production));
+        assert_eq!(
+            DeployMode::parse("PRODUCTION"),
+            Some(DeployMode::Production)
+        );
+        assert_eq!(DeployMode::parse("staging"), None);
+    }
+
+    #[test]
+    fn deploy_defaults_are_production_ssr() {
+        let meta = DeployMeta::default();
+        assert_eq!(meta.mode, DeployMode::Production);
+        assert_eq!(meta.target, TargetSpec::default());
+        assert_eq!(meta.resolved_targets(), vec![DeployTarget::Ssr]);
+    }
+
+    #[test]
+    fn deploy_section_deserializes_aliases() {
+        let meta: MontrsMetadata =
+            toml::from_str("[deploy]\nmode = \"dev\"\ntarget = \"static\"\n")
+                .expect("parses");
+        assert_eq!(meta.deploy.mode, DeployMode::Development);
+        assert_eq!(meta.deploy.target, TargetSpec::One(DeployTarget::Static));
+        assert_eq!(meta.deploy.resolved_targets(), vec![DeployTarget::Static]);
+    }
+
+    #[test]
+    fn deploy_section_is_optional() {
+        let meta: MontrsMetadata =
+            toml::from_str("[project]\nname = \"x\"\n").expect("parses");
+        assert_eq!(meta.deploy.mode, DeployMode::Production);
+        assert_eq!(meta.deploy.mode.as_str(), "production");
+        assert_eq!(meta.deploy.resolved_targets(), vec![DeployTarget::Ssr]);
+    }
+
+    #[test]
+    fn target_accepts_a_list() {
+        let meta: MontrsMetadata = toml::from_str(
+            "[deploy]\ntarget = [\"desktop\", \"ssr\", \"mobile\"]\n",
+        )
+        .expect("parses");
+        assert_eq!(
+            meta.deploy.resolved_targets(),
+            // Deterministic build order: ssr before desktop before mobile.
+            vec![
+                DeployTarget::Ssr,
+                DeployTarget::Desktop,
+                DeployTarget::Mobile
+            ]
+        );
+    }
+
+    #[test]
+    fn target_all_expands_and_dedupes() {
+        let meta: MontrsMetadata =
+            toml::from_str("[deploy]\ntarget = \"all\"\n").expect("parses");
+        assert_eq!(
+            meta.deploy.resolved_targets(),
+            vec![
+                DeployTarget::Ssr,
+                DeployTarget::Static,
+                DeployTarget::Desktop,
+                DeployTarget::Mobile,
+            ]
+        );
+
+        // A list containing `all` still dedupes and sorts.
+        let dup: MontrsMetadata =
+            toml::from_str("[deploy]\ntarget = [\"all\", \"ssr\"]\n")
+                .expect("parses");
+        assert_eq!(dup.deploy.resolved_targets().len(), 4);
+        assert_eq!(dup.deploy.resolved_targets()[0], DeployTarget::Ssr);
+    }
+
+    #[test]
+    fn target_env_parse_matches_toml_grammar() {
+        assert_eq!(
+            TargetSpec::parse("all"),
+            Some(TargetSpec::One(DeployTarget::All))
+        );
+        assert_eq!(
+            TargetSpec::parse(" ssr , desktop "),
+            Some(TargetSpec::Many(vec![
+                DeployTarget::Ssr,
+                DeployTarget::Desktop,
+            ]))
+        );
+        assert_eq!(TargetSpec::parse(""), None);
+        assert_eq!(TargetSpec::parse("bogus"), None);
+    }
+
+    #[test]
+    fn target_names_round_trip() {
+        for name in DeployTarget::valid_names() {
+            let t = DeployTarget::parse(name).expect(name);
+            assert_eq!(t.as_str(), *name);
+        }
+        // `all` expands to every concrete target.
+        assert_eq!(DeployTarget::All.expand(), DeployTarget::ALL.to_vec());
+        // `static` is the only declared-but-unbuilt target.
+        assert!(DeployTarget::Ssr.is_implemented());
+        assert!(DeployTarget::Desktop.is_implemented());
+        assert!(DeployTarget::Mobile.is_implemented());
+        assert!(!DeployTarget::Static.is_implemented());
     }
 }

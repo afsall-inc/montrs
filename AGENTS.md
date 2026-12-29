@@ -43,11 +43,12 @@ After any change: `montrs agent check` then `montrs agent snapshot` to regenerat
 
 ## Architecture
 
-48 workspace packages under `packages/`:
+53 workspace packages under `packages/`:
 
 | Package | Role |
 |---------|------|
 | `agent` | Sidecar: snapshots, error tracking, tool curation, PRDoc. **No LLM inference**. |
+| `app-abi` | Stable C ABI + `export_app!` for the hot-swappable app dylib. |
 | `agentignore` | `.agentignore` patterns + IDE export. |
 | `auth` | Authentication system (email/password, OAuth, 2FA, sessions, RBAC). |
 | `bench` | Statistical benchmarking. |
@@ -61,7 +62,6 @@ After any change: `montrs agent check` then `montrs agent snapshot` to regenerat
 | `core` | Foundational traits (Plate, Route, AppSpec, AgentError). **Dep on platform only.** |
 | `deps` | Dependency freshness checking. |
 | `desktop` | Native desktop (wry webview, winit+wgpu window). |
-| `app-abi` | Stable C ABI + `export_app!` for the hot-swappable app dylib. |
 | `dev-hotpatch` | Rust hot-patch tooling (capture/link/jump tables); base for the wasm path. |
 | `dev-shell` | Generic dev shell hosting a hot-swappable app dylib. |
 | `hot-reload` | `view!` hot reload: macro diffing → markup patches. |
@@ -220,4 +220,10 @@ MCP tools: `get_project_snapshot`, `agent_list_errors`, `agent_diff`, `agent_che
 - Build in `--release` for deployment; artifacts at `target/release/`
 - Always implement `description()` on traits — it feeds agent.json
 - This is **not** a user app — `montrs new`, `generate`, `serve` target framework dev, not app building
-- **Cleaning**: `montrs clean` (or `cargo clean`) removes the workspace `target/`. The website's generated output lives separately at `apps/website/target/site` (WASM bundle + CSS); delete `apps/website/target` to force a cold site rebuild. `packages/icons/codegen/target` is a standalone codegen crate's own target and is safe to delete.
+- **Cleaning**: `montrs clean` removes the workspace `target/`; `montrs clean --all`
+  also removes nested targets in `apps/`, `templates/`, `examples/`, and
+  `packages/*/codegen/target` (these are invisible to `cargo clean` and routinely
+  add several GB). Use `--dry-run` to see sizes first. The website's generated
+  output lives separately at `apps/website/target/site` (WASM bundle + CSS);
+  delete `apps/website/target` to force a cold site rebuild. See
+  `docs/contributor/disk-usage.md`.

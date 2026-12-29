@@ -69,6 +69,17 @@ impl Default for RuntimeOptions {
     }
 }
 
+/// Lifecycle state of a runtime or worker.
+///
+/// Valid transitions are `Created -> Initialized` and
+/// `Initialized -> ShutDown`; a shut-down runtime can be initialized again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RuntimeLifecycle {
+    Created,
+    Initialized,
+    ShutDown,
+}
+
 /// The main MontRS runtime — manages ops, state, resources, and event loop.
 ///
 /// ## B6 fix: single ResourceTable and EventLoop in OpState
@@ -88,8 +99,8 @@ pub struct MontrsRuntime {
     ops_by_name: std::collections::HashMap<&'static str, OpDecl>,
     /// Arena allocator for fast allocations.
     arena: Arena,
-    /// Whether the runtime is initialized.
-    initialized: bool,
+    /// Lifecycle state machine: Created -> Initialized -> ShutDown.
+    lifecycle: RuntimeLifecycle,
 }
 
 impl MontrsRuntime {
@@ -124,19 +135,24 @@ impl MontrsRuntime {
             ops_by_id,
             ops_by_name,
             arena,
-            initialized: false,
+            lifecycle: RuntimeLifecycle::Created,
         })
     }
 
     /// Initialize the runtime — start extensions and event loop.
     pub fn init(&mut self) -> Result<(), RuntimeError> {
+        if self.lifecycle == RuntimeLifecycle::Initialized {
+            return Err(RuntimeError::invalid_state(
+                "runtime is already initialized",
+            ));
+        }
         // B2 fix: start in dependency order.
         self.extensions.start_all(&mut self.state)?;
         // Access EventLoop from OpState.
         if let Some(el) = self.state.get_mut::<EventLoop>() {
             el.start()
         }
-        self.initialized = true;
+        self.lifecycle = RuntimeLifecycle::Initialized;
         Ok(())
     }
 
@@ -216,17 +232,26 @@ impl MontrsRuntime {
 
     /// Shutdown the runtime.
     pub fn shutdown(&mut self) -> Result<(), RuntimeError> {
+        if self.lifecycle != RuntimeLifecycle::Initialized {
+            return Err(RuntimeError::invalid_state(
+                "runtime is not initialized",
+            ));
+        }
         // B2 fix: stop in reverse dependency order.
         if let Some(el) = self.state.get_mut::<EventLoop>() {
             el.stop();
         }
         self.extensions.stop_all(&mut self.state)?;
-        self.initialized = false;
+        self.lifecycle = RuntimeLifecycle::ShutDown;
         Ok(())
     }
 
     pub fn is_initialized(&self) -> bool {
-        self.initialized
+        self.lifecycle == RuntimeLifecycle::Initialized
+    }
+
+    pub fn lifecycle(&self) -> RuntimeLifecycle {
+        self.lifecycle
     }
     pub fn op_count(&self) -> usize {
         self.ops_by_id.len()
@@ -240,5 +265,24 @@ impl MontrsRuntime {
         // TODO: apply cap when spawning tasks via EventLoop.
         // For now, expose it so callers can check.
         256
+    }
+}
+
+#[cfg(test)]
+mod lifecycle_tests {
+    use super::*;
+
+    #[test]
+    fn lifecycle_rejects_invalid_transitions() {
+        let mut rt = MontrsRuntime::new(RuntimeOptions::default()).unwrap();
+        assert_eq!(rt.lifecycle(), RuntimeLifecycle::Created);
+        assert!(rt.shutdown().is_err());
+        rt.init().unwrap();
+        assert_eq!(rt.lifecycle(), RuntimeLifecycle::Initialized);
+        assert!(rt.init().is_err());
+        rt.shutdown().unwrap();
+        assert_eq!(rt.lifecycle(), RuntimeLifecycle::ShutDown);
+        rt.init().unwrap();
+        assert!(rt.is_initialized());
     }
 }

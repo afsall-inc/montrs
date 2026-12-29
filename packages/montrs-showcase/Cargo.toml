@@ -1,0 +1,18 @@
+[package]
+name = "montrs-showcase"
+version.workspace = true
+edition.workspace = true
+license = "Apache-2.0 OR MIT"
+authors.workspace = true
+repository.workspace = true
+description = "3D modeling demos built with MontRS and a static site data generator - Apache-2.0 / MIT"
+
+[package.metadata.montrs]
+layer = "2"
+allowed_deps = ["montrs-modeling", "montrs-lang", "montrs-cad", "montrs-print"]
+
+[dependencies]
+montrs-modeling = { path = "../montrs-modeling" }
+montrs-lang = { path = "../montrs-lang" }
+montrs-cad = { path = "../montrs-cad" }
+montrs-print = { path = "../montrs-print" }

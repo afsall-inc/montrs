@@ -40,6 +40,7 @@ use crate::{
     ops::OpDecl,
     permissions::Permissions,
     resource_table::ResourceTable,
+    runtime::RuntimeLifecycle,
     type_map::OpState,
 };
 use std::{collections::HashMap, sync::Arc};
@@ -94,7 +95,7 @@ pub struct Worker {
     ops_by_name: HashMap<&'static str, OpDecl>,
     arena: Arena,
     pub permissions: Permissions,
-    initialized: bool,
+    lifecycle: RuntimeLifecycle,
 }
 
 impl Worker {
@@ -126,19 +127,28 @@ impl Worker {
             ops_by_name,
             arena,
             permissions: options.permissions,
-            initialized: false,
+            lifecycle: RuntimeLifecycle::Created,
         })
     }
 
     pub fn init(&mut self) -> Result<(), RuntimeError> {
+        if self.lifecycle == RuntimeLifecycle::Initialized {
+            return Err(RuntimeError::invalid_state(
+                "worker is already initialized",
+            ));
+        }
         self.extensions.start_all(&mut self.state)?;
         self.event_loop.start();
-        self.initialized = true;
+        self.lifecycle = RuntimeLifecycle::Initialized;
         Ok(())
     }
 
     pub fn is_initialized(&self) -> bool {
-        self.initialized
+        self.lifecycle == RuntimeLifecycle::Initialized
+    }
+
+    pub fn lifecycle(&self) -> RuntimeLifecycle {
+        self.lifecycle
     }
     pub fn op_count(&self) -> usize {
         self.ops_by_id.len()
@@ -197,9 +207,14 @@ impl Worker {
 
     /// Shutdown the worker.
     pub fn shutdown(&mut self) -> Result<(), RuntimeError> {
+        if self.lifecycle != RuntimeLifecycle::Initialized {
+            return Err(RuntimeError::invalid_state(
+                "worker is not initialized",
+            ));
+        }
         self.event_loop.stop();
         self.extensions.stop_all(&mut self.state)?;
-        self.initialized = false;
+        self.lifecycle = RuntimeLifecycle::ShutDown;
         Ok(())
     }
 
@@ -294,6 +309,25 @@ mod tests {
         }));
         let result = worker.op_sync("ping", None).unwrap();
         assert_eq!(result["pong"], true);
+    }
+
+    #[test]
+    fn test_worker_lifecycle_rejects_invalid_transitions() {
+        let mut worker = Worker::bootstrap(
+            1,
+            WorkerBootstrapOptions {
+                permissions: Permissions::all(),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(worker.lifecycle(), RuntimeLifecycle::Created);
+        assert!(worker.shutdown().is_err());
+        worker.init().unwrap();
+        assert!(worker.init().is_err());
+        worker.shutdown().unwrap();
+        assert_eq!(worker.lifecycle(), RuntimeLifecycle::ShutDown);
+        assert!(!worker.is_initialized());
     }
 
     #[test]

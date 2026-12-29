@@ -22,5 +22,5 @@ winit = { version = "0.30", optional = true }
 
 [features]
 default = []
-webview = ["dep:wry"]
+webview = ["dep:wry", "dep:winit"]
 native = ["dep:montrs-renderer", "dep:winit"]

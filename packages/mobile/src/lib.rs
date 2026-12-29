@@ -72,42 +72,143 @@ impl PlatformAdapter for MobileAdapter {
 }
 
 /// Launch a mobile application with the given HTML content.
+///
+/// wry 0.43 ships no event loop, so the window and webview are created inside
+/// winit's `resumed` callback and the window is leaked to satisfy the
+/// webview's `'static` borrow.
 #[cfg(feature = "webview")]
 pub fn run_webview(title: &str, html: &str) -> Result<(), MobileError> {
-    let event_loop = wry::application::event_loop::EventLoop::new();
-    let window = wry::application::window::WindowBuilder::new()
-        .with_title(title)
-        .build(&event_loop)?;
-    let _webview = wry::webview::WebViewBuilder::new(window)?
-        .with_html(html)?
-        .build()?;
+    run_webview_inner(title, Some(html.to_string()), None)
+}
 
-    event_loop.run(move |event, _window_target, control_flow| {
-        *control_flow = wry::application::event_loop::ControlFlow::Wait;
-        if let wry::application::event::Event::WindowEvent {
-            event: wry::application::window::WindowEvent::CloseRequested,
-            ..
-        } = event
-        {
-            *control_flow = wry::application::event_loop::ControlFlow::Exit;
+/// Launch a mobile window that loads a URL (the dev server, or a loopback
+/// server hosting the built site).
+#[cfg(feature = "webview")]
+pub fn run_webview_at(title: &str, url: &str) -> Result<(), MobileError> {
+    run_webview_inner(title, None, Some(url.to_string()))
+}
+
+#[cfg(feature = "webview")]
+struct Shell {
+    title: String,
+    html: Option<String>,
+    url: Option<String>,
+    window: Option<&'static winit::window::Window>,
+    webview: Option<wry::WebView>,
+    error: Option<MobileError>,
+}
+
+#[cfg(feature = "webview")]
+impl winit::application::ApplicationHandler for Shell {
+    fn resumed(&mut self, event_loop: &winit::event_loop::ActiveEventLoop) {
+        if self.window.is_some() || self.error.is_some() {
+            return;
         }
-    })?;
+        let attributes = winit::window::Window::default_attributes()
+            .with_title(self.title.clone());
+        let window = match event_loop.create_window(attributes) {
+            Ok(window) => window,
+            Err(e) => {
+                self.error = Some(MobileError::Generic(e.to_string()));
+                event_loop.exit();
+                return;
+            }
+        };
+        let window: &'static winit::window::Window =
+            Box::leak(Box::new(window));
 
-    Ok(())
+        let builder = wry::WebViewBuilder::new(window);
+        let builder = match (&self.html, &self.url) {
+            (Some(html), _) => builder.with_html(html.clone()),
+            (_, Some(url)) => builder.with_url(url.clone()),
+            _ => return,
+        };
+        match builder.build() {
+            Ok(webview) => {
+                self.window = Some(window);
+                self.webview = Some(webview);
+            }
+            Err(e) => {
+                self.error = Some(MobileError::WebView(e.into()));
+                event_loop.exit();
+            }
+        }
+    }
+
+    fn window_event(
+        &mut self,
+        event_loop: &winit::event_loop::ActiveEventLoop,
+        _window_id: winit::window::WindowId,
+        event: winit::event::WindowEvent,
+    ) {
+        if matches!(event, winit::event::WindowEvent::CloseRequested) {
+            event_loop.exit();
+        }
+    }
+}
+
+#[cfg(feature = "webview")]
+fn run_webview_inner(
+    title: &str,
+    html: Option<String>,
+    url: Option<String>,
+) -> Result<(), MobileError> {
+    let event_loop = winit::event_loop::EventLoop::new()?;
+    event_loop.set_control_flow(winit::event_loop::ControlFlow::Wait);
+    let mut shell = Shell {
+        title: title.to_string(),
+        html,
+        url,
+        window: None,
+        webview: None,
+        error: None,
+    };
+    event_loop.run_app(&mut shell)?;
+    match shell.error {
+        Some(error) => Err(error),
+        None => Ok(()),
+    }
 }
 
 /// Launch a native mobile application with the montrs-renderer.
 #[cfg(feature = "native")]
 pub fn run_native(title: &str) -> Result<(), MobileError> {
+    struct Native {
+        title: String,
+        window: Option<&'static winit::window::Window>,
+    }
+
+    impl winit::application::ApplicationHandler for Native {
+        fn resumed(&mut self, event_loop: &winit::event_loop::ActiveEventLoop) {
+            if self.window.is_some() {
+                return;
+            }
+            let attributes = winit::window::Window::default_attributes()
+                .with_title(self.title.clone());
+            if let Ok(window) = event_loop.create_window(attributes) {
+                self.window = Some(Box::leak(Box::new(window)));
+            }
+        }
+
+        fn window_event(
+            &mut self,
+            event_loop: &winit::event_loop::ActiveEventLoop,
+            _window_id: winit::window::WindowId,
+            event: winit::event::WindowEvent,
+        ) {
+            if matches!(event, winit::event::WindowEvent::CloseRequested) {
+                event_loop.exit();
+            }
+        }
+    }
+
     let event_loop = winit::event_loop::EventLoop::new()?;
-    let _window = winit::window::WindowBuilder::new()
-        .with_title(title)
-        .build(&event_loop)?;
-
-    event_loop.run(move |_event, _window_target, control_flow| {
-        *control_flow = winit::event_loop::ControlFlow::Poll;
-    })?;
-
+    event_loop.set_control_flow(winit::event_loop::ControlFlow::Wait);
+    let mut native = Native {
+        title: title.to_string(),
+        window: None,
+    };
+    event_loop.run_app(&mut native)?;
     Ok(())
 }
 
@@ -128,14 +229,14 @@ impl From<wry::Error> for MobileError {
     }
 }
 
-#[cfg(feature = "native")]
+#[cfg(any(feature = "webview", feature = "native"))]
 impl From<winit::error::EventLoopError> for MobileError {
     fn from(e: winit::error::EventLoopError) -> Self {
         MobileError::EventLoop(e.to_string())
     }
 }
 
-#[cfg(feature = "native")]
+#[cfg(any(feature = "webview", feature = "native"))]
 impl From<winit::error::OsError> for MobileError {
     fn from(e: winit::error::OsError) -> Self {
         MobileError::Generic(e.to_string())

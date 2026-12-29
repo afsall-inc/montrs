@@ -47,6 +47,17 @@ struct LayerState {
     quad_pipeline: QuadPipeline,
 }
 
+/// Frame resources acquired in `begin` and consumed in `finish`.
+///
+/// Modeling the three resources as one value makes the frame lifecycle an
+/// explicit `Idle -> Active -> Idle` state instead of three independent
+/// options that can drift out of sync.
+struct ActiveFrame {
+    frame: wgpu::SurfaceTexture,
+    view: wgpu::TextureView,
+    encoder: wgpu::CommandEncoder,
+}
+
 pub struct WgpuRenderer<'a> {
     surface: wgpu::Surface<'a>,
     device: wgpu::Device,
@@ -57,9 +68,7 @@ pub struct WgpuRenderer<'a> {
     text_pipeline: TextPipeline,
     image_pipeline: ImagePipeline,
     svg_pipeline: SvgPipeline,
-    current_frame: Option<wgpu::SurfaceTexture>,
-    current_encoder: Option<wgpu::CommandEncoder>,
-    current_view: Option<wgpu::TextureView>,
+    active_frame: Option<ActiveFrame>,
     layer_stack: Vec<LayerState>,
     clip_rect: Option<Rect>,
     quad_batch: Vec<(Quad, Paint)>,
@@ -67,18 +76,21 @@ pub struct WgpuRenderer<'a> {
 
 impl<'a> WgpuRenderer<'a> {
     pub async fn new(window: Arc<winit::window::Window>) -> Self {
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::default());
+        let instance = wgpu::Instance::new(
+            wgpu::InstanceDescriptor::new_without_display_handle(),
+        );
         let surface = instance.create_surface(window).unwrap();
         let adapter = instance
             .request_adapter(&wgpu::RequestAdapterOptions {
                 power_preference: wgpu::PowerPreference::HighPerformance,
                 compatible_surface: Some(&surface),
                 force_fallback_adapter: false,
+                apply_limit_buckets: false,
             })
             .await
             .unwrap();
         let (device, queue) = adapter
-            .request_device(&wgpu::DeviceDescriptor::default(), None)
+            .request_device(&wgpu::DeviceDescriptor::default())
             .await
             .unwrap();
         let formats = surface.get_capabilities(&adapter).formats;
@@ -90,6 +102,7 @@ impl<'a> WgpuRenderer<'a> {
             height: 600,
             present_mode: wgpu::PresentMode::Fifo,
             alpha_mode: wgpu::CompositeAlphaMode::Auto,
+            color_space: wgpu::SurfaceColorSpace::Auto,
             view_formats: vec![],
             desired_maximum_frame_latency: 2,
         };
@@ -111,9 +124,7 @@ impl<'a> WgpuRenderer<'a> {
             text_pipeline,
             image_pipeline,
             svg_pipeline,
-            current_frame: None,
-            current_encoder: None,
-            current_view: None,
+            active_frame: None,
             layer_stack: Vec::new(),
             clip_rect: None,
             quad_batch: Vec::new(),
@@ -132,10 +143,21 @@ impl<'a> WgpuRenderer<'a> {
 
 impl Renderer for WgpuRenderer<'_> {
     fn begin(&mut self, _viewport: &Viewport) {
-        let frame = self
-            .surface
-            .get_current_texture()
-            .expect("Failed to acquire swap chain texture");
+        let frame = match self.surface.get_current_texture() {
+            wgpu::CurrentSurfaceTexture::Success(t) => t,
+            wgpu::CurrentSurfaceTexture::Suboptimal(t) => t,
+            wgpu::CurrentSurfaceTexture::Timeout => {
+                panic!("Timeout acquiring surface texture")
+            }
+            wgpu::CurrentSurfaceTexture::Occluded => panic!("Surface occluded"),
+            wgpu::CurrentSurfaceTexture::Outdated => {
+                panic!("Surface outdated - needs reconfigure")
+            }
+            wgpu::CurrentSurfaceTexture::Lost => panic!("Surface lost"),
+            wgpu::CurrentSurfaceTexture::Validation => {
+                panic!("Validation error acquiring surface texture")
+            }
+        };
         let view = frame
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
@@ -144,26 +166,27 @@ impl Renderer for WgpuRenderer<'_> {
                 label: Some("Frame Encoder"),
             },
         );
-        self.current_frame = Some(frame);
-        self.current_view = Some(view);
-        self.current_encoder = Some(encoder);
+        self.active_frame = Some(ActiveFrame {
+            frame,
+            view,
+            encoder,
+        });
         self.quad_batch.clear();
     }
 
     fn fill_quad(&mut self, quad: &Quad, paint: &Paint) {
-        if self.current_view.is_none() {
+        if self.active_frame.is_none() {
             return;
         }
         self.quad_batch.push((quad.clone(), paint.clone()));
     }
 
     fn fill_path(&mut self, path: &Path, _paint: &Paint) {
-        let Some(ref mut encoder) = self.current_encoder else {
+        let Some(active) = self.active_frame.as_mut() else {
             return;
         };
-        let Some(ref view) = self.current_view else {
-            return;
-        };
+        let encoder = &mut active.encoder;
+        let view = &active.view;
 
         use lyon::{
             math::Point as LPoint,
@@ -236,6 +259,7 @@ impl Renderer for WgpuRenderer<'_> {
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                 view,
                 resolve_target: None,
+                depth_slice: None,
                 ops: wgpu::Operations {
                     load: wgpu::LoadOp::Load,
                     store: wgpu::StoreOp::Store,
@@ -244,6 +268,7 @@ impl Renderer for WgpuRenderer<'_> {
             depth_stencil_attachment: None,
             occlusion_query_set: None,
             timestamp_writes: None,
+            multiview_mask: None,
         });
         rp.set_pipeline(self.quad_pipeline.get_pipeline());
         rp.set_vertex_buffer(0, vertex_buffer.slice(..));
@@ -252,12 +277,11 @@ impl Renderer for WgpuRenderer<'_> {
     }
 
     fn stroke_path(&mut self, path: &Path, stroke: &Stroke, _paint: &Paint) {
-        let Some(ref mut encoder) = self.current_encoder else {
+        let Some(active) = self.active_frame.as_mut() else {
             return;
         };
-        let Some(ref view) = self.current_view else {
-            return;
-        };
+        let encoder = &mut active.encoder;
+        let view = &active.view;
 
         use lyon::{
             math::Point as LPoint,
@@ -344,6 +368,7 @@ impl Renderer for WgpuRenderer<'_> {
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                 view,
                 resolve_target: None,
+                depth_slice: None,
                 ops: wgpu::Operations {
                     load: wgpu::LoadOp::Load,
                     store: wgpu::StoreOp::Store,
@@ -352,6 +377,7 @@ impl Renderer for WgpuRenderer<'_> {
             depth_stencil_attachment: None,
             occlusion_query_set: None,
             timestamp_writes: None,
+            multiview_mask: None,
         });
         rp.set_pipeline(self.quad_pipeline.get_pipeline());
         rp.set_vertex_buffer(0, vertex_buffer.slice(..));
@@ -392,17 +418,17 @@ impl Renderer for WgpuRenderer<'_> {
             image.width,
             image.height,
         );
-        let Some(ref mut encoder) = self.current_encoder else {
+        let Some(active) = self.active_frame.as_mut() else {
             return;
         };
-        let Some(ref view) = self.current_view else {
-            return;
-        };
+        let encoder = &mut active.encoder;
+        let view = &active.view;
         let mut rp = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("Image Pass"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                 view,
                 resolve_target: None,
+                depth_slice: None,
                 ops: wgpu::Operations {
                     load: wgpu::LoadOp::Load,
                     store: wgpu::StoreOp::Store,
@@ -411,6 +437,7 @@ impl Renderer for WgpuRenderer<'_> {
             depth_stencil_attachment: None,
             occlusion_query_set: None,
             timestamp_writes: None,
+            multiview_mask: None,
         });
         self.image_pipeline.draw(
             &mut rp,
@@ -432,17 +459,17 @@ impl Renderer for WgpuRenderer<'_> {
         if id == 0 {
             return;
         }
-        let Some(ref mut encoder) = self.current_encoder else {
+        let Some(active) = self.active_frame.as_mut() else {
             return;
         };
-        let Some(ref view) = self.current_view else {
-            return;
-        };
+        let encoder = &mut active.encoder;
+        let view = &active.view;
         let _ = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("SVG Pass"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                 view,
                 resolve_target: None,
+                depth_slice: None,
                 ops: wgpu::Operations {
                     load: wgpu::LoadOp::Load,
                     store: wgpu::StoreOp::Store,
@@ -451,6 +478,7 @@ impl Renderer for WgpuRenderer<'_> {
             depth_stencil_attachment: None,
             occlusion_query_set: None,
             timestamp_writes: None,
+            multiview_mask: None,
         });
     }
 
@@ -530,44 +558,47 @@ impl Renderer for WgpuRenderer<'_> {
     }
 
     fn finish(&mut self) -> Frame {
-        if let Some(ref mut encoder) = self.current_encoder {
-            let view = self.current_view.as_ref().unwrap();
-            let mut rp =
-                encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                    label: Some("Main Render Pass"),
-                    color_attachments: &[Some(
-                        wgpu::RenderPassColorAttachment {
-                            view,
-                            resolve_target: None,
-                            ops: wgpu::Operations {
-                                load: wgpu::LoadOp::Clear(wgpu::Color {
-                                    r: 0.1,
-                                    g: 0.1,
-                                    b: 0.1,
-                                    a: 1.0,
-                                }),
-                                store: wgpu::StoreOp::Store,
+        if let Some(ActiveFrame {
+            frame,
+            view,
+            mut encoder,
+        }) = self.active_frame.take()
+        {
+            {
+                let mut rp =
+                    encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                        label: Some("Main Render Pass"),
+                        color_attachments: &[Some(
+                            wgpu::RenderPassColorAttachment {
+                                view: &view,
+                                resolve_target: None,
+                                depth_slice: None,
+                                ops: wgpu::Operations {
+                                    load: wgpu::LoadOp::Clear(wgpu::Color {
+                                        r: 0.1,
+                                        g: 0.1,
+                                        b: 0.1,
+                                        a: 1.0,
+                                    }),
+                                    store: wgpu::StoreOp::Store,
+                                },
                             },
-                        },
-                    )],
-                    depth_stencil_attachment: None,
-                    occlusion_query_set: None,
-                    timestamp_writes: None,
-                });
+                        )],
+                        depth_stencil_attachment: None,
+                        occlusion_query_set: None,
+                        timestamp_writes: None,
+                        multiview_mask: None,
+                    });
 
-            let batch = std::mem::take(&mut self.quad_batch);
-            for (quad, paint) in &batch {
-                self.quad_pipeline.push(quad, paint);
+                let batch = std::mem::take(&mut self.quad_batch);
+                for (quad, paint) in &batch {
+                    self.quad_pipeline.push(quad, paint);
+                }
+                self.quad_pipeline.flush(&self.device, &self.queue, &mut rp);
             }
-            self.quad_pipeline.flush(&self.device, &self.queue, &mut rp);
-        }
 
-        if let Some(encoder) = self.current_encoder.take() {
             self.queue.submit(std::iter::once(encoder.finish()));
-        }
-
-        if let Some(frame) = self.current_frame.take() {
-            frame.present();
+            self.queue.present(frame);
         }
 
         let size = self.viewport.physical_size();

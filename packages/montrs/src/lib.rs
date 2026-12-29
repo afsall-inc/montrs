@@ -30,6 +30,10 @@
 
 //! The MontRS Framework - A full-stack Rust framework.
 
+#[cfg(feature = "three-d")]
+pub use montrs_3d as three_d;
+#[cfg(feature = "cad")]
+pub use montrs_cad as cad;
 #[cfg(feature = "command")]
 pub use montrs_command as command;
 #[cfg(feature = "content")]
@@ -37,6 +41,8 @@ pub use montrs_content as content;
 pub use montrs_core as core;
 #[cfg(feature = "desktop")]
 pub use montrs_desktop as desktop;
+#[cfg(feature = "fluid")]
+pub use montrs_fluid as fluid;
 #[cfg(feature = "haptics")]
 pub use montrs_haptics as haptics;
 #[cfg(feature = "hotkeys")]
@@ -49,12 +55,18 @@ pub use montrs_icons as icons;
 pub use montrs_image_core as image;
 #[cfg(feature = "image-optimizer")]
 pub use montrs_image_optimizer as image_optimizer;
+#[cfg(feature = "lang")]
+pub use montrs_lang as lang;
 #[cfg(feature = "mobile")]
 pub use montrs_mobile as mobile;
+#[cfg(feature = "modeling")]
+pub use montrs_modeling as modeling;
 #[cfg(feature = "motion")]
 pub use montrs_motion as motion;
 #[cfg(feature = "orm")]
 pub use montrs_orm as orm;
+#[cfg(feature = "print")]
+pub use montrs_print as print;
 #[cfg(feature = "renderer")]
 pub use montrs_renderer as renderer;
 #[cfg(feature = "state")]
@@ -67,6 +79,8 @@ pub use montrs_test as test;
 pub use montrs_ui as ui;
 #[cfg(feature = "validator")]
 pub use montrs_validator as validator;
+#[cfg(feature = "wasm")]
+pub use montrs_wasm as wasm;
 
 /// A convenience plate for importing the most commonly used types and traits.
 #[allow(ambiguous_glob_reexports)]

@@ -23,6 +23,39 @@ Build the project for production.
 montrs build
 ```
 
+Use `--target <targets>` to select one target, a comma-separated list, or
+`all` (`ssr`, `static`, `desktop`, `mobile`). The flag overrides
+`MONTRS_TARGET`, which overrides `[deploy] target`.
+
+Production builds shrink the client bundle with `wasm-opt -Oz` when the
+[Binaryen](https://github.com/WebAssembly/binaryen) `wasm-opt` binary is
+available, and always print the final client size:
+
+```text
+wasm-opt: 12.2 MB -> 9.4 MB (-23%)
+Client bundle: 9.4 MB
+```
+
+`wasm-opt` is optional — if it is missing or rejects the module, the build
+keeps the `wasm-bindgen` output and prints a hint instead of failing. Point
+`MONTRS_WASM_OPT` at a specific binary to override the one on `PATH`. Dev
+builds (`montrs serve`) skip the step so hot reloads stay fast.
+
+### `clean`
+Remove build artifacts and report how much disk space was reclaimed.
+
+```bash
+montrs clean            # workspace target only
+montrs clean --all      # also apps/, templates/, examples/, codegen targets
+montrs clean --all --dry-run
+```
+
+`cargo clean` only removes the target directory of the workspace it runs in.
+A MontRS repository also has nested targets (`apps/*/target`,
+`templates/*/target`, `packages/*/codegen/target`) that can add up to several
+gigabytes. `montrs clean --all` is the single entry point that removes them
+all.
+
 ### `serve`
 Start the development server with hot-reloading.
 ```bash

@@ -1,4 +1,5 @@
-// Ø¨ÙØ³Ù’Ù…Ù Ø§Ù„Ù„ÙŽÙ‘Ù‡Ù Ø§Ù„Ø±ÙŽÙ‘Ø­Ù’Ù…ÙŽÙ†Ù Ø§Ù„Ø±ÙŽÙ‘Ø­ÙÙŠÙ…
+// بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم
+
 // This file is part of montrs.
 // Copyright (C) 2026-Present Afsall Inc.
 // SPDX-License-Identifier: Apache-2.0 OR MIT
@@ -45,221 +46,185 @@ static ALL_TOTAL_ICONS: std::sync::LazyLock<usize> =
         Collection::ALL.iter().map(|c| c.count()).sum()
     });
 
-/// Keyword-based category classification for non-Lucide collections, which
-/// don't carry upstream category metadata. Names are matched as substrings.
-const CATEGORY_RULES: &[(&str, &[&str])] = &[
-    (
-        "Arrows",
-        &[
-            "arrow",
-            "chevron",
-            "caret",
-            "corner",
-            "direction",
-            "forward",
-            "backward",
-        ],
-    ),
-    (
-        "Brands",
-        &[
-            "github",
-            "twitter",
-            "facebook",
-            "youtube",
-            "linkedin",
-            "instagram",
-            "discord",
-            "slack",
-            "whatsapp",
-            "telegram",
-            "tiktok",
-            "reddit",
-            "chrome",
-            "firefox",
-            "windows",
-            "apple",
-            "android",
-            "google",
-            "microsoft",
-            "amazon",
-            "netflix",
-            "spotify",
-            "brand",
-            "logo",
-            "patreon",
-            "paypal",
-            "stripe",
-        ],
-    ),
-    (
-        "Crypto",
-        &[
-            "bitcoin",
-            "btc",
-            "ethereum",
-            "eth",
-            "litecoin",
-            "monero",
-            "xrp",
-            "dogecoin",
-            "solana",
-            "polkadot",
-            "cardano",
-            "usdt",
-            "tether",
-            "binance",
-            "coin",
-            "blockchain",
-            "crypto",
-        ],
-    ),
-    (
-        "Communication",
-        &[
-            "chat",
-            "message",
-            "mail",
-            "envelope",
-            "phone",
-            "call",
-            "send",
-            "comment",
-            "speech",
-            "inbox",
-            "notification",
-            "bell",
-            "fax",
-        ],
-    ),
-    (
-        "Currency",
-        &[
-            "currency", "money", "bank", "cash", "wallet", "credit", "card",
-            "dollar", "euro", "yen", "pound", "naira", "ruble", "rupee", "won",
-            "frank", "lira", "baht", "shekel", "bitcoin",
-        ],
-    ),
-    (
-        "Files",
-        &[
-            "file",
-            "folder",
-            "document",
-            "archive",
-            "clipboard",
-            "download",
-            "upload",
-            "copy",
-            "print",
-            "save",
-        ],
-    ),
-    (
-        "Health",
-        &[
-            "health",
-            "medical",
-            "pulse",
-            "activity",
-            "pill",
-            "vaccine",
-            "stethoscope",
-            "hospital",
-            "heartbeat",
-            "first-aid",
-        ],
-    ),
-    (
-        "Media",
-        &[
-            "play", "pause", "stop", "music", "video", "film", "camera",
-            "image", "photo", "volume", "mic", "audio", "tv", "cast", "record",
-        ],
-    ),
-    (
-        "Shapes",
-        &[
-            "circle",
-            "square",
-            "triangle",
-            "rectangle",
-            "hexagon",
-            "diamond",
-            "ring",
-            "oval",
-            "polygon",
-        ],
-    ),
-    (
-        "Time",
-        &[
-            "clock",
-            "time",
-            "hour",
-            "calendar",
-            "date",
-            "watch",
-            "timer",
-            "alarm",
-            "stopwatch",
-        ],
-    ),
-    (
-        "Transport",
-        &[
-            "car",
-            "truck",
-            "plane",
-            "train",
-            "bus",
-            "bike",
-            "ship",
-            "boat",
-            "anchor",
-            "map",
-            "pin",
-            "location",
-            "navigation",
-            "route",
-            "road",
-            "traffic",
-        ],
-    ),
-    (
-        "UI",
-        &[
-            "menu", "close", "plus", "minus", "check", "search", "filter",
-            "settings", "cog", "slider", "toggle", "switch", "star", "heart",
-            "bookmark", "flag", "home", "user", "lock", "shield", "eye",
-            "trash", "edit", "pencil", "refresh", "grid", "list", "layout",
-        ],
-    ),
-    (
-        "Weather",
-        &[
-            "sun",
-            "moon",
-            "cloud",
-            "rain",
-            "snow",
-            "wind",
-            "storm",
-            "thunder",
-            "lightning",
-            "drop",
-            "umbrella",
-            "snowflake",
-        ],
-    ),
+/// Curated categories, in sidebar order. The slug is Lucide's upstream
+/// category slug, used for membership; `brands` and `crypto` are website-only
+/// sets that Lucide does not ship.
+const CURATED_CATEGORIES: &[(&str, &str)] = &[
+    ("Accessibility", "accessibility"),
+    ("Account", "account"),
+    ("Animals", "animals"),
+    ("Arrows", "arrows"),
+    ("Buildings", "buildings"),
+    ("Charts", "charts"),
+    ("Communication", "communication"),
+    ("Connectivity", "connectivity"),
+    ("Cursors", "cursors"),
+    ("Design", "design"),
+    ("Development", "development"),
+    ("Devices", "devices"),
+    ("Emoji", "emoji"),
+    ("Files", "files"),
+    ("Finance", "finance"),
+    ("Food & Drink", "food-beverage"),
+    ("Gaming", "gaming"),
+    ("Home", "home"),
+    ("Layout", "layout"),
+    ("Mail", "mail"),
+    ("Math", "math"),
+    ("Medical", "medical"),
+    ("Media", "multimedia"),
+    ("Nature", "nature"),
+    ("Navigation", "navigation"),
+    ("Notifications", "notifications"),
+    ("People", "people"),
+    ("Photography", "photography"),
+    ("Science", "science"),
+    ("Seasons", "seasons"),
+    ("Security", "security"),
+    ("Shapes", "shapes"),
+    ("Shopping", "shopping"),
+    ("Social", "social"),
+    ("Sports", "sports"),
+    ("Sustainability", "sustainability"),
+    ("Text", "text"),
+    ("Time", "time"),
+    ("Tools", "tools"),
+    ("Transportation", "transportation"),
+    ("Travel", "travel"),
+    ("Weather", "weather"),
+    ("Brands", "brands"),
+    ("Crypto", "crypto"),
 ];
 
-/// Does `name` belong to a derived (keyword-based) category?
+/// Brand tokens matched against whole kebab-case tokens, so `brand-github`
+/// counts as a brand while `sparrow` never matches `arrow`.
+const BRAND_TOKENS: &[&str] = &[
+    "adobe",
+    "airbnb",
+    "amazon",
+    "android",
+    "apple",
+    "behance",
+    "bitbucket",
+    "bluesky",
+    "chrome",
+    "discord",
+    "dribbble",
+    "dropbox",
+    "facebook",
+    "figma",
+    "firefox",
+    "flickr",
+    "git",
+    "github",
+    "gitlab",
+    "google",
+    "instagram",
+    "linkedin",
+    "mastodon",
+    "medium",
+    "microsoft",
+    "netflix",
+    "notion",
+    "npm",
+    "patreon",
+    "paypal",
+    "pinterest",
+    "reddit",
+    "rust",
+    "skype",
+    "slack",
+    "snapchat",
+    "spotify",
+    "stackoverflow",
+    "steam",
+    "stripe",
+    "telegram",
+    "threads",
+    "tiktok",
+    "trello",
+    "tumblr",
+    "twitch",
+    "twitter",
+    "vimeo",
+    "vk",
+    "whatsapp",
+    "windows",
+    "xbox",
+    "youtube",
+    "zoom",
+];
+
+/// Cryptocurrency tokens (tickers and full names), matched as whole tokens.
+const CRYPTO_TOKENS: &[&str] = &[
+    "aave",
+    "ada",
+    "atom",
+    "avalanche",
+    "avax",
+    "binance",
+    "bitcoin",
+    "blockchain",
+    "bnb",
+    "btc",
+    "cake",
+    "cardano",
+    "chainlink",
+    "coin",
+    "comp",
+    "compound",
+    "cosmos",
+    "crypto",
+    "doge",
+    "dogecoin",
+    "dot",
+    "eth",
+    "ethereum",
+    "fantom",
+    "ftm",
+    "link",
+    "litecoin",
+    "ltc",
+    "matic",
+    "monero",
+    "near",
+    "nft",
+    "pancakeswap",
+    "polkadot",
+    "polygon",
+    "ripple",
+    "shib",
+    "shiba",
+    "sol",
+    "solana",
+    "sushi",
+    "sushiswap",
+    "tether",
+    "trx",
+    "tron",
+    "uni",
+    "uniswap",
+    "usdt",
+    "wallet",
+    "xmr",
+    "xrp",
+];
+
+/// Curated membership: brands and crypto match whole name tokens, every other
+/// category uses the icon's Lucide category metadata.
 fn name_in_category(name: &str, category: &str) -> bool {
-    CATEGORY_RULES
+    let Some((_, slug)) = CURATED_CATEGORIES
         .iter()
         .find(|(title, _)| *title == category)
-        .is_some_and(|(_, keywords)| keywords.iter().any(|k| name.contains(k)))
+    else {
+        return false;
+    };
+    match *slug {
+        "brands" => name.split('-').any(|t| BRAND_TOKENS.contains(&t)),
+        "crypto" => name.split('-').any(|t| CRYPTO_TOKENS.contains(&t)),
+        slug => Glyph::by_name(name)
+            .is_some_and(|g| g.categories().any(|c| c == slug)),
+    }
 }
 
 /// Search aliases: icon names that users might not know (e.g. cryptocurrency
@@ -418,6 +383,11 @@ pub fn Icons() -> impl IntoView {
     let category = RwSignal::new(query.get().get("cat").unwrap_or_default());
     let animated =
         RwSignal::new(query.get().get("anim").is_none_or(|v| v != "0"));
+    // Absolute stroke width: keep the on-screen stroke the same thickness at
+    // every size by scaling the SVG stroke by `24 / size` (Lucide's own
+    // `absoluteStrokeWidth` behaviour).
+    let abs_stroke =
+        RwSignal::new(query.get().get("abs").is_none_or(|v| v != "0"));
     let page = RwSignal::new(1usize);
 
     let hydrated = RwSignal::new(false);
@@ -569,34 +539,49 @@ pub fn Icons() -> impl IntoView {
     // Category list: Lucide uses its built-in categories; every other
     // collection (and the "All" view) uses keyword-derived categories so
     // filtering works everywhere.
+    // Category list: curated membership. An icon joins a category when its
+    // Lucide counterpart ships that category (exact-name match, so nothing is
+    // misfiled by substring), plus the website-only Brands/Crypto sets.
     let categories = Memo::new(move |_| {
         let icons: Vec<CollectedGlyph> = match collection.get() {
-            Some(Collection::Lucide) => {
-                return Glyph::all_categories()
-                    .iter()
-                    .map(|(title, count)| (title.clone(), *count as usize))
-                    .collect::<Vec<_>>();
-            }
             Some(c) => c.icons(),
             None => Collection::ALL
                 .iter()
                 .flat_map(|c| c.icons())
                 .collect::<Vec<_>>(),
         };
-        CATEGORY_RULES
+        let mut counts = std::collections::BTreeMap::<&str, usize>::new();
+        let mut brands = 0usize;
+        let mut crypto = 0usize;
+        for g in &icons {
+            if let Some(lucide) = Glyph::by_name(g.name) {
+                for slug in lucide.categories() {
+                    *counts.entry(slug).or_default() += 1;
+                }
+            }
+            let mut is_brand = false;
+            let mut is_crypto = false;
+            for token in g.name.split('-') {
+                is_brand |= BRAND_TOKENS.contains(&token);
+                is_crypto |= CRYPTO_TOKENS.contains(&token);
+            }
+            brands += usize::from(is_brand);
+            crypto += usize::from(is_crypto);
+        }
+        CURATED_CATEGORIES
             .iter()
-            .filter_map(|(title, keywords)| {
-                let count = icons
-                    .iter()
-                    .filter(|g| keywords.iter().any(|k| g.name.contains(k)))
-                    .count();
+            .filter_map(|(title, slug)| {
+                let count = match *slug {
+                    "brands" => brands,
+                    "crypto" => crypto,
+                    slug => *counts.get(slug).unwrap_or(&0),
+                };
                 (count > 0).then(|| (title.to_string(), count))
             })
             .collect::<Vec<_>>()
     });
 
-    // Some collections (e.g. cryptocurrency tickers) derive no categories —
-    // in that case the Categories sidebar section is hidden entirely.
+    // Collections whose icons match no curated category hide the section.
     let categories_have = Memo::new(move |_| !categories.get().is_empty());
 
     let select_icon = move |glyph: CollectedGlyph| {
@@ -648,6 +633,9 @@ pub fn Icons() -> impl IntoView {
             }
             if !animated.get() {
                 q.push_str("&anim=0");
+            }
+            if !abs_stroke.get() {
+                q.push_str("&abs=0");
             }
             nav(
                 &q,
@@ -746,7 +734,15 @@ pub fn Icons() -> impl IntoView {
         }
     });
     let size_val = Signal::derive(move || size_px.get().to_string());
-    let sw_val = Signal::derive(move || format!("{:.2}", stroke_w.get()));
+    let effective_sw = move || {
+        let w = stroke_w.get();
+        if abs_stroke.get() && is_stroke_style() {
+            w * 24.0 / size_px.get().max(1) as f64
+        } else {
+            w
+        }
+    };
+    let sw_val = Signal::derive(move || format!("{:.2}", effective_sw()));
     let mru_visible =
         move || search.get().is_empty() && category.get().is_empty();
 
@@ -787,7 +783,7 @@ pub fn Icons() -> impl IntoView {
                     "icons-sidebar hidden lg:block".to_string()
                 }
             }>
-                <div class="sticky top-16 max-h-[calc(100vh-4rem)] overflow-y-auto">
+                <div>
                     <div class="flex items-center justify-between px-4 py-3">
                         <div class="flex items-center gap-2">
                             <p class="text-sm font-semibold">"Icons"</p>
@@ -931,6 +927,40 @@ pub fn Icons() -> impl IntoView {
                                     disabled=move || !is_stroke_style()
                                 />
                             </label>
+                            <label class="flex items-center justify-between text-xs text-muted-foreground">
+                                <span class="flex flex-col">
+                                    "Absolute stroke"
+                                    <span class="text-[10px] text-muted-foreground/70">
+                                        "same thickness at every size"
+                                    </span>
+                                </span>
+                                <button
+                                    type="button"
+                                    role="switch"
+                                    aria-checked=move || abs_stroke.get()
+                                    disabled=move || !is_stroke_style()
+                                    class=move || {
+                                        let base = "relative h-6 w-11 shrink-0 rounded-full border transition-colors";
+                                        let tone = if !is_stroke_style() {
+                                            " opacity-40"
+                                        } else if abs_stroke.get() {
+                                            " border-primary bg-primary/30"
+                                        } else {
+                                            " border-border bg-muted"
+                                        };
+                                        format!("{base}{tone}")
+                                    }
+                                    on:click={
+                                        let sync = sync_url.clone();
+                                        move |_| { abs_stroke.update(|v| *v = !*v); sync(); }
+                                    }
+                                >
+                                    <span class=move || {
+                                        let base = "pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 rounded-full bg-primary shadow transition-all";
+                                        if abs_stroke.get() { format!("{base} left-6") } else { format!("{base} left-1 bg-muted-foreground") }
+                                    }></span>
+                                </button>
+                            </label>
                             <label class="block">
                                 <span class="mb-1 flex items-center justify-between text-xs text-muted-foreground">
                                     "Color"
@@ -1000,7 +1030,7 @@ pub fn Icons() -> impl IntoView {
                     <Show when=move || categories_have.get()>
                         <div class="icons-sidebar-section">
                             <p class="icons-sidebar-heading">"Categories"</p>
-                            <div class="max-h-64 space-y-0.5 overflow-y-auto pr-1">
+                            <div class="space-y-0.5">
                                 <button
                                     type="button"
                                     class=move || {
@@ -1248,25 +1278,16 @@ pub fn Icons() -> impl IntoView {
                 // -----------------------------------------------------------
                 {move || selected_icon.get().map(|glyph| {
                     let name = glyph.name.to_string();
-                    let svg_markup = full_svg_markup(&glyph, size_px.get(), stroke_w.get());
+                    let svg_markup = full_svg_markup(&glyph, size_px.get(), effective_sw());
                     let col = selected_owner.get().unwrap_or(Collection::Lucide);
                     let usage = usage_snippet(col, &glyph);
-                    let cats: Vec<String> = if col == Collection::Lucide {
-                        Glyph::by_name(glyph.name)
-                            .map(|g| {
-                                g.categories().map(|c| c.to_string()).collect()
-                            })
-                            .unwrap_or_default()
-                    } else {
-                        // Derived keyword categories this glyph belongs to.
-                        CATEGORY_RULES
-                            .iter()
-                            .filter(|(_, kws)| {
-                                kws.iter().any(|k| glyph.name.contains(k))
-                            })
-                            .map(|(title, _)| title.to_string())
-                            .collect()
-                    };
+                    let cats: Vec<String> = CURATED_CATEGORIES
+                        .iter()
+                        .filter(|(title, _)| {
+                            name_in_category(glyph.name, title)
+                        })
+                        .map(|(title, _)| (*title).to_string())
+                        .collect();
                     let related: Vec<CollectedGlyph> =
                         if col == Collection::Lucide {
                             Glyph::by_name(glyph.name)
@@ -1284,13 +1305,15 @@ pub fn Icons() -> impl IntoView {
                                 })
                                 .unwrap_or_default()
                         } else {
-                            // Same inferred category, or a shared name token,
-                            // from the same collection — excluding the icon
-                            // itself.
-                            let self_cat =
-                                CATEGORY_RULES.iter().find(|(_, kws)| {
-                                    kws.iter().any(|k| glyph.name.contains(k))
-                                });
+                            // First curated category this icon belongs to, or
+                            // a shared name token, from the same collection
+                            // (excluding the icon itself).
+                            let self_cat = CURATED_CATEGORIES
+                                .iter()
+                                .find(|(title, _)| {
+                                    name_in_category(glyph.name, title)
+                                })
+                                .map(|(title, _)| *title);
                             let tokens = glyph
                                 .name
                                 .split('-')
@@ -1300,7 +1323,7 @@ pub fn Icons() -> impl IntoView {
                                 .into_iter()
                                 .filter(|g| g.name != glyph.name)
                                 .filter(|g| {
-                                    self_cat.is_some_and(|(cat, _)| {
+                                    self_cat.is_some_and(|cat| {
                                         name_in_category(g.name, cat)
                                     }) || tokens.iter().any(|t| g.name.contains(t))
                                 })

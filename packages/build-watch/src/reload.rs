@@ -60,7 +60,52 @@ use tokio::{net::TcpListener, sync::broadcast};
 #[derive(Clone)]
 pub struct LiveReload {
     tx: broadcast::Sender<String>,
-    last_event: Arc<Mutex<Option<String>>>,
+    last_event: Arc<Mutex<Option<PendingEvent>>>,
+}
+
+/// Explicit dev-overlay state that is replayed to overlay clients joining
+/// mid-build or after a failure. `build-ok` is deliberately not represented
+/// here because replaying it would reload-loop a fresh tab.
+#[derive(Clone)]
+enum PendingEvent {
+    Building,
+    BuildError {
+        message: String,
+        file: Option<String>,
+        line: Option<u32>,
+        column: Option<u32>,
+        frame: Option<String>,
+    },
+    ServerError {
+        message: String,
+    },
+}
+
+impl PendingEvent {
+    fn to_json(&self) -> String {
+        match self {
+            Self::Building => json!({ "type": "building" }).to_string(),
+            Self::BuildError {
+                message,
+                file,
+                line,
+                column,
+                frame,
+            } => json!({
+                "type": "build-error",
+                "message": message,
+                "file": file,
+                "line": line,
+                "column": column,
+                "frame": frame,
+            })
+            .to_string(),
+            Self::ServerError { message } => {
+                json!({ "type": "server-error", "message": message })
+                    .to_string()
+            }
+        }
+    }
 }
 
 impl LiveReload {
@@ -75,7 +120,8 @@ impl LiveReload {
     /// place.
     pub async fn start(preferred: u16) -> Result<(Self, u16)> {
         let (tx, _rx) = broadcast::channel::<String>(64);
-        let last_event: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
+        let last_event: Arc<Mutex<Option<PendingEvent>>> =
+            Arc::new(Mutex::new(None));
 
         let mut listener = None;
         let mut actual_port = preferred;
@@ -135,10 +181,12 @@ impl LiveReload {
                     if is_overlay {
                         use tokio_tungstenite::tungstenite::Message;
                         let pending = last.lock().ok().and_then(|g| g.clone());
-                        if let Some(msg) = pending
-                            && ws.send(Message::Text(msg.into())).await.is_err()
-                        {
-                            return;
+                        if let Some(event) = pending {
+                            let msg = event.to_json();
+                            if ws.send(Message::Text(msg.into())).await.is_err()
+                            {
+                                return;
+                            }
                         }
                     }
 
@@ -168,9 +216,9 @@ impl LiveReload {
     }
 
     /// Remember the last pending state; `None` clears it (build finished).
-    fn set_pending(&self, text: Option<String>) {
+    fn set_pending(&self, event: Option<PendingEvent>) {
         if let Ok(mut last) = self.last_event.lock() {
-            *last = text;
+            *last = event;
         }
     }
 
@@ -193,8 +241,9 @@ impl LiveReload {
 
     /// A rebuild started.
     pub fn building(&self) {
-        let msg = json!({ "type": "building" }).to_string();
-        self.set_pending(Some(msg.clone()));
+        let event = PendingEvent::Building;
+        let msg = event.to_json();
+        self.set_pending(Some(event));
         self.send_text(msg);
     }
 
@@ -215,24 +264,25 @@ impl LiveReload {
         column: Option<u32>,
         frame: Option<&str>,
     ) {
-        let value = json!({
-            "type": "build-error",
-            "message": message,
-            "file": file,
-            "line": line,
-            "column": column,
-            "frame": frame,
-        });
-        let text = value.to_string();
-        self.set_pending(Some(text.clone()));
+        let event = PendingEvent::BuildError {
+            message: message.to_string(),
+            file: file.map(str::to_string),
+            line,
+            column,
+            frame: frame.map(str::to_string),
+        };
+        let text = event.to_json();
+        self.set_pending(Some(event));
         self.send_text(text);
     }
 
     /// The SSR server process failed to start or crashed.
     pub fn server_error(&self, message: &str) {
-        let value = json!({ "type": "server-error", "message": message });
-        let text = value.to_string();
-        self.set_pending(Some(text.clone()));
+        let event = PendingEvent::ServerError {
+            message: message.to_string(),
+        };
+        let text = event.to_json();
+        self.set_pending(Some(event));
         self.send_text(text);
     }
 }

@@ -133,9 +133,25 @@ unaffected and needs no registration.
 | Variable | Purpose |
 |---|---|
 | `MONTRS_HOTPATCH` | Enable Rust hot reload (same as `[serve] hotpatch`) |
+| `MONTRS_HOTPATCH_WORKSPACE` | Also patch edits in workspace dependency crates (experimental; see below) |
+| `MONTRS_RUSTFLAGS_EXTRA` | Extra rustc flags appended to the pipeline's base `RUSTFLAGS` |
 | `MONTRS_APP_DYLIB` | App library path; set on the shell by `serve` |
 | `MONTRS_RELOAD_FILE` | File whose contents name the current app library; the shell reloads when it changes |
 | `MONTRS_DEV_SHELL_PATH` | Override the `montrs-dev-shell` binary path |
+
+### Workspace crates (experimental)
+
+By default a patch only redirects calls that were compiled into the app crate
+(the tip). Edits inside `packages/*` change a dependency, but if its functions
+were inlined into the tip the running binary still calls the old code.
+
+Set `MONTRS_HOTPATCH_WORKSPACE=1` to include the changed crates' freshly
+compiled objects in the patch. `montrs serve` then also adds
+`-Zcross-crate-inline-threshold=never` to `RUSTFLAGS` (nightly-only, already the
+pinned toolchain) so cross-crate calls stay as real calls and can be patched.
+Costs: slower builds and no cross-crate inlining while the flag is on. Generic
+instantiations that are monomorphised into the tip can still be unreachable —
+treat this as best-effort, not a guarantee.
 
 ## Crates
 

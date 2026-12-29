@@ -76,7 +76,30 @@ pub struct MontrsCli {
 #[derive(Subcommand, Debug)]
 pub enum Commands {
     /// Build the project for production.
-    Build,
+    Build {
+        /// Build in development mode (dev overlay, debug assertions) instead of
+        /// production. Overrides `[deploy] mode`.
+        #[arg(long)]
+        dev: bool,
+
+        /// Deploy target(s) to build: `ssr`, `static`, `desktop`, `mobile`,
+        /// a comma-separated list, or `all`. Overrides `MONTRS_TARGET` and
+        /// `[deploy] target`.
+        #[arg(long, value_name = "TARGETS")]
+        target: Option<String>,
+    },
+    /// Remove build artifacts and reclaim disk space.
+    Clean {
+        /// Also remove nested targets in `apps/`, `templates/`, `examples/`,
+        /// and standalone codegen crates (the workspace target alone is often
+        /// only a fraction of the total).
+        #[arg(long)]
+        all: bool,
+
+        /// Report what would be removed without deleting anything.
+        #[arg(long)]
+        dry_run: bool,
+    },
     /// Serve the project for development with hot-reload.
     Serve {
         /// Also watch the workspace `packages/` tree (framework contributor mode).
@@ -286,6 +309,7 @@ pub enum Commands {
     /// Generate a lockfile for tool versions.
     Lock,
     /// Install all prerequisites and dependencies for MontRS serve/build.
+    #[command(visible_alias = "i")]
     Install {
         /// Install a specific tool by registry name (e.g. "tailwindcss" or "tailwindcss@4").
         #[arg(long)]
@@ -649,7 +673,10 @@ pub async fn run(cli: MontrsCli) -> anyhow::Result<()> {
     config.features = cli.features.clone();
 
     match cli.command {
-        Commands::Build => command::build::run().await,
+        Commands::Build { dev, target } => {
+            command::build::run(dev, target).await
+        }
+        Commands::Clean { all, dry_run } => command::clean::run(all, dry_run),
         Commands::Serve { watch_workspace } => {
             command::serve::run(watch_workspace).await
         }
@@ -861,7 +888,14 @@ pub async fn run(cli: MontrsCli) -> anyhow::Result<()> {
 fn is_no_agent_command(cmd: &str) -> bool {
     matches!(
         cmd,
-        "serve" | "watch" | "build" | "bench" | "test" | "fmt" | "add"
+        "serve"
+            | "watch"
+            | "build"
+            | "clean"
+            | "bench"
+            | "test"
+            | "fmt"
+            | "add"
     )
 }
 
@@ -1012,5 +1046,26 @@ impl CargoCli {
         match self {
             CargoCli::Montrs(cli) => cli,
         }
+    }
+}
+
+#[cfg(test)]
+mod alias_tests {
+    use super::{Commands, MontrsCli};
+    use clap::Parser;
+
+    #[test]
+    fn install_alias_i_parses_like_install() {
+        let short = MontrsCli::try_parse_from(["montrs", "i"])
+            .expect("`montrs i` should parse");
+        assert!(matches!(short.command, Commands::Install { .. }));
+
+        let long =
+            MontrsCli::try_parse_from(["montrs", "install", "--dry-run"])
+                .expect("`montrs install --dry-run` should parse");
+        assert!(matches!(
+            long.command,
+            Commands::Install { dry_run: true, .. }
+        ));
     }
 }

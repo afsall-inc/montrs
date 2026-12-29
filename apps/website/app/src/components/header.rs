@@ -41,8 +41,10 @@ use montrs_ui::prelude::*;
 /// `(label, href, icon)` — plain top-level links that follow the dropdowns.
 const NAV: &[(&str, &str, Glyph)] = &[
     ("Products", "/products", Glyph::Package),
+    ("Packages", "/packages", Glyph::Blocks),
     ("Templates", "/templates", Glyph::LayoutTemplate),
     ("Testing", "/testing", Glyph::FlaskConical),
+    ("Demos", "/demos", Glyph::Sparkles),
     ("Docs", "/docs", Glyph::BookOpen),
 ];
 
@@ -71,6 +73,24 @@ const FRAMEWORK: &[(&str, &str, Glyph, &str)] = &[
         "/foundations",
         Glyph::Blocks,
         "Plates, routes, signals, and the core model.",
+    ),
+    (
+        "AI Kit & MCP",
+        "/ai",
+        Glyph::Bot,
+        "Agent snapshots, errors, and MCP tools.",
+    ),
+    (
+        "Auth",
+        "/auth",
+        Glyph::ShieldCheck,
+        "Sessions, OAuth, 2FA, and RBAC.",
+    ),
+    (
+        "3D & CAD",
+        "/modeling",
+        Glyph::Box,
+        "Pipe language, booleans, and exports.",
     ),
 ];
 
@@ -132,8 +152,11 @@ const COMMANDS: &[(&str, &str, &str)] = &[
     ("Themes", "/ui/themes", "Pages"),
     ("Backgrounds", "/ui/backgrounds", "Pages"),
     ("Products", "/products", "Pages"),
+    ("Packages", "/packages", "Pages"),
     ("Templates", "/templates", "Pages"),
     ("Testing", "/testing", "Pages"),
+    ("Demos", "/demos", "Pages"),
+    ("Modeling", "/modeling", "Pages"),
     ("AI", "/ai", "Framework"),
     ("Auth", "/auth", "Framework"),
     ("Router", "/router", "Framework"),

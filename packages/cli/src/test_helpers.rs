@@ -40,7 +40,10 @@ pub fn init_test_tracing() {
 
 pub fn default_cli() -> MontrsCli {
     MontrsCli {
-        command: Commands::Build,
+        command: Commands::Build {
+            dev: false,
+            target: None,
+        },
         release: false,
         hot_reload: false,
         features: Vec::new(),

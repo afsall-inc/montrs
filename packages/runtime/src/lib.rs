@@ -59,7 +59,7 @@ pub use permissions::Permissions;
 pub use resource_table::{
     FileResource, Resource, ResourceId, ResourceTable, TcpStreamResource,
 };
-pub use runtime::{MontrsRuntime, RuntimeOptions};
+pub use runtime::{MontrsRuntime, RuntimeLifecycle, RuntimeOptions};
 pub use type_map::{OpState, TypeMap};
 pub use worker::{Worker, WorkerBootstrapOptions, WorkerHandle, WorkerPool};
 

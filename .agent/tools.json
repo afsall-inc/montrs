@@ -409,6 +409,70 @@
       }
     },
     {
+      "description": "Capability provided by package montrs-3d. MUST follow invariants defined in agent.json under packages['montrs-3d'].invariants",
+      "name": "montrs_pkg_montrs-3d",
+      "parameters": {
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
+      "description": "Capability provided by package montrs-cad. MUST follow invariants defined in agent.json under packages['montrs-cad'].invariants",
+      "name": "montrs_pkg_montrs-cad",
+      "parameters": {
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
+      "description": "Capability provided by package montrs-fluid. MUST follow invariants defined in agent.json under packages['montrs-fluid'].invariants",
+      "name": "montrs_pkg_montrs-fluid",
+      "parameters": {
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
+      "description": "Capability provided by package montrs-lang. MUST follow invariants defined in agent.json under packages['montrs-lang'].invariants",
+      "name": "montrs_pkg_montrs-lang",
+      "parameters": {
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
+      "description": "Capability provided by package montrs-modeling. MUST follow invariants defined in agent.json under packages['montrs-modeling'].invariants",
+      "name": "montrs_pkg_montrs-modeling",
+      "parameters": {
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
+      "description": "Capability provided by package montrs-print. MUST follow invariants defined in agent.json under packages['montrs-print'].invariants",
+      "name": "montrs_pkg_montrs-print",
+      "parameters": {
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
+      "description": "Capability provided by package montrs-showcase. MUST follow invariants defined in agent.json under packages['montrs-showcase'].invariants",
+      "name": "montrs_pkg_montrs-showcase",
+      "parameters": {
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
+      "description": "Capability provided by package montrs-wasm. MUST follow invariants defined in agent.json under packages['montrs-wasm'].invariants",
+      "name": "montrs_pkg_montrs-wasm",
+      "parameters": {
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
       "description": "Capability provided by package motion. MUST follow invariants defined in agent.json under packages['motion'].invariants",
       "name": "montrs_pkg_motion",
       "parameters": {

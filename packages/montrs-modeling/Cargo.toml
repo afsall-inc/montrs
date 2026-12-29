@@ -1,0 +1,25 @@
+[package]
+name = "montrs-modeling"
+version.workspace = true
+edition.workspace = true
+license = "Apache-2.0 OR MIT"
+authors.workspace = true
+repository.workspace = true
+description = "Polyhedral B-Rep mesh, invariants, primitives, and modeling operations - Apache-2.0 / MIT"
+
+[package.metadata.montrs]
+layer = "1"
+allowed_deps = []
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+smallvec = { version = "1.16", features = ["serde"] }
+
+[features]
+default = []
+modeling = []
+printing = []
+wasm = []
+full = ["modeling", "printing", "wasm"]

@@ -213,6 +213,108 @@ pub fn highlight_rust(source: &str) -> String {
     out
 }
 
+/// Syntax-highlight a MontRS Pipe snippet into HTML.
+pub fn highlight_pipe(source: &str) -> String {
+    const PIPE_WORDS: &[&str] = &[
+        "box",
+        "cyl",
+        "cylinder",
+        "sphere",
+        "tetra",
+        "cut",
+        "union",
+        "intersect",
+        "difference",
+        "extrude",
+        "bevel",
+        "solidify",
+        "translate",
+        "scale",
+        "mirror",
+        "rotate",
+        "array",
+        "section",
+        "assert",
+        "if",
+        "else",
+        "volume",
+        "faces",
+        "verts",
+        "vertices",
+        "size_x",
+        "size_y",
+        "size_z",
+        "let",
+        "const",
+    ];
+    let chars: Vec<char> = source.chars().collect();
+    let n = chars.len();
+    let mut out = String::with_capacity(source.len() + 128);
+    let mut i = 0;
+    while i < n {
+        let c = chars[i];
+        if c == '#' || (c == '/' && i + 1 < n && chars[i + 1] == '/') {
+            let start = i;
+            while i < n && chars[i] != '\n' {
+                i += 1;
+            }
+            wrap(
+                "token-comment",
+                &escape_html(
+                    &source[src_idx(&chars, start)..src_idx(&chars, i)],
+                ),
+                &mut out,
+            );
+        } else if c == '"' {
+            let start = i;
+            i += 1;
+            while i < n && chars[i] != '"' {
+                i += 1;
+            }
+            if i < n {
+                i += 1;
+            }
+            wrap(
+                "token-string",
+                &escape_html(
+                    &source[src_idx(&chars, start)..src_idx(&chars, i)],
+                ),
+                &mut out,
+            );
+        } else if is_ident_start(c) {
+            let start = i;
+            while i < n && is_ident_continue(chars[i]) {
+                i += 1;
+            }
+            let word: String = chars[start..i].iter().collect();
+            if PIPE_WORDS.contains(&word.as_str()) {
+                wrap("token-keyword", &escape_html(&word), &mut out);
+            } else {
+                out.push_str(&escape_html(&word));
+            }
+        } else if c.is_ascii_digit()
+            || (c == '-' && i + 1 < n && chars[i + 1].is_ascii_digit())
+        {
+            let start = i;
+            i += 1;
+            while i < n && (chars[i].is_ascii_digit() || chars[i] == '.') {
+                i += 1;
+            }
+            wrap(
+                "token-number",
+                &escape_html(
+                    &source[src_idx(&chars, start)..src_idx(&chars, i)],
+                ),
+                &mut out,
+            );
+        } else {
+            out.push(c);
+            i += 1;
+        }
+    }
+    out
+}
+
 /// Escape + highlight a terminal-ish snippet (keeps dashes and brackets plain).
 #[allow(dead_code)]
 pub fn highlight_terminal(source: &str) -> String {

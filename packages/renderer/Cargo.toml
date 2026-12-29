@@ -9,10 +9,11 @@ description = "Cross-platform rendering engine for MontRS — wgpu GPU backend +
 
 [package.metadata.montrs]
 layer = "3"
-allowed_deps = []
+allowed_deps = ["montrs-modeling"]
 
 [dependencies]
-wgpu = { version = "0.19", optional = true }
+montrs-modeling = { path = "../montrs-modeling", optional = true }
+wgpu = { version = "30", default-features = false, features = ["vulkan", "metal", "wgsl"], optional = true }
 tiny-skia = { version = "0.11", optional = true }
 winit = { version = "0.30", optional = true }
 cosmic-text = { version = "0.12", optional = true }
@@ -26,7 +27,8 @@ serde.workspace = true
 thiserror.workspace = true
 
 [features]
-default = ["tiny-skia-backend"]
+default = ["tiny-skia-backend", "modeling"]
+modeling = ["dep:montrs-modeling"]
 wgpu-backend = ["dep:wgpu", "dep:winit", "dep:lyon", "dep:glyphon"]
 tiny-skia-backend = ["dep:tiny-skia", "dep:lyon"]
 text = ["dep:cosmic-text", "dep:glyphon", "wgpu-backend"]

@@ -7,7 +7,7 @@ edition = "2024"
 resolver = "2"
 
 [dependencies]
-montrs-desktop = { path = "{{project-name}}/packages/desktop" }
+montrs-desktop = { path = "{{project-name}}/packages/desktop", features = ["webview"] }
 
 [[bin]]
 name = "{{crate_name}}"

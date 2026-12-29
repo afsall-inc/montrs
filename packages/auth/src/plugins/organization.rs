@@ -69,6 +69,14 @@ pub struct Member {
     pub created_at: OffsetDateTime,
 }
 
+/// Lifecycle state of an organization invitation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum InviteStatus {
+    Pending,
+    Accepted,
+}
+
 /// An invite record.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Invite {
@@ -77,7 +85,7 @@ pub struct Invite {
     pub email: String,
     pub role: String,
     pub inviter_id: String,
-    pub status: String,
+    pub status: InviteStatus,
     pub expires_at: OffsetDateTime,
     pub created_at: OffsetDateTime,
 }
@@ -427,7 +435,7 @@ async fn invite_member(
         email: req.email.clone(),
         role: req.role.unwrap_or_else(|| "member".into()),
         inviter_id: session.user_id.clone(),
-        status: "pending".into(),
+        status: InviteStatus::Pending,
         expires_at: OffsetDateTime::now_utc() + time::Duration::days(7),
         created_at: OffsetDateTime::now_utc(),
     };
@@ -489,7 +497,7 @@ async fn accept_invite(
         )
     })?;
 
-    if invite.status != "pending"
+    if invite.status != InviteStatus::Pending
         || invite.expires_at <= OffsetDateTime::now_utc()
     {
         return Err(AuthError::new(
@@ -498,7 +506,7 @@ async fn accept_invite(
         ));
     }
 
-    invite.status = "accepted".into();
+    invite.status = InviteStatus::Accepted;
     state
         .db
         .plugin_set(

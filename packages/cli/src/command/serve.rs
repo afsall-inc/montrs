@@ -57,6 +57,25 @@ pub async fn run(watch_workspace: bool) -> anyhow::Result<()> {
     };
     pipeline.release |= crate::config::current_release();
 
+    // `montrs serve` always runs the SSR server: desktop and mobile shells load
+    // the same client bundle, so a non-`ssr` target needs no separate dev loop.
+    let targets = pipeline.meta.deploy.resolved_targets();
+    let ssr_supported = targets.iter().all(|t| {
+        matches!(
+            t,
+            montrs_metadata::DeployTarget::Ssr
+                | montrs_metadata::DeployTarget::Desktop
+                | montrs_metadata::DeployTarget::Mobile
+        )
+    });
+    if !ssr_supported {
+        eprintln!(
+            "warning: montrs serve only runs the \"ssr\" dev loop; ignoring \
+             [deploy] target = {:?}",
+            targets.iter().map(|t| t.as_str()).collect::<Vec<_>>()
+        );
+    }
+
     // Rust hot reload (dev-only): the app library is built as a cdylib and
     // hosted by the generic dev shell, so edits reload in place without
     // restarting the dev server (see docs/tooling/hot-reload.md).
@@ -444,6 +463,9 @@ fn spawn_server(
         .env("MONTRS_SITE_ADDR", addr)
         .env("MONTRS_RELOAD_PORT", reload_port.to_string())
         .env("MONTRS_OUTPUT_NAME", output_name)
+        // The dev server always runs the app in development mode: dev overlay,
+        // live reload, uncached assets.
+        .env("MONTRS_MODE", "development")
         .stdout(std::process::Stdio::inherit())
         .stderr(std::process::Stdio::inherit())
         .kill_on_drop(true)

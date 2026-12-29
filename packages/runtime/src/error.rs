@@ -62,6 +62,8 @@ pub enum RuntimeErrorKind {
     Timeout,
     /// The runtime was shut down.
     Shutdown,
+    /// The runtime is not in a state that allows this operation.
+    InvalidState,
     /// Internal/unclassified error.
     Internal,
 }
@@ -82,6 +84,7 @@ impl RuntimeErrorKind {
             Self::OutOfMemory => "out_of_memory",
             Self::Timeout => "timeout",
             Self::Shutdown => "shutdown",
+            Self::InvalidState => "invalid_state",
             Self::Internal => "internal",
         }
     }
@@ -120,6 +123,10 @@ impl RuntimeErrorKind {
             Self::OutOfMemory => {
                 &["Increase the arena size in RuntimeOptions."]
             }
+            Self::InvalidState => &[
+                "Initialize the runtime before using it.",
+                "Do not initialize an already initialized runtime.",
+            ],
             _ => &[],
         }
     }
@@ -210,6 +217,10 @@ impl RuntimeError {
 
     pub fn internal(message: impl Into<String>) -> Self {
         Self::new(RuntimeErrorKind::Internal, message)
+    }
+
+    pub fn invalid_state(message: impl Into<String>) -> Self {
+        Self::new(RuntimeErrorKind::InvalidState, message)
     }
 }
 

@@ -21,6 +21,8 @@ Welcome to the MontRS documentation. This folder contains deep-dive guides for b
 - [Mock Data & Traffic](testing/mocks.md) - Multi-cultural datasets, in-process load testing, and fuzzing.
 - [Benchmarking](testing/benchmarking.md) - Measuring performance.
 - [Hot Reload & Hot Patching](tooling/hot-reload.md) - The live dev loop.
+- [Operating Profiles](tooling/profiles.md) - Development vs production mode and the `MONTRS_MODE` switch.
+- [Desktop](platforms/desktop.md) & [Mobile](platforms/mobile.md) - Native shells around the same client bundle.
 - [Incremental Builds](tooling/incremental-builds.md) - Content-addressed caching for build steps.
 - [The Task Graph](tooling/task-graph.md) - Dependencies, run caching, and `--affected`.
 - [Deployment](community/deployment.md) - Shipping to production.
