@@ -34,7 +34,7 @@ crate only depends on its own layer or lower.
 
 - Every public trait implementation provides `description()`.
 - Agent-callable functions carry `@agent-tool`; multi-step workflows live in
-  `skills/<name>/skill.toml`.
+  the owning package at `packages/<pkg>/skills/<name>.toml`.
 - Scoped rules for a package are listed in `.agent/agent.json` under
   `packages[].invariants` — read the ones for the crate you are editing.
 

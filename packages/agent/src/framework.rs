@@ -102,11 +102,13 @@ pub const ADDING_FEATURES_WORKFLOW: &str =
 
 pub const SKILLS_GUIDE: &str = include_str!("../../../docs/agent/skills.md");
 pub const SKILL_DATABASE_SETUP: &str =
-    include_str!("../../../skills/database-setup/skill.toml");
+    include_str!("../../../packages/orm/skills/database-setup.toml");
 pub const SKILL_TESTING: &str =
-    include_str!("../../../skills/testing/skill.toml");
+    include_str!("../../../packages/test/skills/testing.toml");
 pub const SKILL_DEPLOYMENT: &str =
-    include_str!("../../../skills/deployment/skill.toml");
+    include_str!("../../../packages/build/skills/deployment.toml");
+pub const SKILL_HAPTICS_SETUP: &str =
+    include_str!("../../../packages/haptics/skills/haptics-setup.toml");
 
 pub const PRDOC_GUIDE: &str =
     include_str!("../../../docs/contributor/prdoc.md");

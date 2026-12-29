@@ -385,8 +385,8 @@ pub async fn run(subcommand: AgentSubcommand) -> anyhow::Result<String> {
                 output.push_str("### Available Skills\n\n");
                 if discovered.is_empty() {
                     output.push_str(
-                        "No skills found. Add skill.toml files to skills/ \
-                         directory.\n",
+                        "No skills found. Add <name>.toml files under \
+                         packages/<pkg>/skills/.\n",
                     );
                 } else {
                     for s in &discovered {

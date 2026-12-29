@@ -907,7 +907,7 @@ impl AgentManager {
             }
         }
 
-        // 3. Discover skills from skills/ directory
+        // 3. Discover skills from packages/*/skills/*.toml
         let discovered_skills = skills::discover_skills(&self.root_path);
         let skill_tools = skills::skills_to_tools_json(&discovered_skills);
         tools.extend(skill_tools);
@@ -1121,6 +1121,10 @@ impl AgentManager {
             framework::SKILL_DEPLOYMENT.to_string(),
         );
         documentation_snippets.insert(
+            "skills/haptics-setup".to_string(),
+            framework::SKILL_HAPTICS_SETUP.to_string(),
+        );
+        documentation_snippets.insert(
             "contributor/prdoc".to_string(),
             framework::PRDOC_GUIDE.to_string(),
         );
@@ -1228,6 +1232,10 @@ impl AgentManager {
         documentation_snippets.insert(
             "skills/deployment".to_string(),
             framework::SKILL_DEPLOYMENT.to_string(),
+        );
+        documentation_snippets.insert(
+            "skills/haptics-setup".to_string(),
+            framework::SKILL_HAPTICS_SETUP.to_string(),
         );
         documentation_snippets.insert(
             "contributor/prdoc".to_string(),

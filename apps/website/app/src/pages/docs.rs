@@ -85,7 +85,7 @@ pub fn Docs() -> impl IntoView {
         (
             "montrs agent skills [--name <name>] [--run]",
             "Inspect or run typed executable skills from \
-             skills/<name>/skill.toml.",
+             packages/<pkg>/skills/<name>.toml.",
         ),
         ("montrs mcp serve", "Serve MCP tools for agent tool calls."),
         (

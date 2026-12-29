@@ -40,9 +40,10 @@ When an agent encounters an error (e.g., a build failure reported by the CLI):
 
 ## Typed Skills
 
-Skills live in `skills/<name>/skill.toml` as typed executable manifests.
-Steps are `ask`, `command`, `check`, and `note`. The CLI validates unknown
-fields and empty steps at load time.
+Skills live in `packages/<pkg>/skills/<name>.toml` as typed executable
+manifests, co-located with the package they configure. Steps are `ask`,
+`command`, `check`, and `note`. The CLI validates unknown fields, empty steps,
+and file-name/skill-name matches at load time.
 
 - List: `montrs agent skills`
 - Inspect: `montrs agent skills --name <skill>`

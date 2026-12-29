@@ -77,6 +77,11 @@ pub enum SkillError {
     Io(String),
     #[error("invalid skill manifest: {0}")]
     Parse(String),
+    #[error(
+        "skill file `{file}.toml` declares name `{name}`; file and skill \
+         names must match"
+    )]
+    NameMismatch { file: String, name: String },
 }
 
 impl SkillManifest {
@@ -262,29 +267,45 @@ pub fn parse_skill(content: &str) -> Result<SkillManifest, SkillError> {
     Ok(manifest)
 }
 
-/// Load and validate one `skill.toml` file.
+/// Load and validate one skill manifest file.
+///
+/// The file stem must match the declared skill name so `foo.toml` cannot
+/// silently define a differently named skill.
 pub fn load_skill(path: &Path) -> Result<SkillManifest, SkillError> {
     let content = std::fs::read_to_string(path)
         .map_err(|e| SkillError::Io(format!("{}: {e}", path.display())))?;
-    parse_skill(&content)
+    let manifest = parse_skill(&content)?;
+    if let Some(stem) = path.file_stem().and_then(|stem| stem.to_str())
+        && stem != manifest.skill.name
+    {
+        return Err(SkillError::NameMismatch {
+            file: stem.to_string(),
+            name: manifest.skill.name,
+        });
+    }
+    Ok(manifest)
 }
 
-/// Discover all skills from the `skills/` directory, skipping invalid ones.
+/// Discover all skills from `packages/<pkg>/skills/*.toml`, skipping invalid
+/// ones.
 pub fn discover_skills(root_path: &Path) -> Vec<SkillManifest> {
     discover_skills_report(root_path).0
 }
 
 /// Discover skills and collect `(path, error)` entries for invalid manifests.
+///
+/// Skills are co-located with the package they configure: `packages/<pkg>/
+/// skills/<name>.toml`.
 pub fn discover_skills_report(
     root_path: &Path,
 ) -> (Vec<SkillManifest>, Vec<(PathBuf, SkillError)>) {
-    let skills_dir = root_path.join("skills");
+    let packages_dir = root_path.join("packages");
     let mut skills = Vec::new();
     let mut errors = Vec::new();
-    if !skills_dir.exists() {
+    if !packages_dir.exists() {
         return (skills, errors);
     }
-    let mut dirs: Vec<PathBuf> = std::fs::read_dir(&skills_dir)
+    let mut packages: Vec<PathBuf> = std::fs::read_dir(&packages_dir)
         .map(|entries| {
             entries
                 .flatten()
@@ -293,15 +314,30 @@ pub fn discover_skills_report(
                 .collect()
         })
         .unwrap_or_default();
-    dirs.sort();
-    for dir in dirs {
-        let manifest_path = dir.join("skill.toml");
-        if !manifest_path.exists() {
+    packages.sort();
+    for package in packages {
+        let skills_dir = package.join("skills");
+        if !skills_dir.is_dir() {
             continue;
         }
-        match load_skill(&manifest_path) {
-            Ok(skill) => skills.push(skill),
-            Err(error) => errors.push((manifest_path, error)),
+        let mut manifests: Vec<PathBuf> = std::fs::read_dir(&skills_dir)
+            .map(|entries| {
+                entries
+                    .flatten()
+                    .map(|entry| entry.path())
+                    .filter(|path| {
+                        path.is_file()
+                            && path.extension().is_some_and(|ext| ext == "toml")
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        manifests.sort();
+        for manifest_path in manifests {
+            match load_skill(&manifest_path) {
+                Ok(skill) => skills.push(skill),
+                Err(error) => errors.push((manifest_path, error)),
+            }
         }
     }
     (skills, errors)
@@ -438,7 +474,31 @@ author = "a"
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let (skills, errors) = discover_skills_report(&root);
         assert!(errors.is_empty(), "invalid skills: {errors:?}");
-        assert_eq!(skills.len(), 4);
+        let names: std::collections::BTreeSet<&str> =
+            skills.iter().map(|s| s.skill.name.as_str()).collect();
+        assert_eq!(
+            names,
+            std::collections::BTreeSet::from([
+                "database-setup",
+                "deployment",
+                "haptics-setup",
+                "testing",
+            ])
+        );
+    }
+
+    #[test]
+    fn rejects_skill_file_name_mismatch() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("other.toml");
+        std::fs::write(&path, SRC).unwrap();
+        assert_eq!(
+            load_skill(&path).unwrap_err(),
+            SkillError::NameMismatch {
+                file: "other".to_string(),
+                name: "demo".to_string(),
+            }
+        );
     }
 
     #[test]

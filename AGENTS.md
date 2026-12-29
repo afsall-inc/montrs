@@ -28,7 +28,7 @@ After any change: `montrs agent check` then `montrs agent snapshot` to regenerat
 - `.agent/tools.json` — CLI commands as agent-callable functions
 - `.agent/errorfiles/` — versioned error captures with `suggested_fixes`
 - `.agent/rules/` — persona rules: `app-developer.md`, `framework-contributor.md`
-- `skills/<name>/skill.toml` — multi-step agent workflows
+- `packages/<pkg>/skills/<name>.toml` — typed executable agent workflows, co-located with the package they configure
 
 **Invariants**: Read scoped rules from `agent.json → packages[].invariants` for the package you're editing. Don't read all invariants by default.
 
@@ -203,7 +203,7 @@ montrs agent prdoc show           # view as JSON
 
 ## Skills
 
-Composable workflows in `skills/<name>/skill.toml`. List with `montrs agent skills list`, load with `--name <name>`.
+Typed executable workflows live in `packages/<pkg>/skills/<name>.toml`, owned by the package they configure. List with `montrs agent skills`, inspect with `--name <name>`, run with `--run`.
 
 ## MCP
 

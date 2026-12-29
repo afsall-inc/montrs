@@ -65,6 +65,12 @@ fn relative_path(root: &Path, path: &Path) -> String {
         .replace('\\', "/")
 }
 
+fn is_skill(relative: &str) -> bool {
+    relative.starts_with("packages/")
+        && relative.contains("/skills/")
+        && relative.ends_with(".toml")
+}
+
 fn classify(relative: &str) -> ContextCategory {
     if relative == "AGENTS.md" {
         ContextCategory::AgentsMd
@@ -72,9 +78,7 @@ fn classify(relative: &str) -> ContextCategory {
         || relative.starts_with(".trae/rules/")
     {
         ContextCategory::Rules
-    } else if relative.starts_with("skills/")
-        && relative.ends_with("/skill.toml")
-    {
+    } else if is_skill(relative) {
         ContextCategory::Skills
     } else if relative.starts_with("docs/agent/") {
         ContextCategory::AgentDocs
@@ -100,7 +104,7 @@ fn include(relative: &str) -> bool {
     if relative.starts_with(".trae/rules/") && relative.ends_with(".md") {
         return true;
     }
-    if relative.starts_with("skills/") && relative.ends_with("/skill.toml") {
+    if is_skill(relative) {
         return true;
     }
     if relative.starts_with("docs/") && relative.ends_with(".md") {
@@ -170,15 +174,18 @@ mod tests {
         let root = dir.path();
         std::fs::create_dir_all(root.join(".agent/rules")).unwrap();
         std::fs::create_dir_all(root.join(".trae/rules")).unwrap();
-        std::fs::create_dir_all(root.join("skills/demo")).unwrap();
+        std::fs::create_dir_all(root.join("packages/demo/skills")).unwrap();
         std::fs::create_dir_all(root.join("docs/agent")).unwrap();
         std::fs::create_dir_all(root.join("docs/architecture")).unwrap();
         std::fs::create_dir_all(root.join("packages/demo/docs")).unwrap();
         std::fs::write(root.join("AGENTS.md"), "hello world\n").unwrap();
         std::fs::write(root.join(".agent/rules/app.md"), "rule\n").unwrap();
         std::fs::write(root.join(".trae/rules/app.md"), "rule\n").unwrap();
-        std::fs::write(root.join("skills/demo/skill.toml"), "[skill]\n")
-            .unwrap();
+        std::fs::write(
+            root.join("packages/demo/skills/demo.toml"),
+            "[skill]\n",
+        )
+        .unwrap();
         std::fs::write(root.join("docs/agent/a.md"), "agent\n").unwrap();
         std::fs::write(root.join("docs/architecture/a.md"), "arch\n").unwrap();
         std::fs::write(
@@ -210,7 +217,7 @@ mod tests {
             report
                 .units
                 .iter()
-                .find(|u| u.path == "skills/demo/skill.toml")
+                .find(|u| u.path == "packages/demo/skills/demo.toml")
                 .unwrap()
                 .category,
             ContextCategory::Skills

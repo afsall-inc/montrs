@@ -14,7 +14,7 @@ skip = ["templates"]
 mit-apache = "docs/LICENSES/headers/HEADER-MIT-APACHE"
 
 [[mapping]]
-paths = [".", "apps/", "packages/", "docs/", "skills/", "prdoc/"]
+paths = [".", "apps/", "packages/", "docs/", "prdoc/"]
 template = "mit-apache"
 
 [header]

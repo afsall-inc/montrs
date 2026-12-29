@@ -15,7 +15,7 @@ The command scans the repository and reports every agent-facing text source:
 
 - `AGENTS.md`;
 - `.agent/rules/*.md` and `.trae/rules/*.md`;
-- `skills/*/skill.toml`;
+- `packages/*/skills/*.toml`;
 - `docs/agent/**/*.md`;
 - `docs/architecture/**/*.md`;
 - package `docs/invariants.md` and `docs/agent-guide.md`;

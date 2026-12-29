@@ -4,7 +4,7 @@ Skills are typed, executable workflows. They replace prose instruction lists wit
 
 ## Manifest format
 
-Each skill lives in `skills/<name>/skill.toml`. Unknown fields are rejected, so typos fail at load time.
+Each skill lives in `packages/<pkg>/skills/<name>.toml`, where `<pkg>` owns the capability the skill configures. The file stem must match `[skill].name`. Unknown fields are rejected, so typos fail at load time.
 
 ```toml
 [skill]
@@ -67,9 +67,23 @@ montrs agent skills --name testing --run --input scope=integration
 
 `--run` executes `command` and `check` steps from the project root. A failed step stops the result with exit code 1. Skill definitions are exposed in `.agent/tools.json` with their typed steps.
 
+## Placement
+
+Skills are co-located with the package that owns the capability:
+
+| Skill | Owner |
+|---|---|
+| `database-setup` | `packages/orm/skills/database-setup.toml` |
+| `deployment` | `packages/build/skills/deployment.toml` |
+| `haptics-setup` | `packages/haptics/skills/haptics-setup.toml` |
+| `testing` | `packages/test/skills/testing.toml` |
+
+Discovery only scans `packages/*/skills/*.toml`, so there is no repo-level
+skill directory to keep in sync.
+
 ## Writing a skill
 
-1. Create `skills/<name>/skill.toml`.
+1. Create `packages/<pkg>/skills/<name>.toml` in the owning package.
 2. Use `ask` only for input the agent cannot infer.
 3. Prefer `command` and `check` over `note`.
 4. Keep descriptions short and concrete.

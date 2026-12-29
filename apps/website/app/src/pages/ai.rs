@@ -83,8 +83,8 @@ pub fn AiKit() -> impl IntoView {
                         ("AgentError", "Stable error codes with suggested fixes for humans and agents."),
                     ] />
                     <p>
-                        "Typed executable skills live in "
-                        <span class="font-mono text-xs text-foreground">"skills/<name>/skill.toml"</span>
+                        "Typed executable skills live in each package at "
+                        <span class="font-mono text-xs text-foreground">"packages/<pkg>/skills/<name>.toml"</span>
                         " and are listed or run with "
                         <span class="font-mono text-xs text-foreground">"montrs agent skills"</span>
                         ". PR documents are validated, generated, and inspected with "
