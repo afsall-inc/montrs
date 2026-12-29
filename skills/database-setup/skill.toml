@@ -1,24 +1,27 @@
 [skill]
 name = "database-setup"
 version = "1.0.0"
-description = "Guides the agent through setting up and configuring a database backend for a MontRS application."
+description = "Set up and verify a database backend for a MontRS application."
 author = "MontRS"
 tags = ["database", "setup", "configuration"]
+requires = ["montrs-test"]
 
-[workflow]
-steps = [
-    "Check montrs.toml for database configuration section",
-    "If no database configured, guide user to add [database] section with backend and URL",
-    "Run `cargo add` for the chosen backend driver",
-    "Verify connection with TestRuntime",
-]
+[[step]]
+kind = "ask"
+id = "backend"
+prompt = "Which database backend will you use? (sqlite, postgres, mysql)"
 
-[context]
-prompts = [
-    "Which database backend would you like to use? (sqlite, postgres, mysql)",
-    "What is the connection URL or path for your database?",
-]
-invariants = [
-    "Database configuration must be in montrs.toml, not hardcoded",
-    "Connection strings must not be committed to version control",
-]
+[[step]]
+kind = "ask"
+id = "url"
+prompt = "What is the connection URL or path? Never store secrets in version control."
+
+[[step]]
+kind = "note"
+text = "Configure the database under [database] in montrs.toml, then verify it with a fixture test."
+
+[[step]]
+kind = "command"
+name = "montrs"
+args = ["test"]
+expect_exit = 0

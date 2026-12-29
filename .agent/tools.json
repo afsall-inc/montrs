@@ -209,7 +209,7 @@
       }
     },
     {
-      "description": "Capability provided by package cache. Refer to its README for details.",
+      "description": "Capability provided by package cache. MUST follow invariants defined in agent.json under packages['cache'].invariants",
       "name": "montrs_pkg_cache",
       "parameters": {
         "properties": {},
@@ -553,7 +553,7 @@
       }
     },
     {
-      "description": "Capability provided by package scm. Refer to its README for details.",
+      "description": "Capability provided by package scm. MUST follow invariants defined in agent.json under packages['scm'].invariants",
       "name": "montrs_pkg_scm",
       "parameters": {
         "properties": {},
@@ -617,7 +617,7 @@
       }
     },
     {
-      "description": "Capability provided by package test-macros. Refer to its README for details.",
+      "description": "Capability provided by package test-macros. MUST follow invariants defined in agent.json under packages['test-macros'].invariants",
       "name": "montrs_pkg_test-macros",
       "parameters": {
         "properties": {},
@@ -662,185 +662,6 @@
       "parameters": {
         "properties": {},
         "type": "object"
-      }
-    },
-    {
-      "description": "Guides the agent through setting up and configuring a database backend for a MontRS application.",
-      "name": "skill_database_setup",
-      "parameters": {
-        "properties": {
-          "workflow": {
-            "description": "Steps to follow for this skill",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "skill_meta": {
-        "context_invariants": [
-          "Database configuration must be in montrs.toml, not hardcoded",
-          "Connection strings must not be committed to version control"
-        ],
-        "context_prompts": [
-          "Which database backend would you like to use? (sqlite, postgres, mysql)",
-          "What is the connection URL or path for your database?"
-        ],
-        "name": "database-setup",
-        "tags": [
-          "database",
-          "setup",
-          "configuration"
-        ],
-        "version": "1.0.0",
-        "workflow_steps": [
-          "Check montrs.toml for database configuration section",
-          "If no database configured, guide user to add [database] section with backend and URL",
-          "Run `cargo add` for the chosen backend driver",
-          "Verify connection with TestRuntime"
-        ]
-      }
-    },
-    {
-      "description": "Guides the agent through deploying a MontRS application to various targets.",
-      "name": "skill_deployment",
-      "parameters": {
-        "properties": {
-          "workflow": {
-            "description": "Steps to follow for this skill",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "skill_meta": {
-        "context_invariants": [
-          "Release builds must use --release flag",
-          "Environment variables must be configured via montrs.toml, not hardcoded",
-          "Deployment configuration must be documented in the project README"
-        ],
-        "context_prompts": [
-          "What is your deployment target? (web, desktop, mobile)",
-          "Do you have a domain or server ready for deployment?"
-        ],
-        "name": "deployment",
-        "tags": [
-          "deployment",
-          "devops",
-          "release"
-        ],
-        "version": "1.0.0",
-        "workflow_steps": [
-          "Determine deployment target: web (WASM+server), desktop (Tauri), or mobile",
-          "For web: build with `montrs build --release`, configure static file serving",
-          "For desktop: use Tauri integration with `cargo tauri build`",
-          "Verify the deployment with a health check or smoke test",
-          "Document the deployment configuration in montrs.toml"
-        ]
-      }
-    },
-    {
-      "description": "Guides the agent through setting up haptic feedback for a MontRS application.",
-      "name": "skill_haptics_setup",
-      "parameters": {
-        "properties": {
-          "workflow": {
-            "description": "Steps to follow for this skill",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "skill_meta": {
-        "context_invariants": [
-          "Always call is_supported() before haptic operations",
-          "Use ImpactStyle enum, not raw duration values",
-          "Feature-gate platform imports to avoid cross-compilation issues",
-          "Pass &HapticsConfig to create_haptics_provider, not a raw HapticsTarget",
-          "Use enabled: false in tests to get a NoopHapticsProvider"
-        ],
-        "context_prompts": [
-          "Which platform target does your app use? (web, desktop, mobile)",
-          "Which haptic interactions does the app need? (impact, vibration, selection)"
-        ],
-        "name": "haptics-setup",
-        "tags": [
-          "haptics",
-          "feedback",
-          "ux",
-          "web",
-          "desktop",
-          "mobile"
-        ],
-        "version": "1.1.0",
-        "workflow_steps": [
-          "Check which target the application uses (web, desktop, mobile)",
-          "Enable the corresponding feature gate (haptics-web, haptics-desktop, or haptics-mobile)",
-          "Create a HapticsProvider using create_haptics_provider(&HapticsConfig { enabled: true, target: ... })",
-          "Use config.enabled = false to disable haptics at runtime",
-          "Wrap provider in a Plate for dependency injection",
-          "Configure HapticsConfig with desired settings",
-          "Always call provider.is_supported() before haptic operations",
-          "Test with cargo test --features haptics-desktop"
-        ]
-      }
-    },
-    {
-      "description": "Guides the agent through writing and running deterministic, hermetic tests for MontRS applications.",
-      "name": "skill_testing",
-      "parameters": {
-        "properties": {
-          "workflow": {
-            "description": "Steps to follow for this skill",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "skill_meta": {
-        "context_invariants": [
-          "Tests must be deterministic and hermetic by default; opt into real browsers/external services explicitly",
-          "In-process execution: use TestHarness/TestClient/ComponentTest/SimLayout/MotionTest rather than a live server",
-          "Never depend on the wall clock or unseeded randomness; use TestClock and TestRng",
-          "E2E tests must be tagged with #[cfg(feature = \"e2e\")] and are not part of the hermetic suite"
-        ],
-        "context_prompts": [
-          "Which layer are you testing? (API, DB, UI, layout, motion, time/RNG, e2e)",
-          "Can this be tested in-process (hermetic) instead of with a real server or browser?",
-          "What is the expected behavior you want to verify?"
-        ],
-        "name": "testing",
-        "tags": [
-          "testing",
-          "quality",
-          "verification",
-          "deterministic",
-          "hermetic"
-        ],
-        "version": "1.1.0",
-        "workflow_steps": [
-          "Identify the layer: API/route, database, UI structure, layout/overflow, motion, time/RNG, or E2E",
-          "Prefer the hermetic backends: enable `montrs-test` features http/db/sim-dom/layout/motion as needed",
-          "For APIs and loaders: use TestClient and TestHarness::load/act (no server)",
-          "For databases: use sqlite_memory for real SQL, or RecordingDb/MockDb for call expectations",
-          "For UI structure and a11y: use ComponentTest and assert_role/assert_text/assert_class",
-          "For layout: use SimLayout with Viewport to assert_no_horizontal_overflow",
-          "For animation: use MotionTest to step a virtual timeline; use TestClock/TestRng for time and randomness",
-          "For unit tests: use the test crate's expect() and table_test() macros",
-          "Reach for the E2E feature (Playwright) only when a real browser interaction is required",
-          "Run tests with `montrs test` or `cargo test --workspace` and iterate on failures"
-        ]
       }
     }
   ]

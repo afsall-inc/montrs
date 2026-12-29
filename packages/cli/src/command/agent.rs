@@ -252,30 +252,123 @@ pub async fn run(subcommand: AgentSubcommand) -> anyhow::Result<String> {
             manager.write_snapshot(&snapshot, &format)?;
             Ok(format!("Snapshot written to .agent/agent.{}", format))
         }
-        AgentSubcommand::Skills { name } => {
+        AgentSubcommand::Context { json } => {
             let cwd = std::env::current_dir()?;
-            let discovered = montrs_agent::skills::discover_skills(&cwd);
+            let report = montrs_agent::context::scan_context(&cwd);
+            if json {
+                return Ok(serde_json::to_string_pretty(&report)?);
+            }
+            output.push_str(&format!(
+                "Agent-facing text: {} files, {} lines, ~{} tokens\n\n",
+                report.units.len(),
+                report.total_lines,
+                report.total_approx_tokens
+            ));
+            output.push_str("| Category | Files | Approx. tokens |\n");
+            output.push_str("| --- | --- | --- |\n");
+            for (category, count, tokens) in report.by_category() {
+                output.push_str(&format!(
+                    "| {category:?} | {count} | {tokens} |\n"
+                ));
+            }
+            output.push_str("\nTop files:\n");
+            let mut units = report.units.clone();
+            units.sort_by_key(|unit| std::cmp::Reverse(unit.approx_tokens));
+            for unit in units.iter().take(15) {
+                output.push_str(&format!(
+                    "- {} (`{:?}`): ~{} tokens\n",
+                    unit.path, unit.category, unit.approx_tokens
+                ));
+            }
+            Ok(output)
+        }
+        AgentSubcommand::Skills { name, run, inputs } => {
+            use montrs_agent::skills::{
+                ProcessRunner, SkillStep, discover_skills_report, run_skill,
+            };
+            let cwd = std::env::current_dir()?;
+            let (discovered, errors) = discover_skills_report(&cwd);
+            for (path, error) in &errors {
+                eprintln!("Invalid skill {}: {error}", path.display());
+            }
             if let Some(skill_name) = name {
                 let skill =
                     discovered.iter().find(|s| s.skill.name == skill_name);
                 if let Some(s) = skill {
-                    output.push_str(&format!(
-                        "### Skill: {}\n\n{}\n\n**Workflow:**\n",
-                        s.skill.name, s.skill.description
-                    ));
-                    for (i, step) in s.workflow.steps.iter().enumerate() {
-                        output.push_str(&format!("{}. {}\n", i + 1, step));
-                    }
-                    if !s.context.prompts.is_empty() {
-                        output.push_str("\n**Context Prompts:**\n");
-                        for prompt in &s.context.prompts {
-                            output.push_str(&format!("  - {}\n", prompt));
+                    if run {
+                        let mut answers = std::collections::HashMap::new();
+                        for pair in inputs {
+                            if let Some((key, value)) = pair.split_once('=') {
+                                answers
+                                    .insert(key.to_string(), value.to_string());
+                            } else {
+                                return Err(anyhow::anyhow!(
+                                    "invalid --input `{pair}`: expected \
+                                     KEY=VALUE"
+                                ));
+                            }
                         }
-                    }
-                    if !s.context.invariants.is_empty() {
-                        output.push_str("\n**Invariants:**\n");
-                        for inv in &s.context.invariants {
-                            output.push_str(&format!("  - {}\n", inv));
+                        let outcome =
+                            run_skill(s, &cwd, &ProcessRunner, &answers);
+                        for line in &outcome.log {
+                            output.push_str(&format!("- {line}\n"));
+                        }
+                        for input in &outcome.needs_input {
+                            output.push_str(&format!("? input: {input}\n"));
+                        }
+                        for failure in &outcome.failures {
+                            output.push_str(&format!("x {failure}\n"));
+                        }
+                        if !outcome.passed() {
+                            return Err(anyhow::anyhow!(
+                                "skill `{}` failed",
+                                s.skill.name
+                            ));
+                        }
+                        output.push_str(&format!(
+                            "Skill `{}` passed.\n",
+                            s.skill.name
+                        ));
+                    } else {
+                        output.push_str(&format!(
+                            "### Skill: {}\n\n{}\n\n**Steps:**\n",
+                            s.skill.name, s.skill.description
+                        ));
+                        for (i, step) in s.steps.iter().enumerate() {
+                            let line = match step {
+                                SkillStep::Ask { id, prompt } => {
+                                    format!("ask `{id}`: {prompt}")
+                                }
+                                SkillStep::Command {
+                                    name,
+                                    args,
+                                    expect_exit,
+                                    cwd,
+                                } => format!(
+                                    "command `{} {}` (exit {}){}",
+                                    name,
+                                    args.join(" "),
+                                    expect_exit,
+                                    cwd.as_deref()
+                                        .map(|d| format!(" in `{d}`"))
+                                        .unwrap_or_default()
+                                ),
+                                SkillStep::Check { path, contains } => {
+                                    format!(
+                                        "check `{path}` contains `{contains}`"
+                                    )
+                                }
+                                SkillStep::Note { text } => {
+                                    format!("note: {text}")
+                                }
+                            };
+                            output.push_str(&format!("{}. {line}\n", i + 1));
+                        }
+                        if !s.skill.requires.is_empty() {
+                            output.push_str("\n**Requires:**\n");
+                            for req in &s.skill.requires {
+                                output.push_str(&format!("  - {req}\n"));
+                            }
                         }
                     }
                 } else {
@@ -284,6 +377,10 @@ pub async fn run(subcommand: AgentSubcommand) -> anyhow::Result<String> {
                         skill_name
                     ));
                 }
+            } else if run {
+                return Err(anyhow::anyhow!(
+                    "`--run` requires `--name <skill>`"
+                ));
             } else {
                 output.push_str("### Available Skills\n\n");
                 if discovered.is_empty() {

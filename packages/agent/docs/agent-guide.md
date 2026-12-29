@@ -37,3 +37,23 @@ When an agent encounters an error (e.g., a build failure reported by the CLI):
 - **Prefer `agent.json` over scanning the whole disk**: It's faster and contains pre-filtered information.
 - **Use the `subsystem` metadata**: When an error occurs, the `subsystem` field in `AgentError` metadata helps pinpoint which part of the framework is complaining.
 - **Leverage `suggested_fixes`**: These are human-authored hints specifically for resolving common issues in that subsystem.
+
+## Typed Skills
+
+Skills live in `skills/<name>/skill.toml` as typed executable manifests.
+Steps are `ask`, `command`, `check`, and `note`. The CLI validates unknown
+fields and empty steps at load time.
+
+- List: `montrs agent skills`
+- Inspect: `montrs agent skills --name <skill>`
+- Run: `montrs agent skills --name <skill> --run [--input key=value]`
+
+`command` and `check` steps pass or fail deterministically. `ask` steps report
+missing input instead of guessing. See `docs/agent/skills.md`.
+
+## Context Audit
+
+Agent-facing text is measured with `montrs agent context` / `--json`. The
+audit reports files, lines, and approximate tokens by category so prose rules
+can be replaced with executable types, lints, and tests. See
+`docs/agent/context-audit.md`.

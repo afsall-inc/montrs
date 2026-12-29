@@ -33,6 +33,7 @@ use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, fmt, fs, path::PathBuf};
 use time::OffsetDateTime;
 
+pub mod context;
 pub mod error_parser;
 pub mod framework;
 pub mod guides;

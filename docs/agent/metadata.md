@@ -54,4 +54,4 @@ How does your code end up in the `agent.json` or `tools.json`?
 -   **Be Descriptive**: Instead of `fn get_data()`, use `// @agent-tool: Fetches active user profiles from the primary database.`
 -   **Include Constraints**: Mention any rate limits or side effects in the description.
 -   **Keep it Up-to-Date**: If you change the behavior of a function, remember to update its `@agent-tool` comment or `description()` method.
--   **Use Skills for Workflows**: If a capability involves multiple steps or requires contextual prompts, mark it with `@agent-skill` and create a `skill.toml` manifest instead of a simple `@agent-tool`.
+-   **Use Skills for Workflows**: If a capability involves multiple executable steps, create a typed `skills/<name>/skill.toml` manifest with `command` and `check` steps instead of prose instructions.

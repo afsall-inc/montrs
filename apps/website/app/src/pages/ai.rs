@@ -83,10 +83,10 @@ pub fn AiKit() -> impl IntoView {
                         ("AgentError", "Stable error codes with suggested fixes for humans and agents."),
                     ] />
                     <p>
-                        "Composable workflows live in "
+                        "Typed executable skills live in "
                         <span class="font-mono text-xs text-foreground">"skills/<name>/skill.toml"</span>
-                        " and are listed with "
-                        <span class="font-mono text-xs text-foreground">"montrs agent skills list"</span>
+                        " and are listed or run with "
+                        <span class="font-mono text-xs text-foreground">"montrs agent skills"</span>
                         ". PR documents are validated, generated, and inspected with "
                         <span class="font-mono text-xs text-foreground">"montrs agent prdoc validate|generate|show"</span>
                         "."
@@ -101,7 +101,7 @@ pub fn AiKit() -> impl IntoView {
                         ("montrs agent doctor", "Full project health check."),
                         ("montrs agent snapshot", "Regenerate .agent/agent.json."),
                         ("montrs agent resolve", "Resolve a tracked error."),
-                        ("montrs agent skills list", "List composable workflows."),
+                        ("montrs agent skills", "Inspect and run typed skills."),
                         ("montrs agent rules", "Manage persona rules."),
                         ("montrs agent deps", "Check dependency freshness."),
                         ("montrs mcp serve", "Serve MCP tools for agent tool calls."),

@@ -445,11 +445,23 @@ pub enum AgentSubcommand {
         #[arg(long, default_value = "json")]
         format: String,
     },
-    /// List and inspect available skills.
+    /// Audit the size of all agent-facing text sources.
+    Context {
+        /// Output the full inventory as JSON.
+        #[arg(long)]
+        json: bool,
+    },
+    /// List, inspect, and run typed executable skills.
     Skills {
         /// Show details for a specific skill by name.
         #[arg(short, long)]
         name: Option<String>,
+        /// Execute the skill's command and check steps.
+        #[arg(long)]
+        run: bool,
+        /// Answer for an ask step, as KEY=VALUE. Repeatable.
+        #[arg(long = "input", value_name = "KEY=VALUE")]
+        inputs: Vec<String>,
     },
     /// Manage PR documentation (prdoc.md).
     Prdoc {
