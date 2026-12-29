@@ -9,7 +9,7 @@ description = "Minimal, deterministic git change detection for MontRS"
 
 [package.metadata.montrs]
 layer = "2"
-allowed_deps = []
+allowed_deps = ["montrs-core"]
 
 [dependencies]
 anyhow.workspace = true

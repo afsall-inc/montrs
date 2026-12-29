@@ -52,6 +52,13 @@ and file-name/skill-name matches at load time.
 `command` and `check` steps pass or fail deterministically. `ask` steps report
 missing input instead of guessing. See `docs/agent/skills.md`.
 
+## Package Boundary Checks
+
+`montrs agent check` validates `[package.metadata.montrs]` in every package:
+`layer` must be `0-3`, `allowed_deps` must exist, normal `montrs-*`
+dependencies must be listed, and allowed names must be real workspace crates.
+Those checks replace prose-only dependency rules in package invariants.
+
 ## Context Audit
 
 Agent-facing text is measured with `montrs agent context` / `--json`. The

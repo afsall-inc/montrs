@@ -663,6 +663,222 @@
         "properties": {},
         "type": "object"
       }
+    },
+    {
+      "description": "Build and deploy a MontRS application to a chosen target.",
+      "name": "skill_deployment",
+      "parameters": {
+        "properties": {
+          "steps": {
+            "description": "Typed executable steps for this skill",
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "skill_meta": {
+        "name": "deployment",
+        "requires": [
+          "montrs.build"
+        ],
+        "steps": [
+          {
+            "id": "target",
+            "kind": "ask",
+            "prompt": "Which deployment target will you use? (ssr, static, desktop, mobile)"
+          },
+          {
+            "kind": "note",
+            "text": "Set deployment settings in montrs.toml under [deploy] and pass --target to override."
+          },
+          {
+            "args": [
+              "build",
+              "--release"
+            ],
+            "cwd": null,
+            "expect_exit": 0,
+            "kind": "command",
+            "name": "montrs"
+          },
+          {
+            "kind": "note",
+            "text": "Verify the deployment with a health check or smoke test."
+          }
+        ],
+        "tags": [
+          "deployment",
+          "devops",
+          "release"
+        ],
+        "version": "1.0.0"
+      }
+    },
+    {
+      "description": "Enable and verify haptic feedback for a MontRS application.",
+      "name": "skill_haptics_setup",
+      "parameters": {
+        "properties": {
+          "steps": {
+            "description": "Typed executable steps for this skill",
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "skill_meta": {
+        "name": "haptics-setup",
+        "requires": [
+          "montrs-haptics"
+        ],
+        "steps": [
+          {
+            "id": "target",
+            "kind": "ask",
+            "prompt": "Which platform target does your app use? (web, desktop, mobile)"
+          },
+          {
+            "id": "interactions",
+            "kind": "ask",
+            "prompt": "Which haptic interactions does the app need? (impact, vibration, selection)"
+          },
+          {
+            "kind": "note",
+            "text": "Enable the matching feature gate (haptics-web, haptics-desktop, or haptics-mobile), then call is_supported() before haptic operations."
+          },
+          {
+            "args": [
+              "test",
+              "-p",
+              "montrs-haptics"
+            ],
+            "cwd": null,
+            "expect_exit": 0,
+            "kind": "command",
+            "name": "cargo"
+          }
+        ],
+        "tags": [
+          "haptics",
+          "feedback",
+          "ux",
+          "web",
+          "desktop",
+          "mobile"
+        ],
+        "version": "1.1.0"
+      }
+    },
+    {
+      "description": "Set up and verify a database backend for a MontRS application.",
+      "name": "skill_database_setup",
+      "parameters": {
+        "properties": {
+          "steps": {
+            "description": "Typed executable steps for this skill",
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "skill_meta": {
+        "name": "database-setup",
+        "requires": [
+          "montrs-test"
+        ],
+        "steps": [
+          {
+            "id": "backend",
+            "kind": "ask",
+            "prompt": "Which database backend will you use? (sqlite, postgres, mysql)"
+          },
+          {
+            "id": "url",
+            "kind": "ask",
+            "prompt": "What is the connection URL or path? Never store secrets in version control."
+          },
+          {
+            "kind": "note",
+            "text": "Configure the database under [database] in montrs.toml, then verify it with a fixture test."
+          },
+          {
+            "args": [
+              "test"
+            ],
+            "cwd": null,
+            "expect_exit": 0,
+            "kind": "command",
+            "name": "montrs"
+          }
+        ],
+        "tags": [
+          "database",
+          "setup",
+          "configuration"
+        ],
+        "version": "1.0.0"
+      }
+    },
+    {
+      "description": "Write and run hermetic tests for a MontRS application.",
+      "name": "skill_testing",
+      "parameters": {
+        "properties": {
+          "steps": {
+            "description": "Typed executable steps for this skill",
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "skill_meta": {
+        "name": "testing",
+        "requires": [
+          "montrs.test"
+        ],
+        "steps": [
+          {
+            "id": "scope",
+            "kind": "ask",
+            "prompt": "What type of test are you writing? (unit, integration, e2e)"
+          },
+          {
+            "kind": "note",
+            "text": "Unit: expect() and table_test!. Integration: TestHarness and fixtures. E2E: MontrsDriver."
+          },
+          {
+            "args": [
+              "test"
+            ],
+            "cwd": null,
+            "expect_exit": 0,
+            "kind": "command",
+            "name": "montrs"
+          },
+          {
+            "kind": "note",
+            "text": "For CI reports run: montrs test --report junit --output test-results.xml"
+          }
+        ],
+        "tags": [
+          "testing",
+          "quality",
+          "verification"
+        ],
+        "version": "1.1.0"
+      }
     }
   ]
 }

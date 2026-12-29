@@ -24,6 +24,19 @@ The command scans the repository and reports every agent-facing text source:
 For each file it reports bytes, lines, and approximate tokens (`chars / 4`).
 The summary groups the results by category and lists the largest files.
 
+## Already Executable
+
+Package boundary prose is now enforced from Cargo metadata instead of trust:
+
+- every package must declare `[package.metadata.montrs]` with `layer` (`0-3`) and
+  `allowed_deps`;
+- every normal dependency on another `montrs-*` workspace crate must be listed
+  in `allowed_deps`;
+- every entry in `allowed_deps` must name an existing workspace package.
+
+`montrs agent check` reports violations. That replaces manual checking of
+"depends only on X" rules stated in package invariants.
+
 ## Workflow
 
 1. Run `montrs agent context --json` and store the output before a change.

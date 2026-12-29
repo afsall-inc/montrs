@@ -37,6 +37,7 @@ pub mod context;
 pub mod error_parser;
 pub mod framework;
 pub mod guides;
+pub mod package_rules;
 pub mod skills;
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct AgentSnapshot {
@@ -692,7 +693,7 @@ impl AgentManager {
     }
 
     pub fn generate_tools_spec(&self) -> Result<serde_json::Value> {
-        println!("Agent: Generating tools spec...");
+        eprintln!("Agent: Generating tools spec...");
         let mut tools = vec![
             serde_json::json!({
                 "name": "montrs_build",
@@ -983,12 +984,15 @@ impl AgentManager {
                     if entry.path().is_dir() {
                         let src = entry.path().join("src");
                         if src.exists() {
-                            println!("Agent: Scanning for plates in {:?}", src);
+                            eprintln!(
+                                "Agent: Scanning for plates in {:?}",
+                                src
+                            );
                             scan_dirs.push(src);
                         }
                         let tests = entry.path().join("tests");
                         if tests.exists() {
-                            println!(
+                            eprintln!(
                                 "Agent: Scanning for plates in {:?}",
                                 tests
                             );
@@ -1017,11 +1021,14 @@ impl AgentManager {
                         == Some("rs")
                     && let Ok(content) = fs::read_to_string(entry.path())
                 {
-                    println!("Agent: Checking file {:?}", entry.path());
+                    eprintln!("Agent: Checking file {:?}", entry.path());
                     // Discover Plates
                     for caps in plate_re.captures_iter(&content) {
                         let name = caps[1].to_string();
-                        println!("Agent: Found plate implementation: {}", name);
+                        eprintln!(
+                            "Agent: Found plate implementation: {}",
+                            name
+                        );
                         if !plates.iter().any(|m: &PlateSummary| m.name == name)
                         {
                             plates.push(PlateSummary {
@@ -1040,7 +1047,10 @@ impl AgentManager {
                     // Discover Routes
                     for caps in route_re.captures_iter(&content) {
                         let name = caps[1].to_string();
-                        println!("Agent: Found route implementation: {}", name);
+                        eprintln!(
+                            "Agent: Found route implementation: {}",
+                            name
+                        );
                         routes.push(RouteSummary {
                             path: format!("(impl) {}", name),
                             kind: "Route".to_string(),
@@ -1468,7 +1478,10 @@ impl AgentManager {
             }
         }
 
-        // 4. Check for unified entry point
+        // 4. Check executable package boundary metadata
+        violations.extend(package_rules::check(&self.root_path));
+
+        // 5. Check for unified entry point
         if snapshot.agent_entry_point.is_none() {
             violations.push(
                 "Project is missing a unified agent entry point \
