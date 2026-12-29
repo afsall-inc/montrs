@@ -83,8 +83,8 @@ fn manifest(
         .collect::<Vec<_>>()
         .join(", ");
     let mut out = format!(
-        "[package]\nname = \"{name}\"\nversion = \
-         \"0.1.0\"\n\n[package.metadata.montrs]\nlayer = \
+        "[package]\nname = \"{name}\"\nversion = \"0.1.0\"\ndescription = \
+         \"test package\"\n\n[package.metadata.montrs]\nlayer = \
          \"{layer}\"\nallowed_deps = [{allowed}]\n"
     );
     if !deps.is_empty() {

@@ -43,7 +43,7 @@ After any change: `montrs agent check` then `montrs agent snapshot` to regenerat
 
 ## Architecture
 
-53 workspace packages under `packages/`:
+Workspace packages under `packages/` (full machine-checked matrix in `docs/architecture/packages.md`):
 
 | Package | Role |
 |---------|------|

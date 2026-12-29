@@ -5,6 +5,7 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
+description = "MontRS command-line orchestrator for scaffolding, build, serve, and agent tasks"
 
 [package.metadata.montrs]
 layer = "3"

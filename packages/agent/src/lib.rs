@@ -35,6 +35,7 @@ use time::OffsetDateTime;
 
 pub mod context;
 pub mod context_eval;
+pub mod doc_rules;
 pub mod error_parser;
 pub mod framework;
 pub mod guides;
@@ -1482,7 +1483,10 @@ impl AgentManager {
         // 4. Check executable package boundary metadata
         violations.extend(package_rules::check(&self.root_path));
 
-        // 5. Check for unified entry point
+        // 5. Check docs that mirror machine-readable workspace data
+        violations.extend(doc_rules::check(&self.root_path));
+
+        // 6. Check for unified entry point
         if snapshot.agent_entry_point.is_none() {
             violations.push(
                 "Project is missing a unified agent entry point \

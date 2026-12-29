@@ -5,6 +5,7 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
+description = "Deterministic in-process test fabric, fixtures, and E2E drivers"
 
 [package.metadata.montrs]
 layer = "2"

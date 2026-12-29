@@ -31,6 +31,11 @@ cargo add montrs-test --features http,db,sim-dom,layout,motion
 | `layout` | `SimLayout`, `Viewport`, `ResponsiveCheck`, `DeviceProfile` | layout, responsiveness, and **horizontal overflow to the pixel** |
 | `motion` | `MotionTest` | springs, tweens, keyframes over a timeline |
 | `macros` | `#[montrs::test]`, `suite!` | the app as its own mock, zero boilerplate |
+| `fuzz` | `proptest` strategies | property-based edge cases |
+| `mock` | `MockData` | seeded deterministic mock data |
+| `scene` | `Scene`, `Camera` | hermetic 3D geometry and projection |
+| `traffic` | `Traffic` | in-process synthetic load and latency stats |
+| `vision` | `AgentVision`, `Observation` | accessibility tree, boxes, layout fingerprint |
 | `e2e` | `MontrsDriver` | real browser journeys (not hermetic) |
 
 ### The harness

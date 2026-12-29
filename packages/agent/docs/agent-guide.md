@@ -55,9 +55,12 @@ missing input instead of guessing. See `docs/agent/skills.md`.
 ## Package Boundary Checks
 
 `montrs agent check` validates `[package.metadata.montrs]` in every package:
-`layer` must be `0-3`, `allowed_deps` must exist, normal `montrs-*`
-dependencies must be listed, and allowed names must be real workspace crates.
-Those checks replace prose-only dependency rules in package invariants.
+descriptions must be non-empty, `layer` must be `0-3`, `allowed_deps` must
+exist, normal `montrs-*` dependencies must be listed and may only target the
+same or a lower layer, and allowed names must be real workspace crates. It also
+keeps `docs/architecture/packages.md` and the `docs/testing/index.md` feature
+table in sync with Cargo metadata. Those checks replace prose-only dependency
+and matrix rules.
 
 ## Context Audit
 

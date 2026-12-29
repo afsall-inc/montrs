@@ -2,6 +2,7 @@
 name = "montrs-fluid"
 version = "0.1.0"
 edition = "2024"
+description = "Small particle dynamics for fluid and general simulations"
 
 [package.metadata.montrs]
 layer = "2"

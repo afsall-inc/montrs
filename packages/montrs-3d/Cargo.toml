@@ -2,6 +2,7 @@
 name = "montrs-3d"
 version = "0.1.0"
 edition = "2024"
+description = "Standalone wgpu 30 renderer and scene primitives for 3D MontRS apps"
 
 [package.metadata.montrs]
 layer = "3"

@@ -35,14 +35,19 @@ The summary groups the results by category and lists the largest files.
 
 Package boundary prose is now enforced from Cargo metadata instead of trust:
 
-- every package must declare `[package.metadata.montrs]` with `layer` (`0-3`) and
-  `allowed_deps`;
+- every package must declare a non-empty description and
+  `[package.metadata.montrs]` with `layer` (`0-3`) and `allowed_deps`;
 - every normal dependency on another `montrs-*` workspace crate must be listed
-  in `allowed_deps`;
-- every entry in `allowed_deps` must name an existing workspace package.
+  in `allowed_deps` and may only target the same or a lower layer;
+- every entry in `allowed_deps` must name an existing workspace package;
+- `docs/architecture/packages.md` must list every package at its Cargo layer
+  with a non-empty responsibility;
+- `docs/testing/index.md` must document every non-default `montrs-test`
+  feature and no stale features.
 
 `montrs agent check` reports violations. That replaces manual checking of
-"depends only on X" rules stated in package invariants.
+"depends only on X" rules stated in package invariants and keeps large mirror
+docs in sync with code.
 
 ## Workflow
 
