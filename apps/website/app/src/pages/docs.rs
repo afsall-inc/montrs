@@ -88,8 +88,9 @@ pub fn Docs() -> impl IntoView {
              packages/<pkg>/skills/<name>.toml.",
         ),
         (
-            "montrs agent context [--json] [--eval]",
-            "Measure agent-facing text and run executable-rule probes.",
+            "montrs agent context [--json] [--eval] [--max-tokens N]",
+            "Measure agent-facing text, run executable-rule probes, and \
+             enforce budgets.",
         ),
         ("montrs mcp serve", "Serve MCP tools for agent tool calls."),
         (

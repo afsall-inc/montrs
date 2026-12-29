@@ -252,35 +252,71 @@ pub async fn run(subcommand: AgentSubcommand) -> anyhow::Result<String> {
             manager.write_snapshot(&snapshot, &format)?;
             Ok(format!("Snapshot written to .agent/agent.{}", format))
         }
-        AgentSubcommand::Context { json, eval } => {
+        AgentSubcommand::Context {
+            json,
+            eval,
+            max_tokens,
+            max_unverified_tokens,
+        } => {
             let cwd = std::env::current_dir()?;
-            if eval {
+            if eval || max_unverified_tokens.is_some() {
                 let report = montrs_agent::context_eval::run_eval(&cwd);
-                if json {
-                    return Ok(serde_json::to_string_pretty(&report)?);
-                }
-                output.push_str(&format!(
-                    "Executable rule probes: {}/{}\n\n",
-                    report.executable_probes, report.total_probes
-                ));
-                for probe in &report.probes {
-                    let mark = if probe.executable { "ok" } else { "FAIL" };
-                    output.push_str(&format!(
-                        "- [{mark}] {} ({}): {}\n",
-                        probe.id, probe.source, probe.claim
+                if let Some(limit) = max_tokens
+                    && report.total_context_tokens > limit
+                {
+                    return Err(anyhow::anyhow!(
+                        "Agent context budget exceeded: {} tokens > {} limit",
+                        report.total_context_tokens,
+                        limit
                     ));
                 }
-                output.push_str(&format!(
-                    "\nVerified source tokens: ~{} of ~{} total\n",
-                    report.verified_source_tokens, report.total_context_tokens
-                ));
-                output.push_str(&format!(
-                    "Unverified context tokens: ~{}\n",
-                    report.unverified_context_tokens
-                ));
-                return Ok(output);
+                if let Some(limit) = max_unverified_tokens
+                    && report.unverified_context_tokens > limit
+                {
+                    return Err(anyhow::anyhow!(
+                        "Agent context unverified budget exceeded: {} tokens \
+                         > {} limit",
+                        report.unverified_context_tokens,
+                        limit
+                    ));
+                }
+                if eval {
+                    if json {
+                        return Ok(serde_json::to_string_pretty(&report)?);
+                    }
+                    output.push_str(&format!(
+                        "Executable rule probes: {}/{}\n\n",
+                        report.executable_probes, report.total_probes
+                    ));
+                    for probe in &report.probes {
+                        let mark = if probe.executable { "ok" } else { "FAIL" };
+                        output.push_str(&format!(
+                            "- [{mark}] {} ({}): {}\n",
+                            probe.id, probe.source, probe.claim
+                        ));
+                    }
+                    output.push_str(&format!(
+                        "\nVerified source tokens: ~{} of ~{} total\n",
+                        report.verified_source_tokens,
+                        report.total_context_tokens
+                    ));
+                    output.push_str(&format!(
+                        "Unverified context tokens: ~{}\n",
+                        report.unverified_context_tokens
+                    ));
+                    return Ok(output);
+                }
             }
             let report = montrs_agent::context::scan_context(&cwd);
+            if let Some(limit) = max_tokens
+                && report.total_approx_tokens > limit
+            {
+                return Err(anyhow::anyhow!(
+                    "Agent context budget exceeded: {} tokens > {} limit",
+                    report.total_approx_tokens,
+                    limit
+                ));
+            }
             if json {
                 return Ok(serde_json::to_string_pretty(&report)?);
             }

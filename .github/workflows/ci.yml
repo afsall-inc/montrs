@@ -34,6 +34,9 @@ jobs:
     - name: Dependency layer check
       run: cargo run --package montrs-cli -- agent deps
 
+    - name: Agent context budget
+      run: cargo run --package montrs-cli -- agent context --max-tokens 88000 --max-unverified-tokens 81000
+
     - name: Clippy
       run: cargo clippy --workspace -- -D warnings
 

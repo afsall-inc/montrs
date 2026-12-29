@@ -453,6 +453,12 @@ pub enum AgentSubcommand {
         /// Run executable-rule probes and report context coverage.
         #[arg(long)]
         eval: bool,
+        /// Fail when total agent-facing text exceeds this approximate token count.
+        #[arg(long)]
+        max_tokens: Option<usize>,
+        /// Fail when unverified agent-facing text exceeds this approximate token count.
+        #[arg(long)]
+        max_unverified_tokens: Option<usize>,
     },
     /// List, inspect, and run typed executable skills.
     Skills {
@@ -916,6 +922,23 @@ fn is_no_agent_command(cmd: &str) -> bool {
 
 /// Main entry point for the CLI, handling both standalone and cargo subcommand modes.
 pub fn main_entry() {
+    let builder = std::thread::Builder::new()
+        .name("montrs-cli".to_string())
+        .stack_size(32 * 1024 * 1024);
+    match builder.spawn(run_main) {
+        Ok(handle) => {
+            if handle.join().is_err() {
+                std::process::exit(101);
+            }
+        }
+        Err(error) => {
+            eprintln!("Failed to start MontRS CLI thread: {error}");
+            std::process::exit(1);
+        }
+    }
+}
+
+fn run_main() {
     let args: Vec<String> = std::env::args().collect();
 
     // Agent: Autogenerate .agent folder on every CLI interaction (even before parsing)

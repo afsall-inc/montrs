@@ -11,6 +11,7 @@ montrs agent context
 montrs agent context --json
 montrs agent context --eval
 montrs agent context --eval --json
+montrs agent context --max-tokens 88000 --max-unverified-tokens 81000
 ```
 
 `--eval` runs the executable-rule probe suite: each probe applies a compliant
@@ -19,6 +20,10 @@ the second. Current probes cover package boundaries, layer hierarchy, package
 descriptions, package-matrix and testing-feature doc mirrors, and skill
 manifests. The report also shows which context sources have enforced rules and
 how many tokens live in verified vs unverified text.
+
+`--max-tokens` and `--max-unverified-tokens` make the command a CI gate: it
+exits non-zero when either approximate token count exceeds the limit. CI runs
+the gate with the current thresholds in `.github/workflows/ci.yml`.
 
 The command scans the repository and reports every agent-facing text source:
 
