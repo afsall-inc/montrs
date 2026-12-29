@@ -61,3 +61,11 @@ impl Loader for MyLoader {
 ```
 
 This metadata is picked up by `montrs-agent` and exposed to agents, allowing them to understand the *intent* and *contract* of the code without reading the entire implementation.
+
+---
+
+## Renderer Direction
+
+The cross-platform rendering decision (custom `Renderer` trait with `tiny-skia`
+reference and optional `wgpu`, Leptos as web adapter) is recorded in
+[ADR 0001](adr-0001-renderer.md).

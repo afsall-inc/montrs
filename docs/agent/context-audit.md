@@ -11,7 +11,7 @@ montrs agent context
 montrs agent context --json
 montrs agent context --eval
 montrs agent context --eval --json
-montrs agent context --max-tokens 88000 --max-unverified-tokens 81000
+montrs agent context --max-tokens 89000 --max-unverified-tokens 82000
 ```
 
 `--eval` runs the executable-rule probe suite: each probe applies a compliant
