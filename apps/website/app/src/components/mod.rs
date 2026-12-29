@@ -11,8 +11,8 @@ pub mod theme_customizer;
 pub mod ui;
 pub mod ui_subnav;
 
-pub use footer::SiteFooter;
-pub use header::SiteHeader;
+pub use footer::{Footer, Footer as SiteFooter};
+pub use header::{Header, Header as SiteHeader};
 pub use nav::NavLink;
 pub use reveal::RevealOnScroll;
 pub use theme_customizer::ThemeCustomizer;

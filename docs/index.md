@@ -14,10 +14,17 @@ Welcome to the MontRS documentation. This folder contains deep-dive guides for b
 - [ORM Layer](orm/index.md) - Working with databases.
 - [ORM Backends](orm/backends.md) - Supported databases.
 - [Testing](testing/index.md) - Writing deterministic tests.
+- [Deterministic Test Fabric](testing/index.md#the-deterministic-test-fabric) - Test every layer in-process: APIs, DB, UI, layout/overflow, motion, targets.
+- [Responsive Testing](testing/responsive.md) - Exact-pixel sweep, device catalog, and container queries.
+- [Deterministic Regression CI](testing/regression.md) - `montrs verify`, baseline gating, and self-checks.
+- [Agent Vision & 3D](testing/simulation.md) - A11y trees, wireframe projection, and effect inspection without a GPU.
+- [Mock Data & Traffic](testing/mocks.md) - Multi-cultural datasets, in-process load testing, and fuzzing.
 - [Benchmarking](testing/benchmarking.md) - Measuring performance.
 - [Hot Reload & Hot Patching](tooling/hot-reload.md) - The live dev loop.
 - [Operating Profiles](tooling/profiles.md) - Development vs production mode and the `MONTRS_MODE` switch.
 - [Desktop](platforms/desktop.md) & [Mobile](platforms/mobile.md) - Native shells around the same client bundle.
+- [Incremental Builds](tooling/incremental-builds.md) - Content-addressed caching for build steps.
+- [The Task Graph](tooling/task-graph.md) - Dependencies, run caching, and `--affected`.
 - [Deployment](community/deployment.md) - Shipping to production.
 
 ### For Framework Contributors

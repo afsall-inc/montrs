@@ -28,8 +28,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-//! Persistent sticky sub-navigation for the `/ui` section: one-click links to
-//! every UI subpage, so you never need the header dropdown.
+//! Persistent sub-navigation for the `/ui` section: breadcrumbs + one-click
+//! links to every UI subpage, so you never need the header dropdown.
 
 use leptos::prelude::*;
 use leptos_router::hooks::{use_location, use_navigate};
@@ -68,17 +68,9 @@ pub fn UiSubNav() -> impl IntoView {
 
     view! {
         <Show when=move || visible()>
-            <div class="sticky top-14 z-40 border-b border-border/60 bg-background/80 backdrop-blur-xl">
-                <nav
-                    class="page-container flex justify-center py-2"
-                    aria-label="UI sections"
-                >
-                    <FloatingTabBar
-                        items=items.clone()
-                        active=path
-                        on_select=on_select
-                        sticky=false
-                    />
+            <div class="sticky top-14 z-40 w-full border-b border-border/40 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+                <nav class="page-container py-2" aria-label="UI sections">
+                    <FloatingTabBar sticky=false items=items.clone() active=path on_select=on_select />
                 </nav>
             </div>
         </Show>
