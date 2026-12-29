@@ -16,7 +16,9 @@
 //! fixture is rejected. The report also measures how many context tokens live
 //! in sources that have at least one enforced rule.
 
-use crate::{context::scan_context, package_rules, skills::load_skill};
+use crate::{
+    context::scan_context, doc_rules, package_rules, skills::load_skill,
+};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeSet,
@@ -30,6 +32,8 @@ static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
 #[serde(rename_all = "kebab-case")]
 pub enum ProbeKind {
     PackageRules,
+    PackageMatrix,
+    TestingFeatures,
     Skills,
 }
 
@@ -191,6 +195,142 @@ pub fn probes() -> Vec<RuleProbeSpec> {
     });
 
     list.push(RuleProbeSpec {
+        id: "package-description-required",
+        source: "docs/agent/context-audit.md",
+        claim: "every package declares a non-empty description",
+        kind: ProbeKind::PackageRules,
+        compliant: vec![platform()],
+        violating: vec![fixture(
+            "packages/platform/Cargo.toml",
+            "[package]\nname = \"montrs-platform\"\nversion = \
+             \"0.1.0\"\n\n[package.metadata.montrs]\nlayer = \
+             \"0\"\nallowed_deps = []\n",
+        )],
+    });
+
+    list.push(RuleProbeSpec {
+        id: "layer-hierarchy",
+        source: "docs/architecture/packages.md",
+        claim: "a package may only depend on the same or a lower layer",
+        kind: ProbeKind::PackageRules,
+        compliant: vec![
+            fixture(
+                "packages/base/Cargo.toml",
+                manifest("montrs-base", "1", &[], &[]),
+            ),
+            fixture(
+                "packages/feature/Cargo.toml",
+                manifest(
+                    "montrs-feature",
+                    "2",
+                    &["montrs-base"],
+                    &["montrs-base"],
+                ),
+            ),
+        ],
+        violating: vec![
+            fixture(
+                "packages/base/Cargo.toml",
+                manifest("montrs-base", "2", &[], &[]),
+            ),
+            fixture(
+                "packages/feature/Cargo.toml",
+                manifest(
+                    "montrs-feature",
+                    "1",
+                    &["montrs-base"],
+                    &["montrs-base"],
+                ),
+            ),
+        ],
+    });
+
+    let matrix_header = "| Package | Layer | Responsibility |\n|---|---|---|\n";
+    let matrix_compliant = format!(
+        "{matrix_header}| `montrs-platform` | 0 | Platform abstraction |\n"
+    );
+    let matrix_missing = matrix_header.to_string();
+    let matrix_wrong_layer = format!(
+        "{matrix_header}| `montrs-platform` | 2 | Platform abstraction |\n"
+    );
+
+    list.push(RuleProbeSpec {
+        id: "package-matrix-complete",
+        source: "docs/architecture/packages.md",
+        claim: "every workspace package appears in the package matrix",
+        kind: ProbeKind::PackageMatrix,
+        compliant: vec![
+            platform(),
+            fixture("docs/architecture/packages.md", matrix_compliant.clone()),
+        ],
+        violating: vec![
+            platform(),
+            fixture("docs/architecture/packages.md", matrix_missing),
+        ],
+    });
+
+    list.push(RuleProbeSpec {
+        id: "package-matrix-layer-matches",
+        source: "docs/architecture/packages.md",
+        claim: "the package matrix layer matches Cargo metadata",
+        kind: ProbeKind::PackageMatrix,
+        compliant: vec![
+            platform(),
+            fixture("docs/architecture/packages.md", matrix_compliant),
+        ],
+        violating: vec![
+            platform(),
+            fixture("docs/architecture/packages.md", matrix_wrong_layer),
+        ],
+    });
+
+    let test_manifest = "[package]\nname = \"montrs-test\"\nversion = \
+                         \"0.1.0\"\ndescription = \"test \
+                         package\"\n\n[features]\ndefault = []\nhttp = \
+                         []\nfuzz = []\n";
+    let testing_header = "| Feature | Adds | What it tests |\n|---|---|---|\n";
+    let testing_compliant = format!(
+        "{testing_header}| `http` | client | requests |\n| `fuzz` | proptest \
+         | fuzzing |\n"
+    );
+    let testing_missing =
+        format!("{testing_header}| `http` | client | requests |\n");
+    let testing_stale = format!(
+        "{testing_header}| `http` | client | requests |\n| `fuzz` | proptest \
+         | fuzzing |\n| `ghost` | nothing | stale |\n"
+    );
+
+    list.push(RuleProbeSpec {
+        id: "testing-features-documented",
+        source: "docs/testing/index.md",
+        claim: "every non-default montrs-test feature is documented",
+        kind: ProbeKind::TestingFeatures,
+        compliant: vec![
+            fixture("packages/test/Cargo.toml", test_manifest),
+            fixture("docs/testing/index.md", testing_compliant.clone()),
+        ],
+        violating: vec![
+            fixture("packages/test/Cargo.toml", test_manifest),
+            fixture("docs/testing/index.md", testing_missing),
+        ],
+    });
+
+    list.push(RuleProbeSpec {
+        id: "testing-doc-features-exist",
+        source: "docs/testing/index.md",
+        claim: "documented montrs-test features exist in Cargo metadata",
+        kind: ProbeKind::TestingFeatures,
+        compliant: vec![
+            fixture("packages/test/Cargo.toml", test_manifest),
+            fixture("docs/testing/index.md", testing_compliant),
+        ],
+        violating: vec![
+            fixture("packages/test/Cargo.toml", test_manifest),
+            fixture("docs/testing/index.md", testing_stale),
+        ],
+    });
+
+    list.push(RuleProbeSpec {
         id: "skills-reject-unknown-fields",
         source: "docs/agent/skills.md",
         claim: "unknown fields are rejected",
@@ -291,6 +431,12 @@ fn evaluate_fixture(kind: ProbeKind, files: &[FixtureFile]) -> bool {
     }
     let result = match kind {
         ProbeKind::PackageRules => package_rules::check(&dir).is_empty(),
+        ProbeKind::PackageMatrix => {
+            doc_rules::check_package_matrix(&dir).is_empty()
+        }
+        ProbeKind::TestingFeatures => {
+            doc_rules::check_testing_features(&dir).is_empty()
+        }
         ProbeKind::Skills => {
             let manifests: Vec<_> = files
                 .iter()
@@ -382,6 +528,16 @@ mod tests {
             report
                 .verified_sources
                 .contains(&"docs/agent/skills.md".to_string())
+        );
+        assert!(
+            report
+                .verified_sources
+                .contains(&"docs/architecture/packages.md".to_string())
+        );
+        assert!(
+            report
+                .verified_sources
+                .contains(&"docs/testing/index.md".to_string())
         );
         assert!(report.verified_source_tokens > 0);
         assert!(report.total_context_tokens >= report.verified_source_tokens);

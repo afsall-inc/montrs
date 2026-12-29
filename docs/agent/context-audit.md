@@ -15,7 +15,9 @@ montrs agent context --eval --json
 
 `--eval` runs the executable-rule probe suite: each probe applies a compliant
 and a violating fixture and requires the check to accept the first and reject
-the second. The report also shows which context sources have enforced rules and
+the second. Current probes cover package boundaries, layer hierarchy, package
+descriptions, package-matrix and testing-feature doc mirrors, and skill
+manifests. The report also shows which context sources have enforced rules and
 how many tokens live in verified vs unverified text.
 
 The command scans the repository and reports every agent-facing text source:
