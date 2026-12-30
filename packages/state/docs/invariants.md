@@ -6,6 +6,7 @@
 ## Invariants
 - The core package must not depend on the DOM, browser APIs, or a renderer.
 - State transitions are explicit and deterministic.
+- Guards run before any action; action order is exit state, transition, entry state.
 - Invalid transitions return structured errors; they must not panic.
 - History is bounded by configuration.
 - Leptos integration is optional and must not define the core model.
