@@ -82,14 +82,19 @@ fn render_demo_card(demo: &'static DemoData) -> impl IntoView {
 
     view! {
         <article class="showcase-card flex flex-col overflow-hidden">
-            <div class="flex aspect-[3/2] items-center justify-center border-b border-border/60 bg-[radial-gradient(circle_at_50%_25%,rgba(59,130,246,0.16),transparent_65%)] p-3">
+            <div class="demo-viewer relative aspect-[3/2] overflow-hidden border-b border-border/60 bg-[radial-gradient(circle_at_50%_25%,rgba(59,130,246,0.16),transparent_65%)]">
                 <img
                     src=preview
                     alt=format!("{} 3D preview", demo.title)
-                    class="h-full w-full object-contain"
+                    class="demo-preview absolute inset-0 h-full w-full object-contain p-3"
                     loading="lazy"
                     decoding="async"
                 />
+                <div
+                    class="absolute inset-0"
+                    data-3d-viewer="true"
+                    data-src=format!("/demos/{}.json", id)
+                ></div>
             </div>
             <div class="flex flex-1 flex-col p-5">
                 <div class="flex flex-wrap items-start justify-between gap-2">
@@ -133,6 +138,41 @@ fn render_demo_card(demo: &'static DemoData) -> impl IntoView {
                         inner_html=source_html
                     />
                 </div>
+            </div>
+        </article>
+    }
+}
+
+fn render_pelican_card() -> impl IntoView {
+    view! {
+        <article class="showcase-card mb-10 overflow-hidden">
+            <div class="demo-viewer relative aspect-video overflow-hidden border-b border-border/60 bg-[radial-gradient(circle_at_50%_25%,rgba(34,211,238,0.18),transparent_65%)]">
+                <div class="viewer-fallback absolute inset-0 flex flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
+                    <span class="font-mono text-primary">"3D scene"</span>
+                    <span>"Pelican riding a bike — loading WebGL…"</span>
+                </div>
+                <div
+                    class="absolute inset-0"
+                    data-3d-viewer="true"
+                    data-scene="pelican"
+                ></div>
+            </div>
+            <div class="flex flex-col gap-2 p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-xl font-semibold">"Pelican Riding a Bike"</h2>
+                        <p class="font-mono text-xs text-primary">"pelican_on_bike"</p>
+                    </div>
+                    <span class="rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] uppercase tracking-wide text-primary">
+                        "Interactive 3D video"
+                    </span>
+                </div>
+                <p class="max-w-3xl text-sm text-muted-foreground">
+                    "A procedurally animated 3D scene: a pelican pedals a bicycle with "
+                    "spinning wheels, moving legs, a bobbing body, and a moving road. "
+                    "Drag to orbit, right-drag to pan, wheel to zoom, or use arrows/WASD. "
+                    "Press Record video to capture a WebM clip."
+                </p>
             </div>
         </article>
     }
@@ -187,9 +227,14 @@ pub fn Demos() -> impl IntoView {
                     "."
                 </p>
                 <p class="mt-2 max-w-3xl text-xs text-muted-foreground">
-                    "Every preview is rendered from the generated mesh, and the stats and export sizes are recomputed from the geometry produced by the script shown on each card."
+                    "Each preview is a live WebGL object you can orbit, pan, zoom, and spin. "
+                    "Drag, use the mouse wheel, or focus the canvas and use arrows/WASD; the SVG "
+                    "is only a no-WebGL fallback. Stats and export sizes are recomputed from the "
+                    "geometry produced by the script shown on each card."
                 </p>
             </div>
+
+            {render_pelican_card()}
 
             <div class="mb-6 flex flex-wrap gap-2">
                 {groups

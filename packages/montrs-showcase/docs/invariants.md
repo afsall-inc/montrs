@@ -2,7 +2,8 @@
 
 ## 1. Responsibility
 `montrs-showcase` defines 3D modeling demos built entirely with MontRS's own
-crates, and generates static demo data and previews for the website.
+crates, and generates static demo data, SVG fallbacks, and triangle-mesh JSON
+for the website's interactive WebGL viewer.
 
 ## 2. Invariants
 - **Own Kernel Only**: Demos must be constructed with `montrs-modeling`,
@@ -17,7 +18,8 @@ crates, and generates static demo data and previews for the website.
   deterministic and committed under `apps/website`.
 
 ## 3. Boundary Definitions
-- **In-Scope**: Demo scripts/profiles, mesh construction, statistics, preview
-  SVG rendering, website data and asset generation.
+- **In-Scope**: Demo scripts/profiles, mesh construction, statistics, SVG
+  fallback rendering, triangle-mesh JSON for WebGL, website data and asset
+  generation.
 - **Out-of-Scope**: Website UI components, runtime page rendering, geometry
   kernel algorithms (owned by `montrs-*` library crates).

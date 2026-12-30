@@ -1,7 +1,8 @@
-//! Generate the website's static demo data and preview SVGs.
+//! Generate the website's static demo data, preview SVGs, and mesh JSON.
 
+use montrs_modeling::{PolyMesh, Vec3};
 use montrs_showcase::all_demos;
-use std::{fs, path::PathBuf};
+use std::{fmt::Write as _, fs, path::PathBuf};
 
 fn main() {
     if let Err(err) = run() {
@@ -12,6 +13,55 @@ fn main() {
 
 fn push_field(out: &mut String, name: &str, value: &str) {
     out.push_str(&format!("        {name}: {value},\n"));
+}
+
+fn write_mesh_json(mesh: &PolyMesh, path: &PathBuf) -> Result<(), String> {
+    let mut positions = String::new();
+    let mut normals = String::new();
+    let mut first = true;
+    for face in &mesh.faces {
+        let verts = &face.verts;
+        if verts.len() < 3 {
+            continue;
+        }
+        for i in 1..verts.len() - 1 {
+            let a = mesh.verts.get(verts[0]).copied().unwrap_or(Vec3::ZERO);
+            let b = mesh.verts.get(verts[i]).copied().unwrap_or(Vec3::ZERO);
+            let c = mesh.verts.get(verts[i + 1]).copied().unwrap_or(Vec3::ZERO);
+            let mut normal = (b - a).cross(c - a);
+            normal = if normal.len_sq() > 1e-18 {
+                normal.normalized()
+            } else {
+                Vec3::ZERO
+            };
+            for vertex in [a, b, c] {
+                if !first {
+                    positions.push(',');
+                    normals.push(',');
+                }
+                first = false;
+                write!(
+                    &mut positions,
+                    "{:.4},{:.4},{:.4}",
+                    vertex.x, vertex.y, vertex.z
+                )
+                .map_err(|e| e.to_string())?;
+                write!(
+                    &mut normals,
+                    "{:.4},{:.4},{:.4}",
+                    normal.x, normal.y, normal.z
+                )
+                .map_err(|e| e.to_string())?;
+            }
+        }
+    }
+    let mut out = String::with_capacity(positions.len() + normals.len() + 64);
+    out.push_str("{\"positions\":[");
+    out.push_str(&positions);
+    out.push_str("],\"normals\":[");
+    out.push_str(&normals);
+    out.push_str("]}");
+    fs::write(path, out.as_bytes()).map_err(|e| e.to_string())
 }
 
 fn run() -> Result<(), String> {
@@ -61,6 +111,8 @@ fn run() -> Result<(), String> {
         let file_name = format!("{}.svg", demo.id);
         fs::write(assets_dir.join(&file_name), demo.preview.as_bytes())
             .map_err(|e| e.to_string())?;
+        let mesh_file = format!("{}.json", demo.id);
+        write_mesh_json(&demo.mesh, &assets_dir.join(&mesh_file))?;
         let preview = format!("/demos/{file_name}");
         out.push_str("    DemoData {\n");
         push_field(&mut out, "id", &format!("{:?}", demo.id));
