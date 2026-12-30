@@ -1,7 +1,7 @@
 //! Generate the website's static demo data, preview SVGs, and mesh JSON.
 
 use montrs_modeling::{PolyMesh, Vec3};
-use montrs_showcase::all_demos;
+use montrs_showcase::{PELICAN_PIPE_SOURCE, all_demos, pelican_rust_source};
 use std::{fmt::Write as _, fs, path::PathBuf};
 
 fn main() {
@@ -13,6 +13,11 @@ fn main() {
 
 fn push_field(out: &mut String, name: &str, value: &str) {
     out.push_str(&format!("        {name}: {value},\n"));
+}
+
+fn view_space(v: Vec3) -> Vec3 {
+    // Modeling meshes are Z-up; the WebGL viewer is Y-up.
+    Vec3::new(v.x, v.z, -v.y)
 }
 
 fn write_mesh_json(mesh: &PolyMesh, path: &PathBuf) -> Result<(), String> {
@@ -35,6 +40,8 @@ fn write_mesh_json(mesh: &PolyMesh, path: &PathBuf) -> Result<(), String> {
                 Vec3::ZERO
             };
             for vertex in [a, b, c] {
+                let vertex = view_space(vertex);
+                let normal = view_space(normal);
                 if !first {
                     positions.push(',');
                     normals.push(',');
@@ -130,7 +137,17 @@ fn run() -> Result<(), String> {
         push_field(&mut out, "step_bytes", &demo.stats.step_bytes.to_string());
         out.push_str("    },\n");
     }
-    out.push_str("];\n");
+    out.push_str("];\n\n");
+    out.push_str(
+        "pub struct PelicanData {\n    pub pipe: &'static str,\n    pub rust: \
+         &'static str,\n}\n\n",
+    );
+    out.push_str(&format!(
+            "pub static PELICAN: PelicanData = PelicanData {{\n    pipe: \
+             {:?},\n    rust: {:?},\n}};\n",
+        PELICAN_PIPE_SOURCE,
+        pelican_rust_source()
+    ));
 
     fs::write(&data_path, out.as_bytes()).map_err(|e| e.to_string())?;
     println!(

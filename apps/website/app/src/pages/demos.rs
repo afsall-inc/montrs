@@ -30,8 +30,8 @@
 
 use crate::{
     copy::CopyButton,
-    demos_data::{DEMOS, DemoData},
-    highlight::highlight_pipe,
+    demos_data::{DEMOS, DemoData, PELICAN},
+    highlight::{highlight_pipe, highlight_rust, strip_license},
 };
 use leptos::prelude::*;
 
@@ -144,6 +144,12 @@ fn render_demo_card(demo: &'static DemoData) -> impl IntoView {
 }
 
 fn render_pelican_card() -> impl IntoView {
+    let code_tab = RwSignal::new("pipe".to_string());
+    let pipe_source = PELICAN.pipe.to_string();
+    let rust_source = strip_license(PELICAN.rust).to_string();
+    let pipe_html = highlight_pipe(&pipe_source);
+    let rust_html = highlight_rust(&rust_source);
+
     view! {
         <article class="showcase-card mb-10 overflow-hidden">
             <div class="demo-viewer relative aspect-video overflow-hidden border-b border-border/60 bg-[radial-gradient(circle_at_50%_25%,rgba(34,211,238,0.18),transparent_65%)]">
@@ -173,6 +179,61 @@ fn render_pelican_card() -> impl IntoView {
                     "Drag to orbit, right-drag to pan, wheel to zoom, or use arrows/WASD. "
                     "Press Record video to capture a WebM clip."
                 </p>
+                <div class="mt-3 flex flex-wrap items-center gap-2">
+                    <button
+                        type="button"
+                        class=move || {
+                            if code_tab.get() == "pipe" {
+                                "rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
+                            } else {
+                                "rounded-md border border-border px-3 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+                            }
+                        }
+                        on:click=move |_| code_tab.set("pipe".to_string())
+                    >"Pipe"</button>
+                    <button
+                        type="button"
+                        class=move || {
+                            if code_tab.get() == "rust" {
+                                "rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
+                            } else {
+                                "rounded-md border border-border px-3 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+                            }
+                        }
+                        on:click=move |_| code_tab.set("rust".to_string())
+                    >"MontRS Rust"</button>
+                    <span class="text-[11px] text-muted-foreground">
+                        "The animated viewer adds transforms; the code shows the static scene construction."
+                    </span>
+                </div>
+                <Show when=move || code_tab.get() == "pipe">
+                    <div class="code-window mt-3">
+                        <div class="code-window-bar">
+                            <span class="traffic-light traffic-light-red" />
+                            <span class="traffic-light traffic-light-yellow" />
+                            <span class="traffic-light traffic-light-green" />
+                            <span class="code-window-tab">"Pipe"</span>
+                            <span class="ml-auto">
+                                <CopyButton text=pipe_source.clone() label="Copy" />
+                            </span>
+                        </div>
+                        <pre class="code-window-body text-left text-[11px] leading-relaxed" inner_html=pipe_html.clone() />
+                    </div>
+                </Show>
+                <Show when=move || code_tab.get() == "rust">
+                    <div class="code-window mt-3">
+                        <div class="code-window-bar">
+                            <span class="traffic-light traffic-light-red" />
+                            <span class="traffic-light traffic-light-yellow" />
+                            <span class="traffic-light traffic-light-green" />
+                            <span class="code-window-tab">"Rust"</span>
+                            <span class="ml-auto">
+                                <CopyButton text=rust_source.clone() label="Copy" />
+                            </span>
+                        </div>
+                        <pre class="code-window-body text-left text-[11px] leading-relaxed" inner_html=rust_html.clone() />
+                    </div>
+                </Show>
             </div>
         </article>
     }

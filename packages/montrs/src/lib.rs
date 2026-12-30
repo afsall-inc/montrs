@@ -34,6 +34,8 @@
 pub use montrs_3d as three_d;
 #[cfg(feature = "cad")]
 pub use montrs_cad as cad;
+#[cfg(feature = "cli")]
+pub use montrs_cli as cli;
 #[cfg(feature = "command")]
 pub use montrs_command as command;
 #[cfg(feature = "content")]
@@ -65,6 +67,7 @@ pub use montrs_modeling as modeling;
 pub use montrs_motion as motion;
 #[cfg(feature = "orm")]
 pub use montrs_orm as orm;
+pub use montrs_platform as platform;
 #[cfg(feature = "print")]
 pub use montrs_print as print;
 #[cfg(feature = "renderer")]

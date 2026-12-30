@@ -241,8 +241,8 @@
         var p1 = (j / seg) * Math.PI * 2;
         var p2 = ((j + 1) / seg) * Math.PI * 2;
         var a = p(t1, p1), b = p(t2, p1), c = p(t2, p2), d = p(t1, p2);
-        if (i > 0) tri(a, b, c);
-        if (i < rings - 1) tri(a, c, d);
+        if (i < rings - 1) tri(a, b, c);
+        if (i > 0) tri(a, c, d);
       }
     }
     return { positions: positions, normals: normals };
@@ -716,8 +716,10 @@
     if (this.scene === "pelican") {
       this.makePrims();
       this.buildPelican();
+      this.updatePelican(performance.now());
       this.markReady();
-      this.dirty = true;
+      this.render();
+      this.dirty = false;
       return;
     }
     if (!this.src) return;
@@ -779,7 +781,8 @@
         gl.bufferData(gl.ARRAY_BUFFER, grid, gl.STATIC_DRAW);
         self.gridCount = grid.length / 3;
         self.markReady();
-        self.dirty = true;
+        self.render();
+        self.dirty = false;
       })
       .catch(function (err) {
         self.host.classList.add("viewer-unavailable");
@@ -788,9 +791,11 @@
   };
 
   Viewer3D.prototype.addPelicanPart = function (primName, color, model, bob) {
-    var part = { prim: this.prims[primName], color: color, model: model };
+    var partModel =
+      bob && this.pelicanLift ? m4Mul(this.pelicanLift, model) : model;
+    var part = { prim: this.prims[primName], color: color, model: partModel };
     this.parts.push(part);
-    if (bob) this.pelicanParts.push({ part: part, base: model });
+    if (bob) this.pelicanParts.push({ part: part, base: partModel });
     return part;
   };
 
@@ -802,10 +807,11 @@
     var self = this;
     this.parts = [];
     this.pelicanParts = [];
+    this.pelicanLift = m4Translate(-0.1, 0.22, 0);
     this.wheelGroups = [];
     this.crankParts = [];
     this.dashParts = [];
-    this.hips = [[-0.12, 1.72, -0.25], [-0.12, 1.72, 0.25]];
+    this.hips = [[-0.22, 1.94, -0.25], [-0.22, 1.94, 0.25]];
     this.legUpper = [];
     this.legLower = [];
     this.feet = [];
@@ -829,26 +835,52 @@
     var handleCenter = [0.7, 1.72, 0];
     this.bb = bb;
 
-    // Bike frame and cockpit
-    this.addTube("cylinder", frame, rearHub, bb, 0.028);
-    this.addTube("cylinder", frame, rearHub, seat, 0.024);
-    this.addTube("cylinder", frame, bb, seat, 0.028);
+    // Bike frame and cockpit. Rear stays and fork are paired outside the tire
+    // thickness so no tube passes through a wheel.
+    var side = 0.11;
+    function sidePoint(point, z) {
+      return [point[0], point[1], z];
+    }
+    this.addTube("cylinder", frame, sidePoint(rearHub, -side), sidePoint(bb, -side), 0.026);
+    this.addTube("cylinder", frame, sidePoint(rearHub, side), sidePoint(bb, side), 0.026);
+    this.addTube("cylinder", frame, sidePoint(rearHub, -side), sidePoint(seat, -0.06), 0.024);
+    this.addTube("cylinder", frame, sidePoint(rearHub, side), sidePoint(seat, 0.06), 0.024);
+    this.addTube("cylinder", frame, bb, seat, 0.03);
     this.addTube("cylinder", frame, seat, headTop, 0.03);
     this.addTube("cylinder", frame, bb, headBottom, 0.03);
-    this.addTube("cylinder", frame, headBottom, headTop, 0.03);
+    this.addTube("cylinder", frame, headBottom, headTop, 0.045);
     this.addTube("cylinder", frame, headTop, handleCenter, 0.026);
-    this.addTube("cylinder", frame, frontHub, headBottom, 0.026);
-    this.addTube("cylinder", saddle, [handleCenter[0], handleCenter[1], -0.38], 0.022);
-    this.addTube("cylinder", saddle, [handleCenter[0], handleCenter[1], 0.38], 0.022);
-    this.addPelicanPart("box", saddle, m4Mul(m4Translate(-0.4, 1.55, 0), m4Scale(0.38, 0.07, 0.2)));
+    this.addTube("cylinder", frame, sidePoint(frontHub, -side), sidePoint(headBottom, -0.06), 0.026);
+    this.addTube("cylinder", frame, sidePoint(frontHub, side), sidePoint(headBottom, 0.06), 0.026);
+    this.addTube("cylinder", frame, sidePoint(headBottom, -side), sidePoint(headBottom, side), 0.035);
+    this.addTube("cylinder", frame, [handleCenter[0], handleCenter[1], -0.38], [handleCenter[0], handleCenter[1], 0.38], 0.03);
+    this.addTube("cylinder", frame, seat, [-0.4, 1.55, 0], 0.03);
+    this.addPelicanPart("box", saddle, m4Mul(m4Translate(-0.4, 1.55, 0), m4Scale(0.42, 0.08, 0.22)));
     // grips
     this.addPelicanPart("cylinder", saddle, m4Mul(
       m4Translate(handleCenter[0], handleCenter[1], -0.38),
-      m4Mul(m4RotateX(Math.PI / 2), m4Scale(0.04, 0.14, 0.04))
+      m4Mul(m4RotateX(Math.PI / 2), m4Scale(0.05, 0.16, 0.05))
     ));
     this.addPelicanPart("cylinder", saddle, m4Mul(
       m4Translate(handleCenter[0], handleCenter[1], 0.38),
-      m4Mul(m4RotateX(Math.PI / 2), m4Scale(0.04, 0.14, 0.04))
+      m4Mul(m4RotateX(Math.PI / 2), m4Scale(0.05, 0.16, 0.05))
+    ));
+    // headlight housing and lens
+    this.addPelicanPart("cylinder", saddle, m4Mul(
+      m4Translate(0.82, 1.5, 0),
+      m4Mul(m4RotateZ(Math.PI / 2), m4Scale(0.09, 0.16, 0.09))
+    ));
+    this.addPelicanPart("sphere", [1.0, 0.93, 0.45], m4Mul(
+      m4Translate(0.91, 1.5, 0),
+      m4Scale(0.08, 0.08, 0.08)
+    ));
+    // chain runs outside the rear tire, with a rear sprocket
+    var chain = [0.2, 0.22, 0.28];
+    this.addTube("cylinder", chain, [bb[0], bb[1] + 0.15, 0.12], [rearHub[0], rearHub[1] + 0.09, 0.12], 0.012);
+    this.addTube("cylinder", chain, [bb[0], bb[1] - 0.15, 0.12], [rearHub[0], rearHub[1] - 0.09, 0.12], 0.012);
+    this.addPelicanPart("cylinder", chain, m4Mul(
+      m4Translate(rearHub[0], rearHub[1], 0.12),
+      m4Mul(m4RotateX(Math.PI / 2), m4Scale(0.08, 0.04, 0.08))
     ));
 
     // Wheels: torus + spokes + hub, local in XY plane, rotate around Z.
@@ -889,8 +921,8 @@
       group.parts.push({ part: hub, local: m4Mul(m4RotateX(Math.PI / 2), m4Scale(0.06, 0.12, 0.06)) });
       self.wheelGroups.push(group);
     }
-    addWheel(rearHub, -1);
-    addWheel(frontHub, -1);
+    addWheel(rearHub, 1);
+    addWheel(frontHub, 1);
 
     // Crank / chainring group around bottom bracket.
     var chainringMesh = self.prims.pelicanChainring;
@@ -900,7 +932,7 @@
     }
     var chainPart = { prim: chainringMesh, color: rim, model: m4Identity() };
     self.parts.push(chainPart);
-    this.crankParts.push({ part: chainPart, local: m4Identity() });
+    this.crankParts.push({ part: chainPart, local: m4Translate(0, 0, 0.12) });
     var armR = { prim: self.prims.cylinder, color: rim, model: m4Identity() };
     self.parts.push(armR);
     this.crankParts.push({ part: armR, local: boneMatrix([0, 0, -0.18], [0.22, 0, -0.18], 0.022) });
@@ -944,9 +976,9 @@
     ), true);
     this.addPelicanPart("sphere", black, m4Mul(m4Translate(0.68, 2.82, -0.23), m4Scale(0.05, 0.05, 0.05)), true);
     this.addPelicanPart("sphere", black, m4Mul(m4Translate(0.68, 2.82, 0.23), m4Scale(0.05, 0.05, 0.05)), true);
-    // arms to handlebars
-    this.addTube("cylinder", white, [0.15, 2.05, -0.48], [0.68, 1.76, -0.36], 0.075, true);
-    this.addTube("cylinder", white, [0.15, 2.05, 0.48], [0.68, 1.76, 0.36], 0.075, true);
+    // arms to handlebars (shoulders lifted with the pelican, grips stay on the bike)
+    this.addTube("cylinder", white, [0.05, 2.27, -0.48], [0.68, 1.76, -0.36], 0.075);
+    this.addTube("cylinder", white, [0.05, 2.27, 0.48], [0.68, 1.76, 0.36], 0.075);
 
     // Legs and feet (dynamic).
     for (var i = 0; i < 2; i++) {
@@ -966,11 +998,11 @@
       this.dashParts.push({ part: dash, x: -4 + d * 0.9, z: d % 2 === 0 ? -1.0 : 1.0 });
     }
 
-    this.cam.target = [0, 1.3, 0];
-    this.cam.dist = 4.9;
+    this.cam.target = [0, 1.45, 0];
+    this.cam.dist = 5.2;
     this.cam.minDist = 1.5;
     this.cam.maxDist = 16;
-    this.home = { yaw: 0.7, pitch: 0.24, dist: 4.9, target: [0, 1.3, 0] };
+    this.home = { yaw: 0.7, pitch: 0.24, dist: 5.2, target: [0, 1.45, 0] };
     this.autoRotate = true;
     this.spinBtn.textContent = "Spin on";
 
@@ -998,7 +1030,7 @@
 
   Viewer3D.prototype.updatePelican = function (now) {
     var t = (now - this.startTime) * 0.001;
-    var wheelAngle = -t * 3.4;
+    var wheelAngle = -t * 3.1;
     for (var w = 0; w < this.wheelGroups.length; w++) {
       var group = this.wheelGroups[w];
       var base = m4Translate(group.center[0], group.center[1], group.center[2]);
@@ -1008,7 +1040,7 @@
         item.part.model = m4Mul(base, m4Mul(rot, item.local));
       }
     }
-    var crankAngle = t * 2.6;
+    var crankAngle = -t * 2.6;
     var bbBase = m4Translate(this.bb[0], this.bb[1], this.bb[2]);
     var crankRot = m4RotateZ(crankAngle);
     for (var c = 0; c < this.crankParts.length; c++) {
