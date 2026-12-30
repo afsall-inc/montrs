@@ -268,6 +268,18 @@ pub enum Commands {
         #[command(subcommand)]
         subcommand: McpSubcommand,
     },
+    /// List or search the CLI command packs.
+    #[command(name = "commands")]
+    CommandPacks {
+        /// Case-insensitive prefix search across command names and keywords.
+        query: Option<String>,
+        /// Restrict to one pack (core, agent, authoring, quality, tooling).
+        #[arg(long)]
+        pack: Option<String>,
+        /// Output matching commands as JSON.
+        #[arg(long)]
+        json: bool,
+    },
     /// Initialize the MontRS UI theming system.
     #[command(name = "ui")]
     Ui {
@@ -811,6 +823,11 @@ pub async fn run(cli: MontrsCli) -> anyhow::Result<()> {
             }
         }
         Commands::Mcp { subcommand } => command::mcp::run(subcommand).await,
+        Commands::CommandPacks { query, pack, json } => {
+            let output = command::packs::run(query, pack, json)?;
+            print!("{output}");
+            Ok(())
+        }
         Commands::Ui { subcommand } => match subcommand {
             UiSubcommand::Init {
                 base_color,

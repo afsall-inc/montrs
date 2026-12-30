@@ -11,6 +11,18 @@ The `montrs` CLI is the primary tool for managing MontRS applications.
 
 ## Commands
 
+### `commands`
+List or search every top-level CLI command grouped into typed packs. Old
+command names remain unchanged; this is a deterministic discovery view.
+
+```bash
+montrs commands                  # all commands
+montrs commands age              # prefix search
+montrs commands --pack agent --json
+```
+
+Packs: `core`, `agent`, `authoring`, `quality`, `tooling`.
+
 ### `new`
 Scaffold a new MontRS project from a template.
 ```bash

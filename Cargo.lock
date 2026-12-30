@@ -4750,6 +4750,7 @@ dependencies = [
  "montrs-bench",
  "montrs-build",
  "montrs-build-serve",
+ "montrs-command",
  "montrs-core",
  "montrs-dev-hotpatch",
  "montrs-env",

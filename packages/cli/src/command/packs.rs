@@ -1,0 +1,144 @@
+// بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم
+// This file is part of montrs.
+// Copyright (C) 2026-Present Afsall Inc.
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+
+//! Typed CLI command-pack discovery.
+//!
+//! Commands stay on `clap` for parsing, but discovery and search use
+//! `montrs-command` so agents and command palettes get one deterministic,
+//! case-insensitive view of every top-level command grouped into packs.
+
+use crate::MontrsCli;
+use clap::CommandFactory;
+use montrs_command::{Command, CommandRegistry};
+use serde::Serialize;
+use std::collections::BTreeMap;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PackCommand {
+    pub id: String,
+    pub name: String,
+    pub pack: String,
+    pub about: String,
+}
+
+/// Map a CLI command to its pack. Every existing command remains reachable;
+/// packs only classify them for discovery.
+pub fn pack_for(name: &str) -> &'static str {
+    match name {
+        "agent" | "mcp" => "agent",
+        "generate" | "sketch" | "expand" | "ui" | "add" | "new" => "authoring",
+        "bench" | "test" | "e2e" | "verify" | "fmt" | "spec" => "quality",
+        "install" | "upgrade" | "env" | "lock" | "activate" | "deactivate"
+        | "reshim" | "completions" => "tooling",
+        _ => "core",
+    }
+}
+
+/// Build the deterministic command list, optionally filtered by pack/query.
+pub fn collect(
+    query: Option<String>,
+    pack: Option<String>,
+) -> Vec<PackCommand> {
+    let cli = MontrsCli::command();
+    let mut registry = CommandRegistry::default();
+    let mut details: BTreeMap<String, PackCommand> = BTreeMap::new();
+    for subcommand in cli.get_subcommands() {
+        let name = subcommand.get_name().to_string();
+        let command_pack = pack_for(&name);
+        if let Some(filter) = pack.as_deref()
+            && !filter.eq_ignore_ascii_case(command_pack)
+        {
+            continue;
+        }
+        let id = format!("{command_pack}.{name}");
+        let about = subcommand
+            .get_about()
+            .map(|about| about.to_string())
+            .unwrap_or_default();
+        let mut command = Command::new(id.clone(), name.clone());
+        for alias in subcommand.get_aliases() {
+            command.keywords.push(alias.to_string());
+        }
+        for word in about.split_whitespace().take(10) {
+            let clean: String =
+                word.chars().filter(|ch| ch.is_alphanumeric()).collect();
+            if clean.len() > 2 {
+                command.keywords.push(clean.to_ascii_lowercase());
+            }
+        }
+        registry.register(command);
+        details.insert(
+            id.clone(),
+            PackCommand {
+                id,
+                name,
+                pack: command_pack.to_string(),
+                about,
+            },
+        );
+    }
+
+    let ids: Vec<String> = match query.as_deref().map(str::trim) {
+        Some(query) if !query.is_empty() => registry
+            .search(query)
+            .into_iter()
+            .map(|command| command.id.clone())
+            .collect(),
+        _ => registry
+            .commands()
+            .iter()
+            .map(|command| command.id.clone())
+            .collect(),
+    };
+    ids.into_iter()
+        .filter_map(|id| details.get(&id).cloned())
+        .collect()
+}
+
+pub fn run(
+    query: Option<String>,
+    pack: Option<String>,
+    json: bool,
+) -> anyhow::Result<String> {
+    let results = collect(query, pack);
+    if json {
+        return Ok(format!("{}\n", serde_json::to_string_pretty(&results)?));
+    }
+    let mut out = String::new();
+    out.push_str(&format!("{} command(s)\n", results.len()));
+    for command in results {
+        out.push_str(&format!(
+            "- [{}] {} — {}\n",
+            command.pack,
+            command.name,
+            command.about.trim()
+        ));
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn packs_cover_core_and_agent_commands() {
+        let all = collect(None, None);
+        assert!(all.iter().any(|c| c.pack == "core" && c.name == "build"));
+        assert!(all.iter().any(|c| c.pack == "agent" && c.name == "agent"));
+        assert!(all.iter().any(|c| c.pack == "agent" && c.name == "mcp"));
+    }
+
+    #[test]
+    fn pack_and_query_filters_are_deterministic() {
+        let agent = collect(None, Some("agent".into()));
+        assert!(!agent.is_empty());
+        assert!(agent.iter().all(|c| c.pack == "agent"));
+        let found = collect(Some("age".into()), None);
+        assert!(found.iter().any(|c| c.name == "agent"));
+        let again = collect(Some("age".into()), None);
+        assert_eq!(found, again);
+    }
+}
