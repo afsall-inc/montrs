@@ -96,7 +96,7 @@ pub async fn run(watch_workspace: bool) -> anyhow::Result<()> {
 
     crate::command::resolve_pipeline_bins(&mut pipeline);
 
-    let addr = pipeline.meta.serve.site_addr.clone();
+    let configured_addr = pipeline.meta.serve.site_addr.clone();
     let site_root = pipeline.site_root.to_string_lossy().to_string();
     let pkg_dir = pipeline
         .meta
@@ -129,13 +129,9 @@ pub async fn run(watch_workspace: bool) -> anyhow::Result<()> {
         .parent()
         .map(|p| p.to_path_buf());
 
-    println!("Serving on http://{addr}");
-    println!("Site root: {site_root}");
-    println!("PKG dir: {pkg_dir}");
-
-    // Live-reload first, so even a failed first build can report to the browser.
-    // If the configured port is taken, the server binds another and we adopt the
-    // actual port everywhere below (SSR child env + injected meta tag).
+    // Live-reload first, so its port is reserved before we pick the site port.
+    // If the configured port is taken, the server binds another and we adopt
+    // the actual port everywhere below (SSR child env + injected meta tag).
     let reload = match LiveReload::start(reload_port).await {
         Ok((r, port)) => {
             if port != reload_port {
@@ -154,6 +150,11 @@ pub async fn run(watch_workspace: bool) -> anyhow::Result<()> {
             None
         }
     };
+
+    let addr = pick_site_addr(&configured_addr, reload_port)?;
+    println!("Serving on http://{addr}");
+    println!("Site root: {site_root}");
+    println!("PKG dir: {pkg_dir}");
 
     // Watch channel: the blocking file watcher signals a rebuild here. View
     // and CSS edits are handled entirely inside the watcher thread (instant
@@ -396,6 +397,36 @@ async fn build_server_only_blocking(
     tokio::task::spawn_blocking(move || pipeline.build_server_only())
         .await
         .map_err(|e| anyhow::anyhow!("build task panicked: {e}"))?
+}
+
+/// Pick the configured site address, or the next free port when it is busy.
+/// This keeps a second `montrs serve` from hammering a fallback bind failure.
+fn pick_site_addr(
+    configured: &str,
+    reload_port: u16,
+) -> anyhow::Result<String> {
+    let Ok(parsed) = configured.parse::<std::net::SocketAddr>() else {
+        return Ok(configured.to_string());
+    };
+    let base_port = parsed.port();
+    for offset in 0..32u16 {
+        let Some(port) = base_port.checked_add(offset) else {
+            break;
+        };
+        if port == reload_port {
+            continue;
+        }
+        let candidate = std::net::SocketAddr::new(parsed.ip(), port);
+        if std::net::TcpListener::bind(candidate).is_ok() {
+            if offset > 0 {
+                println!("Site port {base_port} was busy — using {port}.");
+            }
+            return Ok(candidate.to_string());
+        }
+    }
+    anyhow::bail!(
+        "could not find a free dev server port starting at {configured}"
+    )
 }
 
 /// Spawn the fallback ("compiling…") server on the site address. Returns its
