@@ -1,0 +1,50 @@
+---
+title: Squash
+author: balqaasem
+pr: 147
+
+doc:
+  - audience: Developer
+    description: |
+      Changes for PR #147
+
+crates:
+  - name: montrs
+    bump: minor
+  - name: montrs-3d
+    bump: minor
+  - name: montrs-agent
+    bump: minor
+  - name: montrs-build
+    bump: minor
+  - name: montrs-cache
+    bump: minor
+  - name: montrs-cli
+    bump: minor
+  - name: montrs-core
+    bump: minor
+  - name: montrs-fluid
+    bump: minor
+  - name: montrs-haptics
+    bump: minor
+  - name: montrs-orm
+    bump: minor
+  - name: montrs-renderer
+    bump: minor
+  - name: montrs-scm
+    bump: minor
+  - name: montrs-showcase
+    bump: minor
+  - name: montrs-state
+    bump: minor
+  - name: montrs-test
+    bump: minor
+  - name: montrs-test-macros
+    bump: minor
+  - name: montrs-utils
+    bump: minor
+  - name: montrs-validator
+    bump: minor
+  - name: website
+    bump: minor
+---
