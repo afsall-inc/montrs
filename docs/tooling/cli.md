@@ -12,16 +12,20 @@ The `montrs` CLI is the primary tool for managing MontRS applications.
 ## Commands
 
 ### `commands`
-List or search every top-level CLI command grouped into typed packs. Old
-command names remain unchanged; this is a deterministic discovery view.
+List or search every CLI command — top level and nested subcommands — grouped
+into typed packs. Old command names remain unchanged; this is a deterministic
+discovery view.
 
 ```bash
 montrs commands                  # all commands
 montrs commands age              # prefix search
+montrs commands check            # finds nested commands such as `agent check`
 montrs commands --pack agent --json
 ```
 
-Packs: `core`, `agent`, `authoring`, `quality`, `tooling`.
+Packs: `core`, `agent`, `authoring`, `quality`, `tooling`. Each entry has a
+stable id (`agent.prdoc.generate`), the invocable name (`agent prdoc generate`),
+its pack, and its help text. Hidden subcommands are omitted.
 
 ### `new`
 Scaffold a new MontRS project from a template.

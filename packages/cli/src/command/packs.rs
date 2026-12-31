@@ -7,7 +7,8 @@
 //!
 //! Commands stay on `clap` for parsing, but discovery and search use
 //! `montrs-command` so agents and command palettes get one deterministic,
-//! case-insensitive view of every top-level command grouped into packs.
+//! case-insensitive view of every command — top level and nested — grouped
+//! into packs.
 
 use crate::MontrsCli;
 use clap::CommandFactory;
@@ -36,6 +37,60 @@ pub fn pack_for(name: &str) -> &'static str {
     }
 }
 
+/// Register `command` and every nested subcommand under `pack`.
+///
+/// `path` holds the command names from the top-level command down to
+/// `command`, so a nested command gets the id `agent.prdoc.generate` and the
+/// invocable name `agent prdoc generate`.
+fn walk(
+    registry: &mut CommandRegistry,
+    details: &mut BTreeMap<String, PackCommand>,
+    command: &clap::Command,
+    pack: &str,
+    path: &mut Vec<String>,
+) {
+    if command.is_hide_set() {
+        return;
+    }
+    path.push(command.get_name().to_string());
+    let id = format!("{pack}.{}", path.join("."));
+    let name = path.join(" ");
+    let about = command
+        .get_about()
+        .map(|about| about.to_string())
+        .unwrap_or_default();
+
+    let mut entry = Command::new(id.clone(), name.clone());
+    for alias in command.get_aliases() {
+        entry.keywords.push(alias.to_string());
+    }
+    for segment in path.iter() {
+        entry.keywords.push(segment.to_ascii_lowercase());
+    }
+    for word in about.split_whitespace().take(10) {
+        let clean: String =
+            word.chars().filter(|ch| ch.is_alphanumeric()).collect();
+        if clean.len() > 2 {
+            entry.keywords.push(clean.to_ascii_lowercase());
+        }
+    }
+    registry.register(entry);
+    details.insert(
+        id.clone(),
+        PackCommand {
+            id,
+            name,
+            pack: pack.to_string(),
+            about,
+        },
+    );
+
+    for subcommand in command.get_subcommands() {
+        walk(registry, details, subcommand, pack, path);
+    }
+    path.pop();
+}
+
 /// Build the deterministic command list, optionally filtered by pack/query.
 pub fn collect(
     query: Option<String>,
@@ -44,39 +99,20 @@ pub fn collect(
     let cli = MontrsCli::command();
     let mut registry = CommandRegistry::default();
     let mut details: BTreeMap<String, PackCommand> = BTreeMap::new();
+    let mut path = Vec::new();
     for subcommand in cli.get_subcommands() {
-        let name = subcommand.get_name().to_string();
-        let command_pack = pack_for(&name);
+        let command_pack = pack_for(subcommand.get_name());
         if let Some(filter) = pack.as_deref()
             && !filter.eq_ignore_ascii_case(command_pack)
         {
             continue;
         }
-        let id = format!("{command_pack}.{name}");
-        let about = subcommand
-            .get_about()
-            .map(|about| about.to_string())
-            .unwrap_or_default();
-        let mut command = Command::new(id.clone(), name.clone());
-        for alias in subcommand.get_aliases() {
-            command.keywords.push(alias.to_string());
-        }
-        for word in about.split_whitespace().take(10) {
-            let clean: String =
-                word.chars().filter(|ch| ch.is_alphanumeric()).collect();
-            if clean.len() > 2 {
-                command.keywords.push(clean.to_ascii_lowercase());
-            }
-        }
-        registry.register(command);
-        details.insert(
-            id.clone(),
-            PackCommand {
-                id,
-                name,
-                pack: command_pack.to_string(),
-                about,
-            },
+        walk(
+            &mut registry,
+            &mut details,
+            subcommand,
+            command_pack,
+            &mut path,
         );
     }
 
@@ -132,10 +168,20 @@ mod tests {
     }
 
     #[test]
+    fn nested_subcommands_are_discoverable() {
+        let all = collect(None, None);
+        assert!(all.iter().any(|c| c.name == "agent check"));
+        assert!(all.iter().any(|c| c.id.matches('.').count() >= 2));
+        let found = collect(Some("check".into()), None);
+        assert!(found.iter().any(|c| c.name == "agent check"));
+    }
+
+    #[test]
     fn pack_and_query_filters_are_deterministic() {
         let agent = collect(None, Some("agent".into()));
         assert!(!agent.is_empty());
         assert!(agent.iter().all(|c| c.pack == "agent"));
+        assert!(agent.iter().any(|c| c.name == "agent check"));
         let found = collect(Some("age".into()), None);
         assert!(found.iter().any(|c| c.name == "agent"));
         let again = collect(Some("age".into()), None);

@@ -95,7 +95,8 @@ pub fn Docs() -> impl IntoView {
         ("montrs mcp serve", "Serve MCP tools for agent tool calls."),
         (
             "montrs commands [query] [--pack <pack>] [--json]",
-            "List or search top-level CLI commands grouped into typed packs.",
+            "List or search CLI commands and subcommands grouped into typed \
+             packs.",
         ),
         (
             "montrs bench",
