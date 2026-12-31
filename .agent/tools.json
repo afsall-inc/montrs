@@ -145,14 +145,6 @@
       }
     },
     {
-      "description": "Capability provided by package app-abi. MUST follow invariants defined in agent.json under packages['app-abi'].invariants",
-      "name": "montrs_pkg_app-abi",
-      "parameters": {
-        "properties": {},
-        "type": "object"
-      }
-    },
-    {
       "description": "Capability provided by package auth. MUST follow invariants defined in agent.json under packages['auth'].invariants",
       "name": "montrs_pkg_auth",
       "parameters": {
@@ -179,30 +171,6 @@
     {
       "description": "Capability provided by package build. MUST follow invariants defined in agent.json under packages['build'].invariants",
       "name": "montrs_pkg_build",
-      "parameters": {
-        "properties": {},
-        "type": "object"
-      }
-    },
-    {
-      "description": "Capability provided by package build-core. MUST follow invariants defined in agent.json under packages['build-core'].invariants",
-      "name": "montrs_pkg_build-core",
-      "parameters": {
-        "properties": {},
-        "type": "object"
-      }
-    },
-    {
-      "description": "Capability provided by package build-serve. MUST follow invariants defined in agent.json under packages['build-serve'].invariants",
-      "name": "montrs_pkg_build-serve",
-      "parameters": {
-        "properties": {},
-        "type": "object"
-      }
-    },
-    {
-      "description": "Capability provided by package build-watch. MUST follow invariants defined in agent.json under packages['build-watch'].invariants",
-      "name": "montrs_pkg_build-watch",
       "parameters": {
         "properties": {},
         "type": "object"
@@ -265,22 +233,6 @@
       }
     },
     {
-      "description": "Capability provided by package dev-hotpatch. MUST follow invariants defined in agent.json under packages['dev-hotpatch'].invariants",
-      "name": "montrs_pkg_dev-hotpatch",
-      "parameters": {
-        "properties": {},
-        "type": "object"
-      }
-    },
-    {
-      "description": "Capability provided by package dev-shell. MUST follow invariants defined in agent.json under packages['dev-shell'].invariants",
-      "name": "montrs_pkg_dev-shell",
-      "parameters": {
-        "properties": {},
-        "type": "object"
-      }
-    },
-    {
       "description": "Capability provided by package env. MUST follow invariants defined in agent.json under packages['env'].invariants",
       "name": "montrs_pkg_env",
       "parameters": {
@@ -299,14 +251,6 @@
     {
       "description": "Capability provided by package haptics. MUST follow invariants defined in agent.json under packages['haptics'].invariants",
       "name": "montrs_pkg_haptics",
-      "parameters": {
-        "properties": {},
-        "type": "object"
-      }
-    },
-    {
-      "description": "Capability provided by package hot-reload. MUST follow invariants defined in agent.json under packages['hot-reload'].invariants",
-      "name": "montrs_pkg_hot-reload",
       "parameters": {
         "properties": {},
         "type": "object"

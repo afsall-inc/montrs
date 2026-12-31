@@ -50,4 +50,5 @@ packages/icons/codegen/target
 
 # MontRS incremental build cache
 .montrs/cache/
+**/.montrs/cache/
 

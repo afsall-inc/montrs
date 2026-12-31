@@ -9,7 +9,7 @@ description = "MontRS service supervisor — daemon management with DX"
 
 [package.metadata.montrs]
 layer = "2"
-allowed_deps = ["montrs-env", "montrs-log", "montrs-build-watch"]
+allowed_deps = ["montrs-env", "montrs-log", "montrs-build"]
 
 [dependencies]
 serde = { workspace = true, features = ["derive"] }
@@ -34,13 +34,13 @@ libc = "0.2"
 sysinfo = "0.33"
 montrs-log = { path = "../log", optional = true }
 montrs-env = { path = "../env", optional = true }
-montrs-build-watch = { path = "../build-watch", optional = true }
+montrs-build = { path = "../build", optional = true }
 
 [features]
 default = ["log", "env", "watch"]
 log = ["dep:montrs-log"]
 env = ["dep:montrs-env"]
-watch = ["dep:montrs-build-watch"]
+watch = ["dep:montrs-build"]
 
 [dev-dependencies]
 tempfile = "3"

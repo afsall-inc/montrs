@@ -1,16 +1,16 @@
 # Packages
 
-The MontRS workspace is 53 packages under `packages/`. Each is independently
+The MontRS workspace is 56 packages under `packages/`. Each is independently
 versioned from the workspace and documents its own public API in its README.
 
 ## Layers
 
 | Layer | Meaning | Packages |
 | :--- | :--- | :--- |
-| 0 | Foundation, no MontRS dependencies | `platform`, `core`, `runtime`, `app-abi`, `validator` |
+| 0 | Foundation, no MontRS dependencies | `platform`, `core`, `runtime`, `validator` |
 | 1 | Primitives and data formats | `utils`, `content`, `i18n`, `image-core`, `metadata`, `agentignore` |
-| 2 | Framework crates and tooling | `ui`, `icons`, `state`, `auth`, `test`, `build*`, `tool`, `agent`, `orm`, … |
-| 3 | Platform adapters and entrypoints | `cli`, `web`, `desktop`, `mobile`, `renderer`, `dev-shell`, `proxy`, `montrs` |
+| 2 | Framework crates and tooling | `ui`, `icons`, `state`, `auth`, `test`, `build`, `hotpatch`, `tool`, `agent`, `orm`, … |
+| 3 | Platform adapters and entrypoints | `cli`, `web`, `desktop`, `mobile`, `renderer`, `proxy`, `montrs` |
 
 Layer numbers are recorded in each `Cargo.toml` under
 `[package.metadata.montrs] layer = "…"`; `montrs agent check` enforces that a
@@ -24,7 +24,7 @@ crate only depends on its own layer or lower.
 | UI components and themes | `ui`, `icons`, `motion` |
 | Data and state | `state`, `orm`, `table-core`, `content` |
 | Auth | `auth` |
-| Dev loop | `build`, `cli`, `hot-reload`, `dev-hotpatch`, `dev-shell` |
+| Dev loop | `build`, `cli`, `hotpatch` |
 | Testing | `test`, `bench` |
 | Platforms | `web`, `desktop`, `mobile`, `renderer` |
 | Toolchain | `tool`, `registry`, `lockfile`, `plugin`, `shell`, `deps` |

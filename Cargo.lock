@@ -4594,10 +4594,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "montrs-app-abi"
-version = "0.1.0"
-
-[[package]]
 name = "montrs-auth"
 version = "0.1.0"
 dependencies = [
@@ -4656,61 +4652,20 @@ name = "montrs-build"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "camino",
+ "axum",
  "fs_extra",
- "montrs-build-core",
- "montrs-build-serve",
- "montrs-build-watch",
+ "futures-util",
  "montrs-cache",
  "montrs-metadata",
+ "notify",
  "serde",
  "serde_json",
  "tempfile",
- "tracing",
- "walkdir",
-]
-
-[[package]]
-name = "montrs-build-core"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "camino",
- "montrs-metadata",
- "serde",
- "serde_json",
- "tracing",
-]
-
-[[package]]
-name = "montrs-build-serve"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "axum",
- "camino",
- "console",
- "hyper",
- "montrs-build-core",
- "tokio",
- "tower",
- "tower-http",
- "tracing",
-]
-
-[[package]]
-name = "montrs-build-watch"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "futures-util",
- "montrs-build-core",
- "montrs-metadata",
- "notify",
- "serde_json",
  "tokio",
  "tokio-tungstenite",
+ "tower-http",
  "tracing",
+ "walkdir",
 ]
 
 [[package]]
@@ -4755,13 +4710,11 @@ dependencies = [
  "montrs-auth",
  "montrs-bench",
  "montrs-build",
- "montrs-build-serve",
  "montrs-command",
  "montrs-core",
- "montrs-dev-hotpatch",
  "montrs-env",
  "montrs-fmt",
- "montrs-hot-reload",
+ "montrs-hotpatch",
  "montrs-lockfile",
  "montrs-log",
  "montrs-metadata",
@@ -4862,41 +4815,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "montrs-dev-hotpatch"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "ar",
- "futures-util",
- "object",
- "pdb",
- "serde",
- "serde_json",
- "subsecond",
- "subsecond-types",
- "tokio",
- "tokio-tungstenite",
- "walrus",
-]
-
-[[package]]
-name = "montrs-dev-shell"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "axum",
- "futures-util",
- "libloading 0.8.9",
- "montrs-app-abi",
- "serde",
- "serde_json",
- "tokio",
- "tokio-tungstenite",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
 name = "montrs-env"
 version = "0.1.0"
 dependencies = [
@@ -4957,20 +4875,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "montrs-hot-reload"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "camino",
- "leptos_hot_reload",
- "proc-macro2",
- "quote",
- "serde_json",
- "syn 2.0.119",
- "walkdir",
-]
-
-[[package]]
 name = "montrs-hotkeys-core"
 version = "0.1.0"
 dependencies = [
@@ -4991,9 +4895,29 @@ dependencies = [
 name = "montrs-hotpatch"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
+ "ar",
+ "axum",
+ "camino",
+ "futures-util",
+ "leptos_hot_reload",
+ "libloading 0.8.9",
  "montrs-core",
- "montrs-dev-hotpatch",
+ "object",
+ "pdb",
+ "proc-macro2",
+ "quote",
+ "serde",
+ "serde_json",
  "subsecond",
+ "subsecond-types",
+ "syn 2.0.119",
+ "tokio",
+ "tokio-tungstenite",
+ "tracing",
+ "tracing-subscriber",
+ "walkdir",
+ "walrus",
 ]
 
 [[package]]
@@ -5313,7 +5237,7 @@ dependencies = [
  "futures",
  "hex",
  "libc",
- "montrs-build-watch",
+ "montrs-build",
  "montrs-env",
  "montrs-log",
  "nix",
@@ -10526,7 +10450,6 @@ dependencies = [
  "leptos",
  "leptos_meta",
  "leptos_router",
- "montrs-app-abi",
  "montrs-content",
  "montrs-core",
  "montrs-hotkeys-core",

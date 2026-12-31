@@ -100,7 +100,8 @@ pub async fn run(watch_workspace: bool) -> anyhow::Result<()> {
     let shell_bin = resolve_shell_bin().ok_or_else(|| {
         anyhow::anyhow!(
             "montrs-dev-shell not found. Build it with `cargo build -p \
-             montrs-dev-shell` or set MONTRS_DEV_SHELL_PATH."
+             montrs-hotpatch --features shell --bin montrs-dev-shell` or set \
+             MONTRS_DEV_SHELL_PATH."
         )
     })?;
 
@@ -137,7 +138,7 @@ pub async fn run(watch_workspace: bool) -> anyhow::Result<()> {
 
     // Browser hot-patch hub; the app's `/_dioxus` bridge proxies to it so the
     // WASM client can receive and apply jump tables without a reload.
-    let hub = match montrs_dev_hotpatch::server::HotPatchServer::start(
+    let hub = match montrs_hotpatch::tooling::server::HotPatchServer::start(
         reload_port.saturating_add(1),
     )
     .await
@@ -169,7 +170,7 @@ pub async fn run(watch_workspace: bool) -> anyhow::Result<()> {
         let tx = tx.clone();
         let reload = reload.clone();
         move || {
-            let mut patcher = montrs_hot_reload::ViewPatcher::new(
+            let mut patcher = montrs_hotpatch::reload::ViewPatcher::new(
                 &view_roots,
                 workspace_root,
             );
@@ -380,9 +381,9 @@ fn report_build_error(reload: &LiveReload, err: &anyhow::Error) {
 fn try_wasm_patch(
     pipeline: &Pipeline,
     changed: &[PathBuf],
-    hub: &montrs_dev_hotpatch::server::HotPatchServer,
+    hub: &montrs_hotpatch::tooling::server::HotPatchServer,
 ) {
-    let Some(wasm_ld) = montrs_dev_hotpatch::find_wasm_ld() else {
+    let Some(wasm_ld) = montrs_hotpatch::tooling::find_wasm_ld() else {
         return;
     };
     let output_name =
@@ -396,8 +397,8 @@ fn try_wasm_patch(
         .join("wasm32-unknown-unknown")
         .join("hot")
         .join("deps");
-    let invocations = montrs_dev_hotpatch::read_rustc_invocations();
-    let objects = match montrs_dev_hotpatch::changed_wasm_objects(
+    let invocations = montrs_hotpatch::tooling::read_rustc_invocations();
+    let objects = match montrs_hotpatch::tooling::changed_wasm_objects(
         &invocations,
         changed,
         &wasm_deps,
@@ -421,14 +422,14 @@ fn try_wasm_patch(
         .to_string();
     let url = format!("/{pkg_component}/montrs-patch.wasm");
 
-    let request = montrs_dev_hotpatch::WasmPatchRequest {
+    let request = montrs_hotpatch::tooling::WasmPatchRequest {
         fat_wasm: &fat,
         objects: &objects,
         out: &patch_out,
         wasm_ld: &wasm_ld,
         url: &url,
     };
-    match montrs_dev_hotpatch::build_wasm_patch(&request) {
+    match montrs_hotpatch::tooling::build_wasm_patch(&request) {
         Ok(table) => {
             let entries = table.map.len();
             hub.hot_reload(table, 0, None);

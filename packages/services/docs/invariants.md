@@ -1,6 +1,6 @@
 # montrs-services — Invariants
 
-- **Layer**: 2 (depends on env, log, build-watch)
+- **Layer**: 2 (depends on env, log, build)
 - **Config**: Parsed from `montrs.toml [services]` section
 - **ServiceId**: Namespace/name with safe-path encoding
 - **Supervisor**: Background process manager with retry loop

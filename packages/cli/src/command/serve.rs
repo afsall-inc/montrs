@@ -167,7 +167,7 @@ pub async fn run(watch_workspace: bool) -> anyhow::Result<()> {
         let pipeline_for_watch = pipeline_arc.clone();
         move || {
             // Baseline of every `view!` macro in the app, used to diff edits.
-            let mut patcher = montrs_hot_reload::ViewPatcher::new(
+            let mut patcher = montrs_hotpatch::reload::ViewPatcher::new(
                 &view_roots,
                 workspace_root,
             );
@@ -438,7 +438,7 @@ fn spawn_fallback(
     reload_port: u16,
 ) -> (JoinHandle<()>, tokio::sync::oneshot::Sender<()>) {
     let (shutdown_tx, shutdown_rx) = tokio::sync::oneshot::channel::<()>();
-    let cfg = montrs_build_serve::ServeConfig {
+    let cfg = montrs_build::ServeConfig {
         addr: addr.to_string(),
         site_root: site_root.into(),
         pkg_dir: pkg_dir.into(),
@@ -447,7 +447,7 @@ fn spawn_fallback(
         let shutdown = async move {
             let _ = shutdown_rx.await;
         };
-        if let Err(e) = montrs_build_serve::serve_fallback_with_shutdown(
+        if let Err(e) = montrs_build::serve_fallback_with_shutdown(
             cfg,
             reload_port,
             shutdown,

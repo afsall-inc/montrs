@@ -36,7 +36,7 @@ pub fn build_spec() -> AppSpec<MyConfig> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-montrs_app_abi::export_app!(
+montrs_hotpatch::export_app!(
     build_spec(),
     || leptos::prelude::view! { <Shell /> }
 );

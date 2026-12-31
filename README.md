@@ -208,34 +208,27 @@ cargo clippy --workspace -- -D warnings
 
 ## Project Structure
 
-53 workspace packages. Each links to its README.
+56 workspace packages. Each links to its README.
 
 | Package | Purpose |
 | :--- | :--- |
 | [agent](packages/agent/README.md) | Sidecar: snapshots, error tracking, tool curation, PRDoc. |
 | [agentignore](packages/agentignore/README.md) | `.agentignore` patterns with IDE-specific export. |
-| [app-abi](packages/app-abi/README.md) | Stable C ABI + `export_app!` for the hot-swappable app dylib. |
 | [auth](packages/auth/README.md) | Authentication (email/password, OAuth, 2FA, sessions, RBAC). |
 | [bench](packages/bench/README.md) | Statistical benchmarking. |
-| [build](packages/build/README.md) | Build pipeline facade (re-exports build-core, build-watch, build-serve). |
-| [build-core](packages/build-core/README.md) | `BuildPipeline` trait and `BuildConfig`. |
-| [build-serve](packages/build-serve/README.md) | Dev server (axum static file serving). |
-| [build-watch](packages/build-watch/README.md) | File watcher with debounced rebuild (notify). |
+| [build](packages/build/README.md) | Build pipeline: trait and config, file watcher, dev server. |
 | [cli](packages/cli/README.md) | Binary entrypoint (`montrs`), delegates to core and agent. |
 | [command](packages/command/README.md) | Typed command registry with deterministic prefix search. |
 | [content](packages/content/README.md) | Typed Markdown collections with deterministic ordering. |
 | [core](packages/core/README.md) | Foundational traits (Plate, Route, AppSpec, AgentError). |
 | [deps](packages/deps/README.md) | Dependency freshness checking. |
 | [desktop](packages/desktop/README.md) | Desktop shell (wry webview or winit + wgpu). |
-| [dev-hotpatch](packages/dev-hotpatch/README.md) | Rust hot-patching tooling (capture, link, jump tables). |
-| [dev-shell](packages/dev-shell/README.md) | Generic dev shell hosting a hot-swappable app dylib. |
 | [env](packages/env/README.md) | Environment parsing, `.env` loading, Tera templates. |
 | [fmt](packages/fmt/README.md) | Formatter for Rust and `view!` macros. |
 | [haptics](packages/haptics/README.md) | Cross-platform haptic feedback. |
-| [hot-reload](packages/hot-reload/README.md) | `view!` hot reload: macro diffing to markup patches. |
 | [hotkeys-core](packages/hotkeys-core/README.md) | Platform-independent shortcut parsing and matching. |
 | [hotkeys-web](packages/hotkeys-web/README.md) | Browser/WASM hotkey adapter for Leptos. |
-| [hotpatch](packages/hotpatch/README.md) | App-facing hot-patch facade (`serve!`). |
+| [hotpatch](packages/hotpatch/README.md) | Dev hot-patch stack: C ABI, tooling, `view!` patches, dev shell, `serve!`. |
 | [i18n](packages/i18n/README.md) | Internationalization with macros, plurals, and scoping. |
 | [icons](packages/icons/README.md) | 1600+ Lucide icons plus eight extra collections. |
 | [image-core](packages/image-core/README.md) | Validated, serializable image request specs. |

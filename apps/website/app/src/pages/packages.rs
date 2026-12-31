@@ -20,24 +20,8 @@ const GROUPS: &[&str] = &[
 const PACKAGES: &[(&str, &str, &str)] = &[
     // Core
     (
-        "app-abi",
-        "Stable C ABI + export_app! for the hot-swappable app dylib",
-        "Core",
-    ),
-    (
         "build",
-        "Build pipeline facade — re-exports core, watch, and serve",
-        "Core",
-    ),
-    ("build-core", "BuildPipeline trait and BuildConfig", "Core"),
-    (
-        "build-serve",
-        "Dev server with axum static file serving",
-        "Core",
-    ),
-    (
-        "build-watch",
-        "File watcher with debounced rebuilds",
+        "Build pipeline — trait and config, file watcher, and dev server",
         "Core",
     ),
     (
@@ -51,26 +35,16 @@ const PACKAGES: &[(&str, &str, &str)] = &[
         "Core",
     ),
     (
-        "dev-hotpatch",
-        "Rust hot-patching foundation (capture, link, jump tables)",
-        "Core",
-    ),
-    (
-        "dev-shell",
-        "Generic dev shell hosting a hot-swappable app dylib",
-        "Core",
-    ),
-    (
         "env",
         "Environment variable parsing, .env loading, Tera templates",
         "Core",
     ),
     (
-        "hot-reload",
-        "view! hot reload — macro diffing and markup patches",
+        "hotpatch",
+        "Hot-patch stack — C ABI, capture/link tooling, view! patches, dev \
+         shell, serve!",
         "Core",
     ),
-    ("hotpatch", "App-facing hot-patch runtime: serve!", "Core"),
     ("metadata", "montrs.toml single source of truth", "Core"),
     (
         "montrs",

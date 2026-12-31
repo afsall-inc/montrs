@@ -44,9 +44,9 @@ The app library is the hot-reload boundary:
 
 1. **Build as a dylib.** With hot reload on, the app library is built as a
    `cdylib` that exports `montrs_app_entry` (created by
-   `montrs_app_abi::export_app!`) behind a stable `repr(C)` vtable. Only plain C
+   `montrs_hotpatch::export_app!`) behind a stable `repr(C)` vtable. Only plain C
    types cross the boundary.
-2. **Host it.** A generic shell (`montrs-dev-shell`) owns the HTTP listener and
+2. **Host it.** A generic shell (`montrs_hotpatch::shell`, binary `montrs-dev-shell`) owns the HTTP listener and
    renders each request by calling into the dylib.
 3. **Swap on change.** On an edit the CLI rebuilds the library, copies it to a
    fresh filename, and points the shell's reload file at it. The shell loads the
@@ -69,20 +69,20 @@ For hot reload, add the dylib entry to the app **library**:
 
 ```rust
 #[cfg(not(target_arch = "wasm32"))]
-montrs_app_abi::export_app!(
+montrs_hotpatch::export_app!(
     build_spec(),
     || leptos::prelude::view! { <Shell /> }
 );
 ```
 
-`export_app!` automatically connects to `montrs_app_abi::state`, which carries
+`export_app!` automatically connects to `montrs_hotpatch::abi::state`, which carries
 registered in-memory stores across dylib swaps without needing any dedicated glue file.
 
 To preserve in-memory state across reloads, simply register any long-lived store
-anywhere in your app using `montrs_app_abi::state::register(name, load, save)`:
+anywhere in your app using `montrs_hotpatch::abi::state::register(name, load, save)`:
 
 ```rust
-use montrs_app_abi::state;
+use montrs_hotpatch::abi::state;
 
 state::register(
     "hits",
@@ -98,16 +98,16 @@ state::register(
   hot-reload markers.
 - `.cargo/config.toml` pinning `LEPTOS_WATCH` — `leptos` reads it at compile
   time and cargo does not track it, so it must be constant.
-- `montrs-app-abi` as a dependency — the ABI, `export_app!`, and the `state`
+- `montrs-hotpatch` as a dependency — the ABI, `export_app!`, and the `state`
   registry.
-- The `montrs-dev-shell` binary, built with the CLI (or on `PATH`).
+- The `montrs-dev-shell` binary (`cargo build -p montrs-hotpatch --features shell --bin montrs-dev-shell`), on `PATH` or next to the CLI.
 
 ## State across reloads
 
 Each swapped-in library gets fresh globals, so any state the app kept **in
 memory** would reset on a reload. MontRS preserves it: before swapping, the
-shell asks the outgoing library for its state via `montrs_app_abi::state::export()`,
-and after loading the new one, hands it back via `montrs_app_abi::state::import()`.
+shell asks the outgoing library for its state via `montrs_hotpatch::abi::state::export()`,
+and after loading the new one, hands it back via `montrs_hotpatch::abi::state::import()`.
 
 The registry serializes all registered stores into one framed blob, so the glue
 is the same for every app. Import is best-effort: an unknown name or a blob that
@@ -126,7 +126,7 @@ unaffected and needs no registration.
 - **Debug builds only.** This is a development feature and is never part of a
   production build.
 - **State transfer is opt-in.** State kept in memory survives a reload only if
-  it is registered with `montrs_app_abi::state::register`; unregistered globals reset.
+  it is registered with `montrs_hotpatch::abi::state::register`; unregistered globals reset.
 
 ## Environment variables
 
@@ -155,11 +155,17 @@ treat this as best-effort, not a guarantee.
 
 ## Crates
 
-- `montrs-app-abi` — the stable C ABI and `export_app!`.
-- `montrs-dev-shell` — the generic shell: listener, loader, swap.
-- `montrs-hot-reload` — `view!` diffing and markup patches.
-- `montrs-hotpatch` — app-facing facade (`serve!`).
-- `montrs-dev-hotpatch` — capture/link/patch tooling; the base for the wasm path.
+Everything lives in `montrs-hotpatch`:
+
+- `montrs_hotpatch::abi` — the stable C ABI, `export_app!`, and the `state`
+  registry. Dependency-free, so an app `cdylib` stays light.
+- `montrs_hotpatch::tooling` — capture/link/patch tooling and the dev hub; the
+  base for the wasm path.
+- `montrs_hotpatch::reload` (feature `reload`) — `view!` diffing and markup
+  patches.
+- `montrs_hotpatch::shell` (feature `shell`) — the generic shell: listener,
+  loader, swap. Ships as the `montrs-dev-shell` binary.
+- `montrs_hotpatch::serve!` — the app-facing cutover.
 
 ## Roadmap
 
@@ -185,9 +191,10 @@ treat this as best-effort, not a guarantee.
   and that `[profile.hot]` exists; after changing either, a one-time
   `cargo clean -p leptos` is needed because cargo does not track the env var.
 - **`montrs-dev-shell not found`.** Build it with
-  `cargo build -p montrs-dev-shell`, or set `MONTRS_DEV_SHELL_PATH`.
+  `cargo build -p montrs-hotpatch --features shell --bin montrs-dev-shell`, or
+  set `MONTRS_DEV_SHELL_PATH`.
 - **`app cdylib not found`.** The app library must call
-  `montrs_app_abi::export_app!`; the dylib is named after the package
+  `montrs_hotpatch::export_app!`; the dylib is named after the package
   (`<package>.dll`).
 - **An edit didn't show up.** Check the shell log for `reloaded app dylib …`.
   Changes to the SSR bin/shell restart the server; changes to the app library

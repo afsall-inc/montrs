@@ -18,7 +18,6 @@ compliant/violating fixtures.
 
 | Package | Layer | Responsibility |
 |---|---|---|
-| `montrs-app-abi` | 0 | Stable C ABI between the MontRS dev shell and a hot-swappable app dylib |
 | `montrs-core` | 0 | Foundational traits, routing engine, and AppSpec definitions for MontRS |
 | `montrs-platform` | 0 | Platform abstraction for MontRS — Target enum, PlatformAdapter trait, and per-platform shells |
 | `montrs-runtime` | 0 | MontRS runtime — general-purpose Rust runtime with ops, extensions, resource table, and event loop |
@@ -33,23 +32,18 @@ compliant/violating fixtures.
 | `montrs-agent` | 2 | Agent-first snapshots, error tracking, context audits, and executable skills |
 | `montrs-auth` | 2 | Comprehensive authentication system for MontRS |
 | `montrs-bench` | 2 | Professional-grade benchmarking utilities for MontRS |
-| `montrs-build` | 2 | MontRS build pipeline facade — re-exports build-core, build-watch, build-serve |
-| `montrs-build-core` | 2 | MontRS build pipeline trait and configuration — extracted from montrs-build |
-| `montrs-build-serve` | 2 | MontRS dev server — extracted from montrs-build |
-| `montrs-build-watch` | 2 | MontRS file watcher — extracted from montrs-build |
+| `montrs-build` | 2 | MontRS build pipeline — pipeline trait and config, file watcher, and dev server |
 | `montrs-cache` | 2 | Content-addressed incremental cache for MontRS build steps and tasks |
 | `montrs-cad` | 2 | 2D profiles, extrusion, and CAD export helpers built on montrs-modeling - Apache-2.0 / MIT |
 | `montrs-command` | 2 | Typed command registry and deterministic search for MontRS |
 | `montrs-deps` | 2 | MontRS dependency management — [deps] section processing |
-| `montrs-dev-hotpatch` | 2 | Rust hot-patching foundation for the MontRS dev server (subsecond interop) |
 | `montrs-env` | 2 | MontRS environment variable manager |
 | `montrs-fluid` | 2 | Small particle dynamics for fluid and general simulations |
 | `montrs-fmt` | 2 | A specialized formatter for MontRS projects, supporting view! macros and non-doc comments. |
 | `montrs-haptics` | 2 | Cross-platform haptic feedback for web, desktop, and mobile |
 | `montrs-hotkeys-core` | 2 | Platform-independent keyboard shortcut parsing and matching for MontRS |
 | `montrs-hotkeys-web` | 2 | Browser keyboard shortcut adapter for MontRS |
-| `montrs-hotpatch` | 2 | Dev hot-patch runtime for MontRS: a hidden cutover plus the native patch client |
-| `montrs-hot-reload` | 2 | Leptos view hot-reload patch generation for the MontRS dev server |
+| `montrs-hotpatch` | 2 | MontRS dev hot-patch stack — C ABI, patch tooling, dev shell, view patches, and the app-facing `serve!` runtime |
 | `montrs-icons` | 2 | Lucide icons for MontRS applications — 1600+ icons with category-based features |
 | `montrs-image-optimizer` | 2 | Bounded server-side image optimization for MontRS |
 | `montrs-lang` | 2 | Declarative pipe language for montrs-modeling - Apache-2.0 / MIT |
@@ -77,7 +71,6 @@ compliant/violating fixtures.
 | `montrs-3d` | 3 | Standalone wgpu 30 renderer and scene primitives for 3D MontRS apps |
 | `montrs-cli` | 3 | MontRS command-line orchestrator for scaffolding, build, serve, and agent tasks |
 | `montrs-desktop` | 3 | Desktop shell for MontRS — webview (wry) or native (winit + wgpu) |
-| `montrs-dev-shell` | 3 | Generic dev shell that hosts a hot-swappable MontRS app dylib |
 | `montrs-mobile` | 3 | Mobile shell for MontRS — Android and iOS |
 | `montrs-proxy` | 3 | MontRS reverse proxy — local development proxy with TLS |
 | `montrs-renderer` | 3 | Cross-platform rendering engine for MontRS — wgpu GPU backend + tiny-skia CPU fallback |

@@ -19,9 +19,9 @@ pub fn build_spec() -> AppSpec<MyConfig> {
 
 // Stable C entry the dev shell loads from the app cdylib (`montrs serve` with
 // `[serve] hotpatch = true`). `export_app!` automatically carries registered
-// in-memory state across reloads via `montrs_app_abi::state`.
+// in-memory state across reloads via `montrs_hotpatch::abi::state`.
 #[cfg(not(target_arch = "wasm32"))]
-montrs_app_abi::export_app!(
+montrs_hotpatch::export_app!(
     build_spec(),
     || leptos::prelude::view! { <Shell /> }
 );
