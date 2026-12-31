@@ -45,6 +45,8 @@ pub use montrs_content as content;
 pub use montrs_core as core;
 #[cfg(feature = "desktop")]
 pub use montrs_desktop as desktop;
+#[cfg(feature = "env")]
+pub use montrs_env as env;
 #[cfg(feature = "fluid")]
 pub use montrs_fluid as fluid;
 #[cfg(feature = "haptics")]
@@ -53,6 +55,8 @@ pub use montrs_haptics as haptics;
 pub use montrs_hotkeys_core as hotkeys;
 #[cfg(feature = "hotkeys-web")]
 pub use montrs_hotkeys_web as hotkeys_web;
+#[cfg(feature = "i18n")]
+pub use montrs_i18n as i18n;
 #[cfg(feature = "icons")]
 pub use montrs_icons as icons;
 #[cfg(feature = "image")]
@@ -61,6 +65,8 @@ pub use montrs_image_core as image;
 pub use montrs_image_optimizer as image_optimizer;
 #[cfg(feature = "lang")]
 pub use montrs_lang as lang;
+#[cfg(feature = "log")]
+pub use montrs_log as log;
 #[cfg(feature = "mobile")]
 pub use montrs_mobile as mobile;
 #[cfg(feature = "modeling")]
@@ -82,10 +88,14 @@ pub use montrs_table_core as table;
 pub use montrs_test as test;
 #[cfg(feature = "ui")]
 pub use montrs_ui as ui;
+#[cfg(feature = "utils")]
+pub use montrs_utils as utils;
 #[cfg(feature = "validator")]
 pub use montrs_validator as validator;
 #[cfg(feature = "wasm")]
 pub use montrs_wasm as wasm;
+#[cfg(feature = "web")]
+pub use montrs_web as web;
 
 /// A convenience plate for importing the most commonly used types and traits.
 #[allow(ambiguous_glob_reexports)]

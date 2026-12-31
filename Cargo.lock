@@ -4528,14 +4528,17 @@ dependencies = [
  "montrs-content",
  "montrs-core",
  "montrs-desktop",
+ "montrs-env",
  "montrs-fluid",
  "montrs-haptics",
  "montrs-hotkeys-core",
  "montrs-hotkeys-web",
+ "montrs-i18n",
  "montrs-icons",
  "montrs-image-core",
  "montrs-image-optimizer",
  "montrs-lang",
+ "montrs-log",
  "montrs-mobile",
  "montrs-modeling",
  "montrs-motion",
@@ -4547,8 +4550,10 @@ dependencies = [
  "montrs-table-core",
  "montrs-test",
  "montrs-ui",
+ "montrs-utils",
  "montrs-validator",
  "montrs-wasm",
+ "montrs-web",
 ]
 
 [[package]]
@@ -5483,6 +5488,19 @@ dependencies = [
  "serde",
  "serde_json",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "montrs-web"
+version = "0.1.0"
+dependencies = [
+ "montrs-platform",
+ "serde",
+ "thiserror 2.0.20",
+ "tracing",
+ "tracing-subscriber",
+ "wasm-bindgen",
+ "web-sys",
 ]
 
 [[package]]

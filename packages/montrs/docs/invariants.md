@@ -4,7 +4,7 @@
 The `montrs` package is a high-level wrapper that provides the primary entry point for users consuming the framework as a single dependency.
 
 ## 2. Invariants
-- **Clean Re-exports**: This package must cleanly re-export the public API of core packages (`core`, `orm`, `agent`) to provide a unified experience.
+- **Clean Re-exports**: This package must cleanly re-export the public API of app-facing packages (`core`, `platform`, `agent`, `orm`, `env`, `log`, `utils`, `state`, …) behind one feature per package to provide a unified experience.
 - **Minimal Logic**: This package should contain minimal unique logic, acting primarily as a facade.
 
 ## 3. Boundary Definitions
