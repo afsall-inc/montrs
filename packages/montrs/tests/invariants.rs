@@ -57,6 +57,8 @@ fn test_core_module_exists() {
 fn test_platform_and_feature_modules_reexport() {
     let _ = montrs::platform::Target::Web;
     let _ = std::any::type_name::<montrs::platform::Target>();
+    #[cfg(feature = "agent")]
+    let _ = std::any::type_name::<montrs::agent::AgentManager>();
     #[cfg(feature = "cli")]
     let _ = std::any::type_name::<montrs::cli::MontrsCli>();
     #[cfg(feature = "command")]

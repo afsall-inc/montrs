@@ -4521,6 +4521,7 @@ name = "montrs"
 version = "0.1.0"
 dependencies = [
  "montrs-3d",
+ "montrs-agent",
  "montrs-cad",
  "montrs-cli",
  "montrs-command",

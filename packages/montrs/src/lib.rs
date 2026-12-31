@@ -32,6 +32,8 @@
 
 #[cfg(feature = "three-d")]
 pub use montrs_3d as three_d;
+#[cfg(feature = "agent")]
+pub use montrs_agent as agent;
 #[cfg(feature = "cad")]
 pub use montrs_cad as cad;
 #[cfg(feature = "cli")]

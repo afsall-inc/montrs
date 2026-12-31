@@ -11,7 +11,7 @@
 ## Agent Usage
 - Use `montrs::prelude::*` for quick access to common types.
 - Enable features selectively: `montrs = { features = ["cli", "ui"] }`.
-- Primary module aliases: `montrs::core`, `montrs::platform`, `montrs::cli`, `montrs::command`, `montrs::state`, `montrs::modeling`.
+- Primary module aliases: `montrs::core`, `montrs::platform`, `montrs::agent`, `montrs::cli`, `montrs::command`, `montrs::state`, `montrs::modeling`.
 - Feature-gated modules mirror the package names; the facade contains no logic.
 
 ## Local Invariants
