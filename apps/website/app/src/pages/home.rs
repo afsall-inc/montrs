@@ -1091,7 +1091,7 @@ fn SectionLinks() -> impl IntoView {
                         "Explore the framework."
                     </h2>
                     <p class="mt-4 text-muted-foreground">
-                        "One framework. Five pillars."
+                        "One framework for Everything."
                     </p>
                 </div>
                 <div class="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -1258,7 +1258,7 @@ fn StatsRow() -> impl IntoView {
         ("90+", "UI components"),
         ("23,000+", "icons · 9 collections"),
         ("3", "targets: web · desktop · mobile"),
-        ("MIT / Apache-2.0", "dual licensed"),
+        ("MIT / Apache-2", "dual licensed"),
     ];
 
     view! {
