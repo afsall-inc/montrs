@@ -865,7 +865,8 @@
       m4Translate(handleCenter[0], handleCenter[1], 0.38),
       m4Mul(m4RotateX(Math.PI / 2), m4Scale(0.05, 0.16, 0.05))
     ));
-    // headlight housing and lens
+    // headlight bracket, housing and lens
+    this.addTube("cylinder", saddle, [0.665, 1.47, 0], [0.78, 1.5, 0], 0.022);
     this.addPelicanPart("cylinder", saddle, m4Mul(
       m4Translate(0.82, 1.5, 0),
       m4Mul(m4RotateZ(Math.PI / 2), m4Scale(0.09, 0.16, 0.09))

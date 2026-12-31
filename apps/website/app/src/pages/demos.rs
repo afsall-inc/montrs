@@ -206,34 +206,44 @@ fn render_pelican_card() -> impl IntoView {
                         "The animated viewer adds transforms; the code shows the static scene construction."
                     </span>
                 </div>
-                <Show when=move || code_tab.get() == "pipe">
-                    <div class="code-window mt-3">
-                        <div class="code-window-bar">
-                            <span class="traffic-light traffic-light-red" />
-                            <span class="traffic-light traffic-light-yellow" />
-                            <span class="traffic-light traffic-light-green" />
-                            <span class="code-window-tab">"Pipe"</span>
-                            <span class="ml-auto">
-                                <CopyButton text=pipe_source.clone() label="Copy" />
-                            </span>
-                        </div>
-                        <pre class="code-window-body text-left text-[11px] leading-relaxed" inner_html=pipe_html.clone() />
+                // Both panels stay in the DOM (and in the SSR HTML) so the code
+                // is readable without hydration; the tab only toggles visibility.
+                <div class=move || {
+                    if code_tab.get() == "pipe" {
+                        "code-window mt-3"
+                    } else {
+                        "hidden"
+                    }
+                }>
+                    <div class="code-window-bar">
+                        <span class="traffic-light traffic-light-red" />
+                        <span class="traffic-light traffic-light-yellow" />
+                        <span class="traffic-light traffic-light-green" />
+                        <span class="code-window-tab">"Pipe"</span>
+                        <span class="ml-auto">
+                            <CopyButton text=pipe_source.clone() label="Copy" />
+                        </span>
                     </div>
-                </Show>
-                <Show when=move || code_tab.get() == "rust">
-                    <div class="code-window mt-3">
-                        <div class="code-window-bar">
-                            <span class="traffic-light traffic-light-red" />
-                            <span class="traffic-light traffic-light-yellow" />
-                            <span class="traffic-light traffic-light-green" />
-                            <span class="code-window-tab">"Rust"</span>
-                            <span class="ml-auto">
-                                <CopyButton text=rust_source.clone() label="Copy" />
-                            </span>
-                        </div>
-                        <pre class="code-window-body text-left text-[11px] leading-relaxed" inner_html=rust_html.clone() />
+                    <pre class="code-window-body text-left text-[11px] leading-relaxed" inner_html=pipe_html.clone() />
+                </div>
+                <div class=move || {
+                    if code_tab.get() == "rust" {
+                        "code-window mt-3"
+                    } else {
+                        "hidden"
+                    }
+                }>
+                    <div class="code-window-bar">
+                        <span class="traffic-light traffic-light-red" />
+                        <span class="traffic-light traffic-light-yellow" />
+                        <span class="traffic-light traffic-light-green" />
+                        <span class="code-window-tab">"Rust"</span>
+                        <span class="ml-auto">
+                            <CopyButton text=rust_source.clone() label="Copy" />
+                        </span>
                     </div>
-                </Show>
+                    <pre class="code-window-body text-left text-[11px] leading-relaxed" inner_html=rust_html.clone() />
+                </div>
             </div>
         </article>
     }
