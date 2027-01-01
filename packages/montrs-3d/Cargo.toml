@@ -12,8 +12,8 @@ layer = "3"
 allowed_deps = ["montrs-math", "montrs-scene", "montrs-physics", "montrs-fluid"]
 
 [dependencies]
-montrs-math = { path = "../montrs-math", features = ["serde"] }
-montrs-physics = { path = "../montrs-physics" }
+montrs-math = { path = "../math", features = ["serde"] }
+montrs-physics = { path = "../physics" }
 montrs-fluid = { path = "../montrs-fluid" }
 serde = { workspace = true }
 serde_json = { workspace = true }

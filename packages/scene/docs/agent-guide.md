@@ -81,7 +81,7 @@ let back = gltf::from_glb(&glb)?;         // validated Scene
 
 ## Rules for agents
 
-- Only edit files under `packages/montrs-scene/`; do not add dependencies.
+- Only edit files under `packages/scene/`; do not add dependencies.
 - Do not add licence headers (a repo script does it).
 - Never run `--workspace` cargo commands or `cargo clean`.
 - Keep public APIs panic-free and deterministic; use `BTreeMap`, never

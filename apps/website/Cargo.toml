@@ -26,7 +26,7 @@ montrs-table-core = { path = "../../packages/table-core" }
 montrs-content = { path = "../../packages/content" }
 montrs-hotkeys-core = { path = "../../packages/hotkeys-core" }
 montrs-hotkeys-web = { path = "../../packages/hotkeys-web" }
-montrs-math = { path = "../../packages/montrs-math" }
+montrs-math = { path = "../../packages/math" }
 leptos.workspace = true
 leptos_meta.workspace = true
 leptos_router.workspace = true

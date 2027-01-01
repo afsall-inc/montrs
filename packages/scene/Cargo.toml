@@ -12,7 +12,7 @@ layer = "2"
 allowed_deps = ["montrs-math", "montrs-modeling"]
 
 [dependencies]
-montrs-math = { path = "../montrs-math", features = ["serde"] }
+montrs-math = { path = "../math", features = ["serde"] }
 montrs-modeling = { path = "../montrs-modeling" }
 serde = { workspace = true }
 serde_json = { workspace = true }
