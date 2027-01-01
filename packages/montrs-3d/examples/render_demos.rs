@@ -32,19 +32,131 @@
 //!
 //! ```text
 //! cargo run --release -p montrs-3d --example render_demos -- \
-//!     apps/website/assets/demos 480 320 16
+//!     apps/website/assets/demos 1280 853 64
 //! ```
 //!
 //! Arguments: `out_dir [width] [height] [samples] [slug-filter]`.
 //! Retina scenes are written to `<out_dir>/retina/<slug>.png` and simulation
 //! demos to `<out_dir>/sim/<slug>.png`. With a slug filter only the matching
 //! demo is rendered (useful for quick iteration).
+//!
+//! Each frame is firefly-clamped, denoised, auto-exposed and filmic
+//! tone-mapped before encoding so the gallery stills read as photographs
+//! rather than raw linear renders.
 
 use montrs_3d::{
+    camera::Camera,
     demos::{DemoId, SimId, build, build_sim, render_scene},
-    image::FrameBuffer,
+    denoise::{DenoiseConfig, Guides, clamp_fireflies, denoise},
+    image::{FrameBuffer, LinearRgba},
+    math::{DVec2, Vec3},
+    scene::RenderScene,
 };
 use std::{fs, path::Path, time::Instant};
+
+/// First-hit normals and view depth for every pixel. The denoiser uses them
+/// as edge-stopping guides so it can smooth sample noise without blurring
+/// silhouettes or creases.
+fn build_guides(
+    scene: &RenderScene,
+    camera: &Camera,
+    width: usize,
+    height: usize,
+) -> Result<Guides, Box<dyn std::error::Error>> {
+    let mut camera = *camera;
+    camera.aspect = width as f32 / height as f32;
+    camera.validate()?;
+    let flat = scene.flatten()?;
+    let mut normal = vec![Vec3::new(0.0, 1.0, 0.0); width * height];
+    let mut depth = vec![1.0e6_f32; width * height];
+    let centre = DVec2::new(0.5, 0.5);
+    let lens = DVec2::new(0.0, 0.0);
+    for y in 0..height {
+        for x in 0..width {
+            let index = y * width + x;
+            let Some((u, v)) = Camera::pixel_uv(x, y, width, height, centre)
+            else {
+                continue;
+            };
+            let Some(ray) = camera.ray(u, v, lens) else {
+                continue;
+            };
+            let dir = ray.dir.try_normalize().unwrap_or(ray.dir);
+            let hit = flat.bvh().intersect(
+                flat.triangles(),
+                ray.origin,
+                ray.dir,
+                1e-4,
+                f32::INFINITY,
+            );
+            match hit {
+                Some(hit) => {
+                    let tri = &flat.triangles()[hit.triangle as usize];
+                    if let Some(n) = tri.unit_normal() {
+                        normal[index] = if n.dot(dir) > 0.0 { -n } else { n };
+                    }
+                    depth[index] = hit.t.max(1.0e-3);
+                }
+                None => normal[index] = -dir,
+            }
+        }
+    }
+    Ok(Guides {
+        normal: Some(normal),
+        depth: Some(depth),
+        albedo: None,
+    })
+}
+
+/// ACES filmic curve on a single linear channel.
+fn aces(x: f32) -> f32 {
+    let (a, b, c, d, e) = (2.51_f32, 0.03_f32, 2.43_f32, 0.59_f32, 0.14_f32);
+    ((x * (a * x + b)) / (x * (c * x + d) + e)).clamp(0.0, 1.0)
+}
+
+/// Scene-linear exposure applied before the filmic curve. The demo lighting
+/// is authored in display-ready linear units, so a small lift is enough.
+const EXPOSURE: f32 = 1.15;
+
+/// Clamp fireflies, denoise with edge guides and filmic tone-map a linear
+/// frame.
+fn finish(
+    frame: FrameBuffer,
+    guides: &Guides,
+) -> Result<FrameBuffer, Box<dyn std::error::Error>> {
+    let frame = clamp_fireflies(&frame, 3.0)?;
+    let frame = denoise(
+        &frame,
+        guides,
+        &DenoiseConfig {
+            iterations: 2,
+            sigma_color: 0.15,
+            sigma_normal: 24.0,
+            sigma_depth: 0.05,
+            demodulate: false,
+        },
+    )?;
+    let frame = clamp_fireflies(&frame, 3.0)?;
+    let exposure = EXPOSURE;
+    let (w, h) = (frame.width(), frame.height());
+    let mut out = FrameBuffer::new(w, h)?;
+    for y in 0..h {
+        for x in 0..w {
+            let p = frame.get(x, y).unwrap_or_else(LinearRgba::black);
+            out.set(
+                x,
+                y,
+                LinearRgba::new(
+                    aces(p.r * exposure),
+                    aces(p.g * exposure),
+                    aces(p.b * exposure),
+                    1.0,
+                ),
+            );
+        }
+    }
+    Ok(out)
+}
 
 fn write_png(
     path: &Path,
@@ -73,9 +185,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .first()
         .cloned()
         .unwrap_or_else(|| "target/demo-previews".to_string());
-    let width: usize = args.get(1).and_then(|s| s.parse().ok()).unwrap_or(480);
-    let height: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(320);
-    let samples: u32 = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(16);
+    let width: usize = args.get(1).and_then(|s| s.parse().ok()).unwrap_or(1280);
+    let height: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(853);
+    let samples: u32 = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(64);
     let filter = args.get(4).cloned().unwrap_or_default();
     let out = Path::new(&out);
 
@@ -85,8 +197,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         let started = Instant::now();
         let demo = build(id)?;
+        let guides = build_guides(&demo.scene, &demo.camera, width, height)?;
         let frame =
             render_scene(&demo.scene, &demo.camera, width, height, samples)?;
+        let frame = finish(frame, &guides)?;
         let path = out.join("retina").join(format!("{}.png", id.slug()));
         write_png(&path, &frame)?;
         println!(
@@ -102,8 +216,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         let started = Instant::now();
         let demo = build_sim(id)?;
+        let guides = build_guides(&demo.scene, &demo.camera, width, height)?;
         let frame =
             render_scene(&demo.scene, &demo.camera, width, height, samples)?;
+        let frame = finish(frame, &guides)?;
         let path = out.join("sim").join(format!("{}.png", id.slug()));
         write_png(&path, &frame)?;
         println!(

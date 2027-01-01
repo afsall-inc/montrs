@@ -202,9 +202,13 @@ fn vela(b: &mut SceneBuilder) -> Camera {
     b.torus(v(0.0, 0.92, 0.0), v(0.0, 1.0, 0.0), 0.115, 0.03, wax);
     b.frustum(v(0.0, 0.92, 0.0), v(0.0, 1.02, 0.0), 0.012, 0.006, 6, wick);
     // Flame: outer teardrop and a bright core.
-    b.cone(v(0.0, 1.0, 0.0), v(0.0, 1.30, 0.0), 0.055, flame);
-    b.ellipsoid(v(0.0, 1.07, 0.0), v(0.035, 0.075, 0.035), core);
-    point(b, v(0.0, 1.12, 0.0), [3.2, 1.8, 0.7]);
+    b.cone(v(0.0, 1.0, 0.0), v(0.0, 1.24, 0.0), 0.042, flame);
+    b.ellipsoid(v(0.0, 1.06, 0.0), v(0.026, 0.055, 0.026), core);
+    // The key light sits just above the flame so the candle body, holder and
+    // table read clearly; a dim cool fill from the camera side keeps the
+    // shadow side from crushing to black.
+    point(b, v(0.0, 1.42, 0.0), [4.2, 2.3, 0.85]);
+    point(b, v(1.9, 1.5, 2.4), [0.42, 0.36, 0.30]);
     b.environment([0.006, 0.007, 0.010]);
     cam(v(1.7, 1.15, 2.7), v(0.0, 0.72, 0.0), 34.0)
 }
@@ -230,7 +234,7 @@ fn espejos(b: &mut SceneBuilder) -> Camera {
     b.sphere_bands(v(0.55, 0.32, 0.35), 0.32, &[white, red]);
     b.sphere_bands(v(1.35, 0.32, 0.9), 0.32, &[red, white]);
     ceiling_light(b, v(0.0, 2.6, 0.2), 1.5, 1.0, [5.0, 5.0, 5.2], panel);
-    b.environment([0.02, 0.022, 0.03]);
+    b.environment([0.05, 0.06, 0.08]);
     cam(v(0.0, 1.45, 3.7), v(0.0, 0.55, -0.5), 42.0)
 }
 
@@ -252,12 +256,18 @@ fn espejos_curvos(b: &mut SceneBuilder) -> Camera {
     b.box_min_max(v(-3.0, 0.0, -2.4), v(3.0, 3.0, -2.25), wall);
     b.sphere(v(-1.45, 0.55, -0.55), 0.55, chrome);
     b.sphere(v(-0.35, 0.5, 0.1), 0.5, glass);
-    b.box_min_max(v(0.45, 0.0, -0.55), v(0.47, 1.15, 0.55), sheet);
+    // A zero-thickness pane: a slab's side faces would read as a black edge.
+    b.panel(
+        v(0.46, 0.58, 0.0),
+        v(0.0, 0.58, 0.0),
+        v(0.0, 0.0, 0.55),
+        sheet,
+    );
     b.sphere(v(1.35, 0.5, -0.25), 0.5, varnish);
     b.sphere(v(0.1, 0.22, -1.25), 0.22, bubble);
     b.sphere_bands(v(-0.1, 0.25, -1.3), 0.25, &[red, white]);
     ceiling_light(b, v(0.0, 2.7, 0.3), 1.5, 1.0, [5.0, 5.0, 5.2], panel);
-    b.environment([0.02, 0.022, 0.03]);
+    b.environment([0.06, 0.07, 0.09]);
     cam(v(0.0, 1.3, 3.9), v(0.0, 0.5, -0.1), 42.0)
 }
 
@@ -289,7 +299,7 @@ fn feria(b: &mut SceneBuilder) -> Camera {
         b.ellipsoid(v(p.x, 1.25, p.z), v(0.16, 0.24, 0.16), rider);
         b.cylinder(v(p.x, 0.9, p.z), v(p.x, 1.0, p.z), 0.14, cream);
     }
-    ceiling_light(b, v(0.0, 5.2, 0.0), 2.4, 2.4, [3.0, 3.1, 3.6], panel);
+    ceiling_light(b, v(0.0, 6.4, 0.0), 2.4, 2.4, [3.0, 3.1, 3.6], panel);
     b.environment([0.02, 0.03, 0.06]);
     cam(v(0.0, 2.4, 7.0), v(0.0, 1.7, 0.0), 46.0)
 }

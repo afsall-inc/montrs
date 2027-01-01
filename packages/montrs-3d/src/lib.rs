@@ -57,6 +57,7 @@ pub mod gpu;
 #[cfg(feature = "gpu")]
 pub mod gpu_raster;
 pub mod image;
+pub mod interactive;
 pub mod layout;
 pub mod mode;
 pub mod pathtrace;

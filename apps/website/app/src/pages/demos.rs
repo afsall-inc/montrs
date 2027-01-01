@@ -43,16 +43,29 @@ fn render_gallery_card(item: &'static GalleryItem) -> impl IntoView {
     let tag = item.tag;
     let preview = item.preview;
     let slug = item.slug;
+    let mesh = format!(
+        "/demos/meshes/{}",
+        preview
+            .trim_start_matches("/demos/")
+            .replace(".png", ".m3d")
+    );
     view! {
         <article class="showcase-card flex flex-col overflow-hidden">
-            <div class="relative aspect-[3/2] overflow-hidden border-b border-border/60 bg-muted/30">
+            <div class="demo-viewer relative aspect-[3/2] overflow-hidden border-b border-border/60 bg-muted/30">
                 <img
                     src=preview
                     alt=format!("{title} render")
-                    class="absolute inset-0 h-full w-full object-cover"
+                    class="demo-preview absolute inset-0 h-full w-full object-cover"
                     loading="lazy"
                     decoding="async"
                 />
+                <div
+                    class="absolute inset-0"
+                    data-3d-viewer="true"
+                    data-scene="file"
+                    data-src=mesh
+                    data-slug=slug
+                ></div>
             </div>
             <div class="flex flex-1 flex-col p-4">
                 <div class="flex flex-wrap items-start justify-between gap-2">
@@ -60,9 +73,14 @@ fn render_gallery_card(item: &'static GalleryItem) -> impl IntoView {
                         <h3 class="text-base font-semibold">{title}</h3>
                         <p class="font-mono text-xs text-primary">{slug}</p>
                     </div>
-                    <span class="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
-                        {category}
-                    </span>
+                    <div class="flex items-center gap-1">
+                        <span class="rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] uppercase tracking-wide text-primary">
+                            "Live 3D"
+                        </span>
+                        <span class="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+                            {category}
+                        </span>
+                    </div>
                 </div>
                 <p class="mt-2 text-sm text-muted-foreground">{summary}</p>
                 <p class="mt-3 font-mono text-[11px] text-muted-foreground/80">
@@ -341,6 +359,12 @@ pub fn Demos() -> impl IntoView {
                     "is only a no-WebGL fallback. Stats and export sizes are recomputed from the "
                     "geometry produced by the script shown on each card."
                 </p>
+                <p class="mt-2 max-w-3xl text-xs text-muted-foreground">
+                    "The path-traced gallery below is interactive too: every card runs its scene "
+                    "as a real-time 3D viewer with a turntable animation, Pause and Record video "
+                    "(WebM) controls. The still image is the loading poster and the no-WebGL "
+                    "fallback; drag to orbit, wheel to zoom, right-drag to pan."
+                </p>
             </div>
 
             {render_pelican_card()}
@@ -352,9 +376,10 @@ pub fn Demos() -> impl IntoView {
                             "Retina scenes, path traced in pure Rust"
                         </h2>
                         <p class="mt-2 max-w-3xl text-sm text-muted-foreground">
-                            "Thirteen procedural scenes built from primitives and rendered by "
+                            "Thirteen procedural scenes built from primitives: the live viewer "
+                            "shades them in real time, while "
                             <span class="font-mono text-xs text-foreground">"montrs-3d"</span>
-                            "'s CPU reference path tracer: coat, sheen, thin-film and anisotropic materials, hair and fur, mirrors and glass."
+                            "'s CPU reference path tracer renders the poster still with coat, sheen, thin-film and anisotropic materials, hair and fur, mirrors and glass."
                         </p>
                     </div>
                     <span class="rounded-full border border-border px-3 py-1 text-[11px] text-muted-foreground">
@@ -377,7 +402,7 @@ pub fn Demos() -> impl IntoView {
                             <span class="font-mono text-xs text-foreground">"montrs-physics"</span>
                             " and "
                             <span class="font-mono text-xs text-foreground">"montrs-fluid"</span>
-                            " — XPBD cloth, glass fracture, Cosserat hair, procedural trees, MPM snow, sand, soft bodies, particle liquid, FFT ocean, fire and smoke — baked into path-traced stills."
+                            " — XPBD cloth, glass fracture, Cosserat hair, procedural trees, MPM snow, sand, soft bodies, particle liquid, FFT ocean, fire and smoke — shown as live orbitable 3D scenes with path-traced poster stills."
                         </p>
                     </div>
                     <span class="rounded-full border border-border px-3 py-1 text-[11px] text-muted-foreground">

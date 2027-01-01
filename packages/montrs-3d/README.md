@@ -29,8 +29,11 @@ browser, native and hybrid execution.
   smoke, and particle emitters. Each runs a deterministic solver from
   `montrs-physics` / `montrs-fluid` and bakes the state into the same scene
   representation.
-- `examples/render_demos.rs` renders every demo to PNG previews for the
+- `examples/render_demos.rs` renders every demo to PNG poster previews for the
   website gallery.
+- `examples/export_demo_scenes.rs` exports every demo as a compact `M3D1`
+  file (`interactive` module: quantised geometry, smooth normals, material
+  palette, camera and key light) for the website's real-time WebGL viewers.
 
 The always-compiled CPU reference backend is the source of truth: every other
 backend is validated against it. GPU pipelines live behind the optional `gpu`

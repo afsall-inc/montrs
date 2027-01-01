@@ -74,6 +74,25 @@ impl Default for PathTraceConfig {
     }
 }
 
+/// Directional weight applied to the scene's uniform environment radiance so
+/// open backgrounds read as a sky: bright overhead, a soft warm horizon band
+/// and a darker ground bounce. Multiply-only, so a black environment stays
+/// black.
+fn sky_weight(dir: Vec3) -> Rgb {
+    let up = dir
+        .try_normalize()
+        .map(|d| d.y)
+        .unwrap_or(0.0)
+        .clamp(-1.0, 1.0);
+    let gradient = 0.35 + 0.65 * (up + 1.0) * 0.5;
+    let horizon = (1.0 - up.abs()).powi(4) * 0.22;
+    Rgb::new(
+        gradient + horizon * 1.10,
+        gradient + horizon,
+        gradient + horizon * 0.82,
+    )
+}
+
 /// The CPU reference path tracer.
 #[derive(Clone, Debug)]
 pub struct PathTracer {
@@ -195,7 +214,7 @@ impl PathTracer {
                 f32::INFINITY,
             );
             let Some(hit) = hit else {
-                let env = self.scene.environment();
+                let env = scale(self.scene.environment(), sky_weight(ray.dir));
                 radiance = radiance + scale(throughput, env);
                 break;
             };

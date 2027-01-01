@@ -34,7 +34,7 @@
 use crate::{
     camera::Camera,
     error::Result,
-    image::{Accumulation, FrameBuffer},
+    image::{Accumulation, FrameBuffer, LinearRgba},
     mode::{Backend, Mode, QualityTier},
     pathtrace::{PathTraceConfig, PathTracer},
     scene::RenderScene,
@@ -183,16 +183,60 @@ impl RenderBackend for CpuReference {
         accumulation: &mut Accumulation,
         samples: u32,
     ) -> Result<()> {
+        camera.validate()?;
         let flat = scene.flatten()?;
         let tracer = PathTracer::new(flat, self.config);
         let base = accumulation.samples();
+        let (width, height) = (accumulation.width(), accumulation.height());
+        let workers = std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(1)
+            .clamp(1, 16);
+        let mut frame = FrameBuffer::new(width, height)?;
         for sample in 0..samples {
-            let frame = tracer.render_sample(
-                camera,
-                accumulation.width(),
-                accumulation.height(),
-                base + sample,
-            )?;
+            let index = base + sample;
+            if workers <= 1 || height < workers * 2 {
+                for y in 0..height {
+                    for x in 0..width {
+                        let radiance = tracer
+                            .sample_pixel(camera, x, y, width, height, index);
+                        frame.set(
+                            x,
+                            y,
+                            LinearRgba::new(
+                                radiance.r, radiance.g, radiance.b, 1.0,
+                            ),
+                        );
+                    }
+                }
+            } else {
+                // Every pixel is traced with the same seed regardless of how
+                // rows are split, so the result is bit-identical for any
+                // worker count.
+                let rows_per = height.div_ceil(workers);
+                let pixels = frame.pixels_mut();
+                std::thread::scope(|scope| {
+                    let tracer = &tracer;
+                    for (chunk_index, chunk) in
+                        pixels.chunks_mut(rows_per * width).enumerate()
+                    {
+                        let y0 = chunk_index * rows_per;
+                        scope.spawn(move || {
+                            for (offset, pixel) in chunk.iter_mut().enumerate()
+                            {
+                                let row = y0 + offset / width;
+                                let x = offset % width;
+                                let radiance = tracer.sample_pixel(
+                                    camera, x, row, width, height, index,
+                                );
+                                *pixel = LinearRgba::new(
+                                    radiance.r, radiance.g, radiance.b, 1.0,
+                                );
+                            }
+                        });
+                    }
+                });
+            }
             accumulation.add_frame(&frame)?;
         }
         Ok(())

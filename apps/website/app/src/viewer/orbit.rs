@@ -21,6 +21,8 @@ pub struct OrbitCam {
     pub min_dist: f32,
     /// Furthest allowed distance.
     pub max_dist: f32,
+    /// Vertical field of view in radians.
+    pub fov: f32,
 }
 
 /// Saved default view.
@@ -30,6 +32,7 @@ pub struct HomeView {
     pub pitch: f32,
     pub dist: f32,
     pub target: Vec3,
+    pub fov: f32,
 }
 
 impl OrbitCam {
@@ -42,6 +45,7 @@ impl OrbitCam {
             target: Vec3::zero(),
             min_dist: 0.8,
             max_dist: 40.0,
+            fov: core::f32::consts::FRAC_PI_4,
         }
     }
 
@@ -70,11 +74,13 @@ impl OrbitCam {
         let up = Vec3::new(0.0, 1.0, 0.0);
         let view =
             Mat4::look_at(eye, self.target, up).unwrap_or_else(Mat4::identity);
+        let near = (self.dist * 0.02).max(0.01);
+        let far = (self.dist * 60.0).max(200.0);
         let projection = gl_perspective(
-            core::f32::consts::FRAC_PI_4,
+            self.fov.clamp(0.1, 2.6),
             aspect.max(1.0e-3),
-            0.02,
-            200.0,
+            near,
+            far,
         );
         (eye, projection.mul_mat4(view))
     }

@@ -330,10 +330,10 @@ impl SceneBuilder {
         );
     }
 
-    /// Ellipsoid with the given radii, tessellated 24 x 12.
+    /// Ellipsoid with the given radii, tessellated 64 x 40.
     pub fn ellipsoid(&mut self, center: Vec3, radii: Vec3, mat: u32) {
-        let segments = 24u32;
-        let rings = 12u32;
+        let segments = 64u32;
+        let rings = 40u32;
         let point = |theta: f32, phi: f32| {
             Vec3::new(
                 center.x + radii.x * theta.sin() * phi.cos(),
@@ -371,8 +371,8 @@ impl SceneBuilder {
         if bands.is_empty() {
             return;
         }
-        let segments = 24u32;
-        let rings = 12u32;
+        let segments = 64u32;
+        let rings = 40u32;
         let point = |theta: f32, phi: f32| {
             Vec3::new(
                 center.x + radius * theta.sin() * phi.cos(),
@@ -420,12 +420,12 @@ impl SceneBuilder {
 
     /// Cylinder between two points.
     pub fn cylinder(&mut self, a: Vec3, b: Vec3, radius: f32, mat: u32) {
-        self.frustum(a, b, radius, radius, 16, mat);
+        self.frustum(a, b, radius, radius, 40, mat);
     }
 
     /// Cone from a base circle at `a` to the apex at `b`.
     pub fn cone(&mut self, a: Vec3, b: Vec3, radius: f32, mat: u32) {
-        self.frustum(a, b, radius, 0.0, 16, mat);
+        self.frustum(a, b, radius, 0.0, 40, mat);
     }
 
     /// One curved hair/fur strand from `base` along `dir`, bending by `droop`.
@@ -482,8 +482,8 @@ impl SceneBuilder {
         let Some(n) = axis.try_normalize() else {
             return;
         };
-        let segments = 32u32;
-        let tube = 10u32;
+        let segments = 48u32;
+        let tube = 16u32;
         let point = |i: u32, j: u32| {
             let a = i as f32 / segments as f32 * TAU;
             let t = j as f32 / tube as f32 * TAU;
@@ -511,7 +511,7 @@ impl SceneBuilder {
         waves: f32,
         mat: u32,
     ) {
-        let cells = 18u32;
+        let cells = 28u32;
         let lift = Vec3::new(0.0, 1.0, 0.0);
         let point = |i: u32, j: u32| {
             let s = i as f32 / cells as f32 * 2.0 - 1.0;

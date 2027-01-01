@@ -346,7 +346,7 @@ impl Viewer {
             None => {
                 let prim = Rc::new(Prim::upload(
                     &gl,
-                    &make_torus(0.55, 0.055, 40, 8),
+                    &make_torus(0.55, 0.055, 64, 20),
                 )?);
                 self.prims.pelican_tire = Some(prim.clone());
                 prim
@@ -357,7 +357,7 @@ impl Viewer {
             None => {
                 let prim = Rc::new(Prim::upload(
                     &gl,
-                    &make_torus(0.47, 0.018, 40, 6),
+                    &make_torus(0.47, 0.018, 64, 12),
                 )?);
                 self.prims.pelican_rim = Some(prim.clone());
                 prim
@@ -379,8 +379,8 @@ impl Viewer {
             let rim_part =
                 self.push_part(rim_mesh.clone(), rim, Mat4::identity(), false);
             group.parts.push((rim_part, Mat4::identity()));
-            for k in 0..8 {
-                let a = (k as f32 / 8.0) * core::f32::consts::TAU;
+            for k in 0..12 {
+                let a = (k as f32 / 12.0) * core::f32::consts::TAU;
                 let end = Vec3::new(a.cos() * 0.47, a.sin() * 0.47, 0.0);
                 let spoke = self.push_part(
                     cylinder.clone(),
@@ -412,7 +412,7 @@ impl Viewer {
             None => {
                 let prim = Rc::new(Prim::upload(
                     &gl,
-                    &make_torus(0.16, 0.025, 28, 6),
+                    &make_torus(0.16, 0.025, 48, 12),
                 )?);
                 self.prims.pelican_chainring = Some(prim.clone());
                 prim
@@ -486,6 +486,36 @@ impl Viewer {
             mul(translate(0.0, 1.95, 0.48), scale(0.52, 0.3, 0.16)),
             true,
         );
+        // Wing tips and tail feathers for a more readable silhouette.
+        self.push_part(
+            sphere.clone(),
+            grey,
+            mul(
+                translate(-0.42, 1.82, -0.56),
+                mul(rotate_z(0.18), scale(0.32, 0.14, 0.07)),
+            ),
+            true,
+        );
+        self.push_part(
+            sphere.clone(),
+            grey,
+            mul(
+                translate(-0.42, 1.82, 0.56),
+                mul(rotate_z(0.18), scale(0.32, 0.14, 0.07)),
+            ),
+            true,
+        );
+        for z in [-0.14_f32, 0.0, 0.14_f32] {
+            self.push_part(
+                sphere.clone(),
+                white,
+                mul(
+                    translate(-0.86, 1.86, z),
+                    mul(rotate_z(0.35), scale(0.32, 0.09, 0.07)),
+                ),
+                true,
+            );
+        }
         self.add_tube(
             cylinder.clone(),
             white,
@@ -522,6 +552,16 @@ impl Viewer {
                 sphere.clone(),
                 black,
                 mul(translate(0.68, 2.82, z), scale(0.05, 0.05, 0.05)),
+                true,
+            );
+            // Brow ridge above each eye.
+            self.push_part(
+                sphere.clone(),
+                grey,
+                mul(
+                    translate(0.66, 2.91, z * 1.04),
+                    mul(rotate_z(-0.25), scale(0.11, 0.035, 0.06)),
+                ),
                 true,
             );
         }
@@ -596,6 +636,7 @@ impl Viewer {
             pitch: 0.24,
             dist: 5.2,
             target: Vec3::new(0.0, 1.45, 0.0),
+            fov: core::f32::consts::FRAC_PI_4,
         });
         self.auto_rotate = true;
         if let Some(btn) = &self.spin_btn {

@@ -15,12 +15,17 @@ mod gl;
 mod mesh;
 mod orbit;
 mod pelican;
+mod scene_file;
 
 use crate::viewer::{
-    gl::{LineProgram, MeshProgram, Prim},
+    gl::{
+        LineProgram, MeshProgram, Prim, SceneLight, palette_wire_color,
+        scene_light,
+    },
     mesh::{MeshData, make_box, make_cylinder, make_grid, make_sphere},
     orbit::{HomeView, OrbitCam},
     pelican::PelicanState,
+    scene_file::SceneData,
 };
 use js_sys::Reflect;
 use montrs_math::{Mat4, Vec3};
@@ -61,6 +66,8 @@ pub struct Prims {
 enum SceneKind {
     Mesh,
     Pelican,
+    /// A pre-exported `M3D1` demo scene rendered with per-vertex materials.
+    SceneFile,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -85,6 +92,19 @@ pub struct Viewer {
     line_prog: LineProgram,
     pub prims: Prims,
     pub parts: Vec<Part>,
+    /// Translucent scene triangles, drawn after the opaque pass.
+    glass_parts: Vec<Part>,
+    /// Lighting derived from the scene file (or defaults for primitives).
+    light: SceneLight,
+    /// Background colour for `clear`.
+    clear_color: [f32; 3],
+    /// Wireframe tint.
+    wire_color: [f32; 3],
+    /// File name used when saving a WebM recording.
+    download_name: String,
+    /// Set when the viewer has scrolled out of view and should free its GL
+    /// context (browsers cap the number of live WebGL contexts).
+    release: bool,
     grid: Option<Rc<Prim>>,
     scene: SceneKind,
     pub cam: OrbitCam,
@@ -126,6 +146,9 @@ thread_local! {
     static LOOP_CLOSURE: RefCell<Option<FrameClosure>> = const { RefCell::new(None) };
     static DOM_CLOSURE: RefCell<Option<Box<dyn Any>>> = const { RefCell::new(None) };
     static DOM_OBSERVER: RefCell<Option<MutationObserver>> = const { RefCell::new(None) };
+    static LAZY_CLOSURE: RefCell<Option<Box<dyn Any>>> = const { RefCell::new(None) };
+    static LAZY_OBSERVER: RefCell<Option<IntersectionObserver>> =
+        const { RefCell::new(None) };
 }
 
 /// Start the viewer runtime. Safe to call more than once.
@@ -218,10 +241,10 @@ impl Viewer {
         gl.clear_color(0.055, 0.07, 0.10, 1.0);
 
         let prims = Prims {
-            sphere: Rc::new(Prim::upload(&gl, &make_sphere(18, 12))?),
+            sphere: Rc::new(Prim::upload(&gl, &make_sphere(48, 32))?),
             box_prim: Rc::new(Prim::upload(&gl, &make_box())?),
-            cylinder: Rc::new(Prim::upload(&gl, &make_cylinder(14, 1.0, 1.0))?),
-            cone: Rc::new(Prim::upload(&gl, &make_cylinder(14, 0.04, 1.0))?),
+            cylinder: Rc::new(Prim::upload(&gl, &make_cylinder(32, 1.0, 1.0))?),
+            cone: Rc::new(Prim::upload(&gl, &make_cylinder(32, 0.04, 1.0))?),
             pelican_tire: None,
             pelican_rim: None,
             pelican_chainring: None,
@@ -232,10 +255,16 @@ impl Viewer {
             .unwrap_or_else(|| "mesh".to_string());
         let scene = if scene_name == "pelican" {
             SceneKind::Pelican
+        } else if scene_name == "file" {
+            SceneKind::SceneFile
         } else {
             SceneKind::Mesh
         };
         let src = host.get_attribute("data-src");
+        let download_name = host
+            .get_attribute("data-slug")
+            .map(|slug| format!("montrs-{slug}.webm"))
+            .unwrap_or_else(|| "montrs-3d.webm".to_string());
 
         let viewer = Rc::new(RefCell::new(Viewer {
             host: host.clone(),
@@ -245,6 +274,12 @@ impl Viewer {
             line_prog,
             prims,
             parts: Vec::new(),
+            glass_parts: Vec::new(),
+            light: SceneLight::default(),
+            clear_color: [0.055, 0.07, 0.10],
+            wire_color: [0.48, 0.68, 1.0],
+            download_name,
+            release: false,
             grid: None,
             scene,
             cam: OrbitCam::initial(),
@@ -300,6 +335,10 @@ impl Viewer {
                 v.render();
                 v.dirty = false;
             }
+        } else if scene == SceneKind::SceneFile {
+            if let Some(src) = src {
+                load_scene(rc, src);
+            }
         } else if let Some(src) = src {
             load_mesh(rc, src);
         }
@@ -319,6 +358,7 @@ impl Viewer {
             self.cam.pitch = home.pitch;
             self.cam.dist = home.dist;
             self.cam.target = home.target;
+            self.cam.fov = home.fov;
             self.dirty = true;
         }
     }
@@ -368,6 +408,12 @@ impl Viewer {
         let (eye, view_proj) = self.cam.view_projection(aspect);
         let gl = self.gl.clone();
         gl.viewport(0, 0, width, height);
+        gl.clear_color(
+            self.clear_color[0],
+            self.clear_color[1],
+            self.clear_color[2],
+            1.0,
+        );
         gl.clear(Gl::COLOR_BUFFER_BIT | Gl::DEPTH_BUFFER_BIT);
         let identity = Mat4::identity();
         if let Some(grid) = self.grid.clone() {
@@ -376,23 +422,36 @@ impl Viewer {
                 &self.line_prog,
                 &identity,
                 &view_proj,
-                [0.22, 0.32, 0.48],
-                0.55,
+                [0.16, 0.22, 0.34],
+                0.32,
             );
         }
+        let scene_file = self.scene == SceneKind::SceneFile;
         if self.wireframe {
-            for part in &self.parts {
+            for part in self.parts.iter().chain(self.glass_parts.iter()) {
                 part.prim.draw_wire(
                     &gl,
                     &self.line_prog,
                     &part.model,
                     &view_proj,
-                    part.color,
+                    self.wire_color,
                     0.55,
                 );
             }
-        } else {
-            for part in &self.parts {
+            return;
+        }
+        for part in &self.parts {
+            if scene_file {
+                part.prim.draw_scene(
+                    &gl,
+                    &self.mesh_prog,
+                    &part.model,
+                    &view_proj,
+                    eye,
+                    &self.light,
+                    1.0,
+                );
+            } else {
                 part.prim.draw_mesh(
                     &gl,
                     &self.mesh_prog,
@@ -402,6 +461,24 @@ impl Viewer {
                     eye,
                 );
             }
+        }
+        if !self.glass_parts.is_empty() {
+            gl.enable(Gl::BLEND);
+            gl.blend_func(Gl::SRC_ALPHA, Gl::ONE_MINUS_SRC_ALPHA);
+            gl.depth_mask(false);
+            for part in &self.glass_parts {
+                part.prim.draw_scene(
+                    &gl,
+                    &self.mesh_prog,
+                    &part.model,
+                    &view_proj,
+                    eye,
+                    &self.light,
+                    0.38,
+                );
+            }
+            gl.depth_mask(true);
+            gl.disable(Gl::BLEND);
         }
     }
 
@@ -413,11 +490,13 @@ impl Viewer {
         if animating {
             self.update_pelican(now);
         }
-        if self.auto_rotate {
+        let rotating = self.auto_rotate
+            && (self.scene != SceneKind::SceneFile || self.playing);
+        if rotating {
             self.cam.yaw += (dt * 0.35) as f32;
             self.dirty = true;
         }
-        if animating || self.auto_rotate || self.dirty {
+        if animating || rotating || self.dirty {
             self.render();
             self.dirty = false;
         }
@@ -450,6 +529,7 @@ impl Viewer {
             pitch: 0.3,
             dist: self.cam.dist,
             target: center,
+            fov: core::f32::consts::FRAC_PI_4,
         });
         self.auto_rotate = true;
         if let Some(btn) = &self.spin_btn {
@@ -462,6 +542,89 @@ impl Viewer {
         }];
         let grid = make_grid(center, min.y - radius * 0.02, radius * 1.7, 14);
         self.set_grid(&grid)?;
+        self.mark_ready();
+        self.render();
+        self.dirty = false;
+        Ok(())
+    }
+
+    /// Install a decoded `M3D1` demo scene: per-vertex materials, translucent
+    /// pass, the path tracer's framing and a turntable animation.
+    fn install_scene(&mut self, scene: &SceneData) -> Result<(), JsValue> {
+        let mut parts = Vec::new();
+        let mut glass_parts = Vec::new();
+        if !scene.opaque.is_empty() {
+            let prim = Rc::new(Prim::upload_scene(&self.gl, &scene.opaque)?);
+            parts.push(Part {
+                prim,
+                color: [0.8, 0.8, 0.8],
+                model: Mat4::identity(),
+            });
+        }
+        if !scene.glass.is_empty() {
+            let prim = Rc::new(Prim::upload_scene(&self.gl, &scene.glass)?);
+            glass_parts.push(Part {
+                prim,
+                color: [0.8, 0.9, 1.0],
+                model: Mat4::identity(),
+            });
+        }
+        if parts.is_empty() && glass_parts.is_empty() {
+            return Err(JsValue::from_str("scene file has no geometry"));
+        }
+        self.parts = parts;
+        self.glass_parts = glass_parts;
+        self.grid = None;
+        self.light =
+            scene_light(scene.environment, scene.key_dir, scene.key_color);
+        self.wire_color = palette_wire_color(&scene.materials);
+
+        let tone = |x: f32| -> f32 {
+            let x = x.max(0.0) * 1.15;
+            let mapped =
+                (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);
+            mapped.clamp(0.0, 1.0).powf(1.0 / 2.2)
+        };
+        self.clear_color = [
+            tone(scene.environment[0]),
+            tone(scene.environment[1]),
+            tone(scene.environment[2]),
+        ];
+
+        let dx = scene.bounds_max[0] - scene.bounds_min[0];
+        let dy = scene.bounds_max[1] - scene.bounds_min[1];
+        let dz = scene.bounds_max[2] - scene.bounds_min[2];
+        let radius = ((dx * dx + dy * dy + dz * dz).sqrt() * 0.5).max(0.2);
+        let target = Vec3::new(
+            scene.cam_target[0],
+            scene.cam_target[1],
+            scene.cam_target[2],
+        );
+        let dist = scene.cam_dist.max(radius * 0.1);
+        let yaw = scene.cam_yaw;
+        let pitch = scene.cam_pitch.clamp(-1.45, 1.45);
+        let fov = scene.cam_fov.clamp(0.15, 2.4);
+        self.cam = OrbitCam {
+            yaw,
+            pitch,
+            dist,
+            target,
+            min_dist: (radius * 0.06).max(0.05),
+            max_dist: (radius * 8.0).max(dist * 2.5),
+            fov,
+        };
+        self.home = Some(HomeView {
+            yaw,
+            pitch,
+            dist,
+            target,
+            fov,
+        });
+        self.auto_rotate = true;
+        self.playing = true;
+        if let Some(btn) = &self.spin_btn {
+            btn.set_text_content(Some("Spin on"));
+        }
         self.mark_ready();
         self.render();
         self.dirty = false;
@@ -535,6 +698,7 @@ impl Viewer {
         let weak = self.me.clone();
         let rec_btn = self.rec_btn.clone();
         let chunks_stop = chunks.clone();
+        let download_name = self.download_name.clone();
         let on_stop = Closure::wrap(Box::new(move |_ev: Event| {
             if let Some(rc) = weak.upgrade()
                 && let Ok(mut v) = rc.try_borrow_mut()
@@ -545,7 +709,7 @@ impl Viewer {
             if let Some(btn) = &rec_btn {
                 btn.set_text_content(Some("Record video"));
             }
-            download_chunks(&chunks_stop.borrow());
+            download_chunks(&chunks_stop.borrow(), &download_name);
         }) as Box<dyn FnMut(Event)>);
         recorder.set_onstop(Some(on_stop.as_ref().unchecked_ref()));
 
@@ -578,7 +742,7 @@ impl Viewer {
     }
 }
 
-fn download_chunks(chunks: &[Blob]) {
+fn download_chunks(chunks: &[Blob], name: &str) {
     if chunks.is_empty() {
         return;
     }
@@ -600,7 +764,7 @@ fn download_chunks(chunks: &[Blob]) {
         && let Ok(anchor) = node.dyn_into::<HtmlAnchorElement>()
     {
         anchor.set_href(&url);
-        anchor.set_download("montrs-pelican-on-bike.webm");
+        anchor.set_download(name);
         if let Some(body) = document.body() {
             let _ = body.append_child(&anchor);
         }
@@ -714,7 +878,7 @@ fn build_controls(
     }
     rc.borrow_mut().wire_btn = Some(wire);
 
-    if scene == SceneKind::Pelican {
+    if scene == SceneKind::Pelican || scene == SceneKind::SceneFile {
         let play = make_button(document, &bar, "Pause")?;
         {
             let weak = Rc::downgrade(rc);
@@ -1061,12 +1225,16 @@ fn observe_visibility(rc: &Rc<RefCell<Viewer>>) -> Result<(), JsValue> {
         {
             v.visible = intersecting;
             if intersecting {
+                v.release = false;
                 v.dirty = true;
+            } else {
+                // Free the WebGL context; the viewer is recreated on return.
+                v.release = true;
             }
         }
     }) as Box<dyn FnMut(js_sys::Array)>);
     let init = IntersectionObserverInit::new();
-    init.set_root_margin("120px");
+    init.set_root_margin("200px");
     let Ok(observer) = IntersectionObserver::new_with_options(
         cb.as_ref().unchecked_ref(),
         &init,
@@ -1121,6 +1289,138 @@ fn load_mesh(rc: &Rc<RefCell<Viewer>>, src: String) {
     });
 }
 
+fn load_scene(rc: &Rc<RefCell<Viewer>>, src: String) {
+    let weak = Rc::downgrade(rc);
+    wasm_bindgen_futures::spawn_local(async move {
+        use wasm_bindgen_futures::JsFuture;
+        let Some(window) = web_sys::window() else {
+            return;
+        };
+        let Ok(response) = JsFuture::from(window.fetch_with_str(&src)).await
+        else {
+            return;
+        };
+        let Ok(response) = response.dyn_into::<web_sys::Response>() else {
+            return;
+        };
+        if !response.ok() {
+            return;
+        }
+        let Ok(buffer) = response.array_buffer() else {
+            return;
+        };
+        let Ok(buffer) = JsFuture::from(buffer).await else {
+            return;
+        };
+        let bytes = js_sys::Uint8Array::new(&buffer).to_vec();
+        let scene = match scene_file::decode(&bytes) {
+            Ok(scene) => scene,
+            Err(err) => {
+                web_sys::console::warn_1(&JsValue::from_str(&format!(
+                    "montrs 3d viewer: {err}"
+                )));
+                return;
+            }
+        };
+        let Some(rc) = weak.upgrade() else {
+            return;
+        };
+        let Ok(mut v) = rc.try_borrow_mut() else {
+            return;
+        };
+        if v.install_scene(&scene).is_err() {
+            let _ = v.host.class_list().add_1("viewer-unavailable");
+        }
+    });
+}
+
+fn try_create(host: Element) {
+    if host.has_attribute("data-viewer-init") {
+        return;
+    }
+    let _ = host.set_attribute("data-viewer-init", "1");
+    match Viewer::create(host.clone()) {
+        Ok(viewer) => INSTANCES.with(|inst| inst.borrow_mut().push(viewer)),
+        Err(_) => {
+            let _ = host.class_list().add_1("viewer-unavailable");
+        }
+    }
+}
+
+fn observe_pending(host: &Element) {
+    LAZY_OBSERVER.with(|slot| {
+        if slot.borrow().is_none() {
+            let cb = Closure::wrap(Box::new(move |entries: js_sys::Array| {
+                for i in 0..entries.length() {
+                    let item = entries.get(i);
+                    let Some(entry) =
+                        item.dyn_ref::<IntersectionObserverEntry>()
+                    else {
+                        continue;
+                    };
+                    if !entry.is_intersecting() {
+                        continue;
+                    }
+                    let target = entry.target();
+                    let _ = target.remove_attribute("data-viewer-pending");
+                    try_create(target);
+                }
+            })
+                as Box<dyn FnMut(js_sys::Array)>);
+            let init = IntersectionObserverInit::new();
+            init.set_root_margin("200px");
+            if let Ok(observer) = IntersectionObserver::new_with_options(
+                cb.as_ref().unchecked_ref(),
+                &init,
+            ) {
+                observer.observe(host);
+                *slot.borrow_mut() = Some(observer);
+                LAZY_CLOSURE.with(|c| *c.borrow_mut() = Some(Box::new(cb)));
+            }
+        } else if let Some(observer) = slot.borrow().as_ref() {
+            observer.observe(host);
+        }
+    });
+}
+
+fn release_viewer(rc: &Rc<RefCell<Viewer>>) {
+    let host = {
+        let v = rc.borrow();
+        // Explicitly lose the GL context so the browser frees a context slot
+        // right away instead of waiting for garbage collection.
+        if let Ok(Some(ext)) = v.gl.get_extension("WEBGL_lose_context")
+            && let Ok(func) =
+                Reflect::get(&ext, &JsValue::from_str("loseContext"))
+            && let Ok(func) = func.dyn_into::<js_sys::Function>()
+        {
+            let _ = func.call0(&ext);
+        }
+        if let Some(observer) = &v.observer {
+            observer.disconnect();
+        }
+        v.host.clone()
+    };
+    let _ = host.set_inner_html("");
+    let _ = host.class_list().remove_1("viewer-ready");
+    let _ = host.class_list().remove_1("viewer-unavailable");
+    let _ = host.remove_attribute("data-viewer-init");
+    if let Some(parent) = host.parent_element()
+        && let Ok(nodes) =
+            parent.query_selector_all(".demo-preview,.viewer-fallback")
+    {
+        for i in 0..nodes.length() {
+            if let Some(node) = nodes.item(i)
+                && let Ok(el) = node.dyn_into::<HtmlElement>()
+            {
+                let _ = el.style().set_property("opacity", "1");
+                let _ = el.style().set_property("pointer-events", "auto");
+            }
+        }
+    }
+    let _ = host.set_attribute("data-viewer-pending", "1");
+    observe_pending(&host);
+}
+
 fn scan() {
     let Some(window) = web_sys::window() else {
         return;
@@ -1128,9 +1428,9 @@ fn scan() {
     let Some(document) = window.document() else {
         return;
     };
-    let Ok(nodes) =
-        document.query_selector_all("[data-3d-viewer]:not([data-viewer-init])")
-    else {
+    let Ok(nodes) = document.query_selector_all(
+        "[data-3d-viewer]:not([data-viewer-init]):not([data-viewer-pending])",
+    ) else {
         return;
     };
     for i in 0..nodes.length() {
@@ -1140,13 +1440,8 @@ fn scan() {
         let Ok(host) = node.dyn_into::<Element>() else {
             continue;
         };
-        let _ = host.set_attribute("data-viewer-init", "1");
-        match Viewer::create(host.clone()) {
-            Ok(viewer) => INSTANCES.with(|inst| inst.borrow_mut().push(viewer)),
-            Err(_) => {
-                let _ = host.class_list().add_1("viewer-unavailable");
-            }
-        }
+        let _ = host.set_attribute("data-viewer-pending", "1");
+        observe_pending(&host);
     }
 }
 
@@ -1198,7 +1493,12 @@ fn tick_all(now: f64) {
         if let Ok(mut viewer) = rc.try_borrow_mut() {
             viewer.tick(now, dt);
         }
-        keep.push(rc);
+        let release = rc.borrow().release;
+        if release {
+            release_viewer(&rc);
+        } else {
+            keep.push(rc);
+        }
     }
     INSTANCES.with(|inst| *inst.borrow_mut() = keep);
 }

@@ -86,11 +86,22 @@ let sim = build_sim(SimId::Ocean)?;   // RenderScene + default Camera
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
-To regenerate the website gallery previews:
+To regenerate the website gallery path-traced stills (posters and no-WebGL
+fallback):
 
 ```bash
-cargo run --release -p montrs-3d --example render_demos -- apps/website/assets/demos 480 320 16
+cargo run --release -p montrs-3d --example render_demos -- apps/website/assets/demos 1024 683 48
 ```
+
+To regenerate the live interactive 3D scenes shown in the gallery cards:
+
+```bash
+cargo run --release -p montrs-3d --example export_demo_scenes -- apps/website/assets/demos
+```
+
+`interactive::encode_scene` packs a flattened scene and its camera into the
+`M3D1` binary format (documented in `src/interactive.rs`); the website viewer
+decodes it in pure Rust (`apps/website/app/src/viewer/scene_file.rs`).
 
 Baking for hybrid mode:
 
