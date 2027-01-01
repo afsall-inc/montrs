@@ -1,162 +1,86 @@
-//! montrs-fluid: small particle dynamics for fluids and general simulations.
+// بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم
+// This file is part of montrs.
+// Copyright (C) 2026-Present Afsall Inc.
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+// http://www.apache.org/licenses/LICENSE-2.0
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+// Alternatively, this file is available under the MIT License:
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
 
-use std::fmt;
+//! `montrs-fluid` — the deterministic CPU fluid stack of MontRS
+//! (Apache-2.0 / MIT).
+//!
+//! Everything in this crate is pure Rust, single threaded and free of GPU,
+//! FFI, wall-clock and unseeded randomness: the same inputs always produce
+//! bit-identical state, on every run and on every platform.
+//!
+//! # Families
+//!
+//! | Module | Purpose |
+//! |--------|---------|
+//! | [`liquid`] | APIC particle/grid liquid with cut-cell solids, viscosity, surface tension and thin-sheet handling |
+//! | [`surface`] | anisotropic surface reconstruction, wet plates/films/shells, liquid skin, whitewater, wakes and wetmaps |
+//! | [`impact`] | two-way solid/fluid coupling against analytic and sphere/box colliders |
+//! | [`ocean`] | multi-cascade FFT ocean, interactive waves, coastal/shallow-water handling, slope filtering, foam/optics descriptors |
+//! | [`river`] | rivulets with contact-angle hysteresis and coalescence, watershed/hydraulics/rapids helpers |
+//! | [`pyro`] | staggered MAC Navier–Stokes with dust, plume, electric arcs, cryo, embers and frost |
+//! | [`drape`] | relaxation pass for settling fluid-derived surfaces, plus the shared collider types |
+//!
+//! # Determinism contract
+//!
+//! Every solver implements [`core::Solver`]: a fixed-step
+//! [`core::StepConfig`], a per-step [`core::Receipt`], versioned and
+//! checksummed checkpoints and a bit-exact state hash. See
+//! `docs/invariants.md` for the package rules.
+//!
+//! # Degenerate input
+//!
+//! No public entry point panics. Degenerate parameters, empty grids and
+//! malformed checkpoints return [`error::FluidError`].
 
-/// A 3-dimensional vector used by particle simulation.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct Vec3 {
-    pub x: f32,
-    pub y: f32,
-    pub z: f32,
-}
+#![forbid(unsafe_code)]
 
-impl Vec3 {
-    pub fn new(x: f32, y: f32, z: f32) -> Self {
-        Self { x, y, z }
-    }
+pub mod core;
+pub mod drape;
+pub mod error;
+pub mod field;
+pub mod impact;
+pub mod kernel;
+pub mod liquid;
+pub mod mac;
+pub mod ocean;
+pub mod pyro;
+pub mod river;
+pub mod sparse;
+pub mod surface;
 
-    pub fn zero() -> Self {
-        Self::new(0.0, 0.0, 0.0)
-    }
-
-    pub fn plus(self, other: Vec3) -> Self {
-        Self {
-            x: self.x + other.x,
-            y: self.y + other.y,
-            z: self.z + other.z,
-        }
-    }
-
-    pub fn scale(self, factor: f32) -> Self {
-        Self {
-            x: self.x * factor,
-            y: self.y * factor,
-            z: self.z * factor,
-        }
-    }
-
-    pub fn dot(self, other: Vec3) -> f32 {
-        self.x * other.x + self.y * other.y + self.z * other.z
-    }
-
-    pub fn length(self) -> f32 {
-        (self.x * self.x + self.y * self.y + self.z * self.z).sqrt()
-    }
-}
-
-impl fmt::Display for Vec3 {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "({:.3}, {:.3}, {:.3})", self.x, self.y, self.z)
-    }
-}
-
-/// A single fluid particle with position and velocity.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct Particle {
-    pub position: Vec3,
-    pub velocity: Vec3,
-}
-
-impl Particle {
-    pub fn new(position: Vec3, velocity: Vec3) -> Self {
-        Self { position, velocity }
-    }
-}
-
-/// Simple particle system with Euler integration and a gravity term.
-#[derive(Clone, Debug, Default)]
-pub struct ParticleSystem {
-    pub particles: Vec<Particle>,
-    pub gravity: Vec3,
-    pub damping: f32,
-}
-
-impl ParticleSystem {
-    pub fn new() -> Self {
-        Self {
-            particles: Vec::new(),
-            gravity: Vec3::new(0.0, -9.81, 0.0),
-            damping: 0.98,
-        }
-    }
-
-    pub fn spawn(&mut self, position: Vec3, velocity: Vec3) {
-        self.particles.push(Particle::new(position, velocity));
-    }
-
-    /// Advance the simulation by `dt` seconds.
-    pub fn update(&mut self, dt: f32) {
-        let dt = dt.max(0.0);
-        for particle in &mut self.particles {
-            let accel = particle
-                .velocity
-                .scale(dt)
-                .plus(self.gravity.scale(dt * dt * 0.5));
-            particle.velocity =
-                particle.velocity.plus(accel).scale(self.damping);
-            let displacement = particle.velocity.scale(dt);
-            particle.position = particle.position.plus(displacement);
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn vec3_zero_has_zero_length() {
-        assert_eq!(Vec3::zero().length(), 0.0);
-    }
-
-    #[test]
-    fn vec3_plus_adds_components() {
-        let a = Vec3::new(1.0, 2.0, 3.0);
-        let b = Vec3::new(4.0, 5.0, 6.0);
-        let c = a.plus(b);
-        assert_eq!(c.x, 5.0);
-        assert_eq!(c.y, 7.0);
-        assert_eq!(c.z, 9.0);
-    }
-
-    #[test]
-    fn vec3_scale_scales_components() {
-        let v = Vec3::new(1.0, 2.0, 3.0).scale(2.0);
-        assert_eq!(v.x, 2.0);
-        assert_eq!(v.y, 4.0);
-        assert_eq!(v.z, 6.0);
-    }
-
-    #[test]
-    fn vec3_dot_product() {
-        let a = Vec3::new(1.0, 0.0, 0.0);
-        let b = Vec3::new(0.0, 1.0, 0.0);
-        assert_eq!(a.dot(b), 0.0);
-        let c = Vec3::new(1.0, 2.0, 3.0);
-        assert_eq!(c.dot(c), 14.0);
-    }
-
-    #[test]
-    fn particle_update_moves_down() {
-        let mut sys = ParticleSystem::new();
-        sys.spawn(Vec3::new(0.0, 10.0, 0.0), Vec3::new(0.0, 0.0, 0.0));
-        let before = sys.particles[0].position.y;
-        sys.update(0.1);
-        assert!(sys.particles[0].position.y < before);
-    }
-
-    #[test]
-    fn particle_update_no_particles_is_noop() {
-        let mut sys = ParticleSystem::new();
-        sys.update(0.1);
-        assert!(sys.particles.is_empty());
-    }
-
-    #[test]
-    fn particle_update_negative_dt_is_clamped() {
-        let mut sys = ParticleSystem::new();
-        sys.spawn(Vec3::new(0.0, 10.0, 0.0), Vec3::new(0.0, 0.0, 0.0));
-        sys.update(-1.0);
-        assert_eq!(sys.particles[0].position.y, 10.0);
-    }
-}
+pub use core::{
+    CHECKPOINT_VERSION, CheckpointError, CheckpointReader, CheckpointWriter,
+    ConfigError, Receipt, Solver, StepConfig, fnv1a64, hash_f64s, hash_u64s,
+};
+pub use error::{FluidError, FluidResult};
+pub use field::{ScalarField2, ScalarField3};
+pub use kernel::{Stencil1, TrilinearWeights};
+pub use mac::MacGrid;
+pub use sparse::{SolveStats, SparseBuilder, SparseSymmetric};

@@ -1,0 +1,22 @@
+[package]
+name = "montrs-scene"
+version.workspace = true
+edition.workspace = true
+license = "Apache-2.0 OR MIT"
+authors.workspace = true
+repository.workspace = true
+description = "Scene graph, cameras, lights, materials and asset formats (glTF/GLB import and export, quantized meshes) for the MontRS 3D stack - Apache-2.0 / MIT"
+
+[package.metadata.montrs]
+layer = "2"
+allowed_deps = ["montrs-math", "montrs-modeling"]
+
+[dependencies]
+montrs-math = { path = "../montrs-math", features = ["serde"] }
+montrs-modeling = { path = "../montrs-modeling" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[features]
+default = []

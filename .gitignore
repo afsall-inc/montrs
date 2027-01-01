@@ -48,7 +48,8 @@ Desktop.ini
 # Standalone codegen crate's own cargo target (outside the workspace target)
 packages/icons/codegen/target
 
-# MontRS incremental build cache
+# MontRS incremental build cache and deploy output
 .montrs/cache/
 **/.montrs/cache/
+.montrs/deploy/
 

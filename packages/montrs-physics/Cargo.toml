@@ -1,0 +1,21 @@
+[package]
+name = "montrs-physics"
+version.workspace = true
+edition.workspace = true
+license = "Apache-2.0 OR MIT"
+authors.workspace = true
+repository.workspace = true
+description = "Deterministic simulation for MontRS - rigid bodies, contacts, fracture, cloth, hair, MPM, soft bodies, particles, sand, trees and sheet-metal deformation - Apache-2.0 / MIT"
+
+[package.metadata.montrs]
+layer = "2"
+allowed_deps = ["montrs-math"]
+
+[dependencies]
+montrs-math = { path = "../montrs-math", features = ["serde"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[features]
+default = []

@@ -26,6 +26,7 @@ montrs-table-core = { path = "../../packages/table-core" }
 montrs-content = { path = "../../packages/content" }
 montrs-hotkeys-core = { path = "../../packages/hotkeys-core" }
 montrs-hotkeys-web = { path = "../../packages/hotkeys-web" }
+montrs-math = { path = "../../packages/montrs-math" }
 leptos.workspace = true
 leptos_meta.workspace = true
 leptos_router.workspace = true
@@ -36,7 +37,7 @@ tw_merge.workspace = true
 tokio = { workspace = true, optional = true }
 tracing.workspace = true
 tracing-subscriber = { version = "0.3", features = ["env-filter"], optional = true }
-web-sys = { version = "0.3", features = ["Clipboard", "CssStyleDeclaration", "Document", "DomRect", "DomTokenList", "Element", "ErrorEvent", "Event", "HtmlCollection", "HtmlElement", "IntersectionObserver", "IntersectionObserverEntry", "MediaQueryList", "Navigator", "Node", "NodeList", "Performance", "PromiseRejectionEvent", "Response", "Storage", "WebSocket", "Window"] }
+web-sys = { version = "0.3", features = ["AddEventListenerOptions", "Blob", "BlobEvent", "Clipboard", "CssStyleDeclaration", "Document", "DomRect", "DomTokenList", "Element", "ErrorEvent", "Event", "EventTarget", "HtmlAnchorElement", "HtmlCanvasElement", "HtmlCollection", "HtmlElement", "IntersectionObserver", "IntersectionObserverEntry", "IntersectionObserverInit", "KeyboardEvent", "MediaQueryList", "MediaRecorder", "MediaRecorderOptions", "MediaStream", "MutationObserver", "MutationObserverInit", "Navigator", "Node", "NodeList", "Performance", "PointerEvent", "PromiseRejectionEvent", "Response", "Storage", "Url", "WebGlBuffer", "WebGlProgram", "WebGlRenderingContext", "WebGlShader", "WebGlUniformLocation", "WebSocket", "WheelEvent", "Window", "console"] }
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
 js-sys = "0.3"

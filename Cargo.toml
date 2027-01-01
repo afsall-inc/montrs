@@ -6,6 +6,7 @@ default-members = [
     "packages/env",
     "packages/montrs-3d",
     "packages/montrs-fluid",
+    "packages/montrs-math",
     "packages/montrs-modeling",
     "packages/montrs-print",
     "packages/montrs-wasm",
@@ -57,6 +58,7 @@ members = [
     "packages/env",
     "packages/montrs-3d",
     "packages/montrs-fluid",
+    "packages/montrs-math",
     "packages/montrs-modeling",
     "packages/montrs-print",
     "packages/montrs-wasm",
@@ -73,6 +75,9 @@ members = [
     "packages/i18n",
     "packages/runtime",
     "packages/haptics",
+    "packages/montrs-scene",
+    "packages/montrs-physics",
+    "packages/montrs-film",
     "packages/bench",
     "packages/cli",
     "packages/core",
@@ -167,7 +172,9 @@ debug = 1
 # MSVC link.exe cannot consume archives above ~4 GB and reports
 # "invalid library format; library ignored", breaking `montrs serve`.
 # Optimizing this crate and trimming its debuginfo keeps the dev rlib under
-# that limit and linkable.
+# that limit and linkable. `opt-level = 1` is enough for that, while keeping
+# LLVM's peak memory and object-file count within reach of 8 GB laptops.
 [profile.dev.package.website]
-opt-level = 2
-debug = "line-tables-only"
+opt-level = 1
+debug = 0
+codegen-units = 64

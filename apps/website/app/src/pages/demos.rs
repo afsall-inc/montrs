@@ -31,9 +31,47 @@
 use crate::{
     copy::CopyButton,
     demos_data::{DEMOS, DemoData, PELICAN},
+    gallery_data::{GalleryItem, RETINA, SIM},
     highlight::{highlight_pipe, highlight_rust, strip_license},
 };
 use leptos::prelude::*;
+
+fn render_gallery_card(item: &'static GalleryItem) -> impl IntoView {
+    let title = item.title;
+    let category = item.category;
+    let summary = item.summary;
+    let tag = item.tag;
+    let preview = item.preview;
+    let slug = item.slug;
+    view! {
+        <article class="showcase-card flex flex-col overflow-hidden">
+            <div class="relative aspect-[3/2] overflow-hidden border-b border-border/60 bg-muted/30">
+                <img
+                    src=preview
+                    alt=format!("{title} render")
+                    class="absolute inset-0 h-full w-full object-cover"
+                    loading="lazy"
+                    decoding="async"
+                />
+            </div>
+            <div class="flex flex-1 flex-col p-4">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                        <h3 class="text-base font-semibold">{title}</h3>
+                        <p class="font-mono text-xs text-primary">{slug}</p>
+                    </div>
+                    <span class="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+                        {category}
+                    </span>
+                </div>
+                <p class="mt-2 text-sm text-muted-foreground">{summary}</p>
+                <p class="mt-3 font-mono text-[11px] text-muted-foreground/80">
+                    {tag}
+                </p>
+            </div>
+        </article>
+    }
+}
 
 fn format_bytes(bytes: usize) -> String {
     if bytes >= 1024 * 1024 {
@@ -306,6 +344,50 @@ pub fn Demos() -> impl IntoView {
             </div>
 
             {render_pelican_card()}
+
+            <section class="mb-14">
+                <div class="mb-4 flex flex-wrap items-end justify-between gap-2">
+                    <div>
+                        <h2 class="text-2xl font-bold tracking-tight">
+                            "Retina scenes, path traced in pure Rust"
+                        </h2>
+                        <p class="mt-2 max-w-3xl text-sm text-muted-foreground">
+                            "Thirteen procedural scenes built from primitives and rendered by "
+                            <span class="font-mono text-xs text-foreground">"montrs-3d"</span>
+                            "'s CPU reference path tracer: coat, sheen, thin-film and anisotropic materials, hair and fur, mirrors and glass."
+                        </p>
+                    </div>
+                    <span class="rounded-full border border-border px-3 py-1 text-[11px] text-muted-foreground">
+                        "13 scenes"
+                    </span>
+                </div>
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    {RETINA.iter().map(render_gallery_card).collect::<Vec<_>>()}
+                </div>
+            </section>
+
+            <section class="mb-14">
+                <div class="mb-4 flex flex-wrap items-end justify-between gap-2">
+                    <div>
+                        <h2 class="text-2xl font-bold tracking-tight">
+                            "Physics and fluids, simulated in pure Rust"
+                        </h2>
+                        <p class="mt-2 max-w-3xl text-sm text-muted-foreground">
+                            "Twelve deterministic solvers from "
+                            <span class="font-mono text-xs text-foreground">"montrs-physics"</span>
+                            " and "
+                            <span class="font-mono text-xs text-foreground">"montrs-fluid"</span>
+                            " — XPBD cloth, glass fracture, Cosserat hair, procedural trees, MPM snow, sand, soft bodies, particle liquid, FFT ocean, fire and smoke — baked into path-traced stills."
+                        </p>
+                    </div>
+                    <span class="rounded-full border border-border px-3 py-1 text-[11px] text-muted-foreground">
+                        "12 simulations"
+                    </span>
+                </div>
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    {SIM.iter().map(render_gallery_card).collect::<Vec<_>>()}
+                </div>
+            </section>
 
             <div class="mb-6 flex flex-wrap gap-2">
                 {groups

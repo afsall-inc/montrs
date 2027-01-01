@@ -1,0 +1,22 @@
+[package]
+name = "montrs-film"
+version.workspace = true
+edition.workspace = true
+license = "Apache-2.0 OR MIT"
+authors.workspace = true
+repository.workspace = true
+description = "Deterministic film layer for MontRS - timeline, non-linear editing, colour grade, QA metrics, audio pipeline and character rigs - Apache-2.0 / MIT"
+
+[package.metadata.montrs]
+layer = "3"
+allowed_deps = ["montrs-math", "montrs-scene"]
+
+[dependencies]
+montrs-math = { path = "../montrs-math", features = ["serde"] }
+montrs-scene = { path = "../montrs-scene" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[features]
+default = []

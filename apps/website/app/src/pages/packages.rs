@@ -212,7 +212,8 @@ const PACKAGES: &[(&str, &str, &str)] = &[
     // Modeling
     (
         "montrs-3d",
-        "Standalone wgpu 3D renderer scaffold",
+        "Rust 3D renderer: PBR raster, progressive path tracer, GPU + CPU \
+         backends",
         "Modeling",
     ),
     (
@@ -221,8 +222,13 @@ const PACKAGES: &[(&str, &str, &str)] = &[
         "Modeling",
     ),
     (
+        "montrs-film",
+        "Film pipeline: timeline, edit, grade, QA, audio, character",
+        "Modeling",
+    ),
+    (
         "montrs-fluid",
-        "CPU particle and fluid simulation",
+        "Deterministic fluid simulation: shallow water, SPH, FLIP, level sets",
         "Modeling",
     ),
     (
@@ -231,13 +237,28 @@ const PACKAGES: &[(&str, &str, &str)] = &[
         "Modeling",
     ),
     (
+        "montrs-math",
+        "Deterministic double-precision math: vectors, matrices, SVD, sampling",
+        "Modeling",
+    ),
+    (
         "montrs-modeling",
         "Polyhedral B-Rep mesh, primitives, booleans, export",
         "Modeling",
     ),
     (
+        "montrs-physics",
+        "Deterministic physics: rigid, fracture, cloth, hair, soft, MPM, sand",
+        "Modeling",
+    ),
+    (
         "montrs-print",
         "3D-print analysis, DFM checks, STL/OBJ/GLB/3MF export",
+        "Modeling",
+    ),
+    (
+        "montrs-scene",
+        "Scene graph, glTF/OBJ/USD import, materials, lights, cameras",
         "Modeling",
     ),
     (

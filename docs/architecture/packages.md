@@ -27,6 +27,7 @@ compliant/violating fixtures.
 | `montrs-i18n` | 1 | MontRS internationalization — reactive translations for MontRS applications |
 | `montrs-image-core` | 1 | Validated, deterministic image specifications for MontRS |
 | `montrs-metadata` | 1 | MontRS metadata — abstract all project metadata into montrs.toml, replacing cargo-leptos metadata |
+| `montrs-math` | 1 | Shared deterministic math — vectors, quaternions, matrices, sampling, noise, dense linear algebra, exact time, colour - Apache-2.0 / MIT |
 | `montrs-modeling` | 1 | Polyhedral B-Rep mesh, invariants, primitives, and modeling operations - Apache-2.0 / MIT |
 | `montrs-utils` | 1 | Generic pure helper functions for MontRS |
 | `montrs-agent` | 2 | Agent-first snapshots, error tracking, context audits, and executable skills |
@@ -51,6 +52,8 @@ compliant/violating fixtures.
 | `montrs-log` | 2 | MontRS log store — structured log capture, streaming, and retention |
 | `montrs-motion` | 2 | Animation library for MontRS — spring physics, tweening, gestures, SVG, and video |
 | `montrs-orm` | 2 | SQL-first, backend-agnostic database abstraction for MontRS |
+| `montrs-physics` | 2 | Deterministic simulation — rigid bodies, contacts, fracture, cloth, hair, MPM, soft bodies, particles, sand, trees - Apache-2.0 / MIT |
+| `montrs-scene` | 2 | Scene graph, cameras, lights, materials, and asset formats (glTF/GLB, quantized meshes) - Apache-2.0 / MIT |
 | `montrs-plugin` | 2 | MontRS plugin system — asdf-compatible tool plugins |
 | `montrs-print` | 2 | 3D-print preparation and mesh export (STL/OBJ, analysis) built on montrs-modeling — Apache-2.0 / MIT |
 | `montrs-registry` | 2 | MontRS tool registry — tool metadata for version management |
@@ -68,9 +71,10 @@ compliant/violating fixtures.
 | `montrs-ui` | 2 | UI component library for MontRS — Tailwind CSS macros, theming, and component system |
 | `montrs-wasm` | 2 | WASM bindings for montrs-modeling / montrs-print — Apache-2.0 / MIT |
 | `montrs` | 3 | The main entry point for the MontRS framework. |
-| `montrs-3d` | 3 | Standalone wgpu 30 renderer and scene primitives for 3D MontRS apps |
+| `montrs-3d` | 3 | Pure-Rust 3D renderer: deterministic CPU reference path tracer, PBR materials, à-trous denoiser, light baking, optional wgpu/Vulkan GPU backend, 13 retina-style and 12 simulation-backed demos - Apache-2.0 / MIT |
 | `montrs-cli` | 3 | MontRS command-line orchestrator for scaffolding, build, serve, and agent tasks |
 | `montrs-desktop` | 3 | Desktop shell for MontRS — webview (wry) or native (winit + wgpu) |
+| `montrs-film` | 3 | Deterministic film layer — timeline, non-linear editing, grade, QA, audio, character rigs - Apache-2.0 / MIT |
 | `montrs-mobile` | 3 | Mobile shell for MontRS — Android and iOS |
 | `montrs-proxy` | 3 | MontRS reverse proxy — local development proxy with TLS |
 | `montrs-renderer` | 3 | Cross-platform rendering engine for MontRS — wgpu GPU backend + tiny-skia CPU fallback |

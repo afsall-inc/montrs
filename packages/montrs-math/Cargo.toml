@@ -1,0 +1,19 @@
+[package]
+name = "montrs-math"
+version.workspace = true
+edition.workspace = true
+license = "Apache-2.0 OR MIT"
+authors.workspace = true
+repository.workspace = true
+description = "Shared deterministic math for MontRS - vectors, quaternions, matrices, sampling, noise, dense linear algebra, exact time and colour - Apache-2.0 / MIT"
+
+[package.metadata.montrs]
+layer = "1"
+allowed_deps = []
+
+[dependencies]
+serde = { workspace = true, optional = true }
+
+[features]
+default = []
+serde = ["dep:serde"]

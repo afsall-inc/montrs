@@ -12,9 +12,12 @@ pub mod components;
 pub mod content;
 pub mod copy;
 pub mod demos_data;
+pub mod gallery_data;
 pub mod highlight;
 pub mod pages;
 pub mod routes;
+#[cfg(all(target_arch = "wasm32", feature = "hydrate"))]
+pub mod viewer;
 
 use crate::{components::*, routes::*};
 use leptos::prelude::*;
@@ -52,6 +55,8 @@ pub fn hydrate() {
         provide_context(spec.router);
         App()
     });
+    #[cfg(target_arch = "wasm32")]
+    viewer::start();
 }
 
 /// Full HTML document rendered by the SSR server.
@@ -75,7 +80,6 @@ pub fn Shell() -> impl IntoView {
                 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
                 <link rel="apple-touch-icon" href="/favicon-180.png" />
                 <link rel="stylesheet" href="/main.css" />
-                <script src="/demos/viewer.js" defer=true></script>
                 <link rel="preconnect" href="https://fonts.googleapis.com" />
                 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="true" />
                 <link

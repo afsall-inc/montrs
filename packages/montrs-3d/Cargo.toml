@@ -1,12 +1,29 @@
 [package]
 name = "montrs-3d"
-version = "0.1.0"
-edition = "2024"
-description = "Standalone wgpu 30 renderer and scene primitives for 3D MontRS apps"
+version.workspace = true
+edition.workspace = true
+license = "Apache-2.0 OR MIT"
+authors.workspace = true
+repository.workspace = true
+description = "The MontRS 3D engine - real-time PBR rasterisation, progressive path tracing, denoising, baking and the browser/native/hybrid backends - Apache-2.0 / MIT"
 
 [package.metadata.montrs]
 layer = "3"
-allowed_deps = []
+allowed_deps = ["montrs-math", "montrs-scene", "montrs-physics", "montrs-fluid"]
 
 [dependencies]
-wgpu = { version = "30", default-features = false, features = ["vulkan", "metal"] }
+montrs-math = { path = "../montrs-math", features = ["serde"] }
+montrs-physics = { path = "../montrs-physics" }
+montrs-fluid = { path = "../montrs-fluid" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+wgpu = { version = "30", default-features = false, features = ["vulkan", "metal", "wgsl"], optional = true }
+
+[features]
+default = []
+# Native GPU backend (Vulkan / Metal) through wgpu.
+gpu = ["dep:wgpu"]
+
+[dev-dependencies]
+png = "0.17"

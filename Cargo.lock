@@ -4560,6 +4560,13 @@ dependencies = [
 name = "montrs-3d"
 version = "0.1.0"
 dependencies = [
+ "montrs-fluid",
+ "montrs-math",
+ "montrs-physics",
+ "png 0.17.16",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.20",
  "wgpu 30.0.2",
 ]
 
@@ -4831,10 +4838,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "montrs-film"
+version = "0.1.0"
+dependencies = [
+ "montrs-math",
+ "montrs-scene",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.20",
+]
+
+[[package]]
 name = "montrs-fluid"
 version = "0.1.0"
 dependencies = [
- "wgpu 30.0.2",
+ "montrs-math",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.20",
 ]
 
 [[package]]
@@ -5009,6 +5030,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "montrs-math"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "montrs-metadata"
 version = "0.1.0"
 dependencies = [
@@ -5069,6 +5097,16 @@ dependencies = [
  "thiserror 2.0.20",
  "tokio-postgres",
  "tracing",
+]
+
+[[package]]
+name = "montrs-physics"
+version = "0.1.0"
+dependencies = [
+ "montrs-math",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.20",
 ]
 
 [[package]]
@@ -5214,6 +5252,17 @@ dependencies = [
  "thiserror 2.0.20",
  "tokio",
  "tracing",
+]
+
+[[package]]
+name = "montrs-scene"
+version = "0.1.0"
+dependencies = [
+ "montrs-math",
+ "montrs-modeling",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.20",
 ]
 
 [[package]]
@@ -10456,6 +10505,7 @@ dependencies = [
  "montrs-hotkeys-web",
  "montrs-hotpatch",
  "montrs-icons",
+ "montrs-math",
  "montrs-motion",
  "montrs-state",
  "montrs-table-core",
