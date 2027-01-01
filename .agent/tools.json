@@ -241,6 +241,14 @@
       }
     },
     {
+      "description": "Capability provided by package film. MUST follow invariants defined in agent.json under packages['film'].invariants",
+      "name": "montrs_pkg_film",
+      "parameters": {
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
       "description": "Capability provided by package fmt. MUST follow invariants defined in agent.json under packages['fmt'].invariants",
       "name": "montrs_pkg_fmt",
       "parameters": {
@@ -329,6 +337,14 @@
       }
     },
     {
+      "description": "Capability provided by package math. MUST follow invariants defined in agent.json under packages['math'].invariants",
+      "name": "montrs_pkg_math",
+      "parameters": {
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
       "description": "Capability provided by package metadata. MUST follow invariants defined in agent.json under packages['metadata'].invariants",
       "name": "montrs_pkg_metadata",
       "parameters": {
@@ -369,14 +385,6 @@
       }
     },
     {
-      "description": "Capability provided by package montrs-film. MUST follow invariants defined in agent.json under packages['montrs-film'].invariants",
-      "name": "montrs_pkg_montrs-film",
-      "parameters": {
-        "properties": {},
-        "type": "object"
-      }
-    },
-    {
       "description": "Capability provided by package montrs-fluid. MUST follow invariants defined in agent.json under packages['montrs-fluid'].invariants",
       "name": "montrs_pkg_montrs-fluid",
       "parameters": {
@@ -393,14 +401,6 @@
       }
     },
     {
-      "description": "Capability provided by package montrs-math. MUST follow invariants defined in agent.json under packages['montrs-math'].invariants",
-      "name": "montrs_pkg_montrs-math",
-      "parameters": {
-        "properties": {},
-        "type": "object"
-      }
-    },
-    {
       "description": "Capability provided by package montrs-modeling. MUST follow invariants defined in agent.json under packages['montrs-modeling'].invariants",
       "name": "montrs_pkg_montrs-modeling",
       "parameters": {
@@ -409,24 +409,8 @@
       }
     },
     {
-      "description": "Capability provided by package montrs-physics. MUST follow invariants defined in agent.json under packages['montrs-physics'].invariants",
-      "name": "montrs_pkg_montrs-physics",
-      "parameters": {
-        "properties": {},
-        "type": "object"
-      }
-    },
-    {
       "description": "Capability provided by package montrs-print. MUST follow invariants defined in agent.json under packages['montrs-print'].invariants",
       "name": "montrs_pkg_montrs-print",
-      "parameters": {
-        "properties": {},
-        "type": "object"
-      }
-    },
-    {
-      "description": "Capability provided by package montrs-scene. MUST follow invariants defined in agent.json under packages['montrs-scene'].invariants",
-      "name": "montrs_pkg_montrs-scene",
       "parameters": {
         "properties": {},
         "type": "object"
@@ -467,6 +451,14 @@
     {
       "description": "Executes a SQL query on the configured database backend.",
       "name": "db_query",
+      "parameters": {
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
+      "description": "Capability provided by package physics. MUST follow invariants defined in agent.json under packages['physics'].invariants",
+      "name": "montrs_pkg_physics",
       "parameters": {
         "properties": {},
         "type": "object"
@@ -523,6 +515,14 @@
     {
       "description": "Capability provided by package runtime. MUST follow invariants defined in agent.json under packages['runtime'].invariants",
       "name": "montrs_pkg_runtime",
+      "parameters": {
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
+      "description": "Capability provided by package scene. MUST follow invariants defined in agent.json under packages['scene'].invariants",
+      "name": "montrs_pkg_scene",
       "parameters": {
         "properties": {},
         "type": "object"
