@@ -346,3 +346,31 @@ express Statement of Purpose.
 
 ```
 
+
+# Design and behaviour attribution
+
+MontRS's 3D, simulation and film layers are independent, clean-room
+reimplementations written in 100% Rust from published behaviour, APIs and
+documentation. No source code from the projects below is vendored, linked or
+executed; they are credited because their observable behaviour inspired the
+MontRS feature set and test expectations.
+
+### retina
+
+- Source: https://github.com/PlumeDesign/retina
+- License: MIT (Cycles-derived shading rules: Apache-2.0 / BSD-3-Clause)
+- Inspiration: scene catalogue, physically based shading rules, hardware ray
+  tracing and denoising workflow. Reimplemented as `montrs-3d` and
+  `montrs-scene`.
+
+### bloodshot
+
+- Source: https://github.com/PlumeDesign/bloodshot
+- Inspiration: film pipeline, simulation family coverage, deterministic
+  timeline and QA workflow. Reimplemented as `montrs-film`, `montrs-physics`
+  and `montrs-fluid`.
+
+### tiny-skia / wgpu
+
+- `wgpu` is used as an optional crate dependency under its MIT / Apache-2.0
+  license (see `Cargo.toml`); it is not vendored.

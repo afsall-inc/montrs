@@ -5,10 +5,11 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
+description = "MontRS command-line orchestrator for scaffolding, build, serve, and agent tasks"
 
 [package.metadata.montrs]
 layer = "3"
-allowed_deps = ["montrs-core", "montrs-agent", "montrs-agentignore", "montrs-bench", "montrs-fmt", "montrs-utils", "montrs-runner", "montrs-metadata", "montrs-build", "montrs-build-serve", "montrs-hot-reload", "montrs-dev-hotpatch", "montrs-env", "montrs-lockfile", "montrs-shell", "montrs-services", "montrs-log", "montrs-auth", "montrs-tool"]
+allowed_deps = ["montrs-core", "montrs-agent", "montrs-agentignore", "montrs-bench", "montrs-fmt", "montrs-utils", "montrs-runner", "montrs-metadata", "montrs-build", "montrs-hotpatch", "montrs-env", "montrs-lockfile", "montrs-shell", "montrs-services", "montrs-log", "montrs-auth", "montrs-tool", "montrs-test", "montrs-scm", "montrs-command"]
 
 [[bin]]
 name = "montrs"
@@ -49,9 +50,7 @@ montrs-utils = { path = "../utils" }
 montrs-runner = { path = "../runner" }
 montrs-metadata = { path = "../metadata" }
 montrs-build = { path = "../build" }
-montrs-build-serve = { path = "../build-serve" }
-montrs-hot-reload = { path = "../hot-reload" }
-montrs-dev-hotpatch = { path = "../dev-hotpatch" }
+montrs-hotpatch = { path = "../hotpatch", features = ["reload", "shell"] }
 montrs-env = { path = "../env" }
 montrs-lockfile = { path = "../lockfile" }
 montrs-shell = { path = "../shell" }
@@ -59,6 +58,7 @@ montrs-services = { path = "../services" }
 montrs-log = { path = "../log" }
 montrs-test = { path = "../test", features = ["mock", "layout"] }
 montrs-scm = { path = "../scm" }
+montrs-command = { path = "../command" }
 montrs-auth = { path = "../auth", optional = true }
 syn = { version = "2.0", features = ["full", "extra-traits"] }
 quote = "1.0"

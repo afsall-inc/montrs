@@ -52,3 +52,27 @@ fn test_core_module_exists() {
     // Verify the core module re-export resolves to the platform Target type.
     let _t: montrs::core::Target = montrs::core::Target::Web;
 }
+
+#[test]
+fn test_platform_and_feature_modules_reexport() {
+    let _ = montrs::platform::Target::Web;
+    let _ = std::any::type_name::<montrs::platform::Target>();
+    #[cfg(feature = "agent")]
+    let _ = std::any::type_name::<montrs::agent::AgentManager>();
+    #[cfg(feature = "cli")]
+    let _ = std::any::type_name::<montrs::cli::MontrsCli>();
+    #[cfg(feature = "env")]
+    let _ = std::any::type_name::<montrs::env::Environment>();
+    #[cfg(feature = "i18n")]
+    let _ = std::any::type_name::<montrs::i18n::Direction>();
+    #[cfg(feature = "log")]
+    let _ = std::any::type_name::<montrs::log::StructuredLog>();
+    #[cfg(feature = "utils")]
+    let _ = montrs::utils::to_kebab_case("HelloWorld");
+    #[cfg(feature = "web")]
+    let _ = std::any::type_name::<montrs::web::WebAdapter>();
+    #[cfg(feature = "command")]
+    let _ = montrs::command::Command::new("demo", "Demo");
+    #[cfg(feature = "state")]
+    let _ = montrs::state::StateError::GuardRejected;
+}

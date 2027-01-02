@@ -4521,20 +4521,24 @@ name = "montrs"
 version = "0.1.0"
 dependencies = [
  "montrs-3d",
+ "montrs-agent",
  "montrs-cad",
  "montrs-cli",
  "montrs-command",
  "montrs-content",
  "montrs-core",
  "montrs-desktop",
+ "montrs-env",
  "montrs-fluid",
  "montrs-haptics",
  "montrs-hotkeys-core",
  "montrs-hotkeys-web",
+ "montrs-i18n",
  "montrs-icons",
  "montrs-image-core",
  "montrs-image-optimizer",
  "montrs-lang",
+ "montrs-log",
  "montrs-mobile",
  "montrs-modeling",
  "montrs-motion",
@@ -4546,14 +4550,23 @@ dependencies = [
  "montrs-table-core",
  "montrs-test",
  "montrs-ui",
+ "montrs-utils",
  "montrs-validator",
  "montrs-wasm",
+ "montrs-web",
 ]
 
 [[package]]
 name = "montrs-3d"
 version = "0.1.0"
 dependencies = [
+ "montrs-fluid",
+ "montrs-math",
+ "montrs-physics",
+ "png 0.17.16",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.20",
  "wgpu 30.0.2",
 ]
 
@@ -4586,10 +4599,6 @@ dependencies = [
  "serde",
  "tempfile",
 ]
-
-[[package]]
-name = "montrs-app-abi"
-version = "0.1.0"
 
 [[package]]
 name = "montrs-auth"
@@ -4650,61 +4659,20 @@ name = "montrs-build"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "camino",
+ "axum",
  "fs_extra",
- "montrs-build-core",
- "montrs-build-serve",
- "montrs-build-watch",
+ "futures-util",
  "montrs-cache",
  "montrs-metadata",
+ "notify",
  "serde",
  "serde_json",
  "tempfile",
- "tracing",
- "walkdir",
-]
-
-[[package]]
-name = "montrs-build-core"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "camino",
- "montrs-metadata",
- "serde",
- "serde_json",
- "tracing",
-]
-
-[[package]]
-name = "montrs-build-serve"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "axum",
- "camino",
- "console",
- "hyper",
- "montrs-build-core",
- "tokio",
- "tower",
- "tower-http",
- "tracing",
-]
-
-[[package]]
-name = "montrs-build-watch"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "futures-util",
- "montrs-build-core",
- "montrs-metadata",
- "notify",
- "serde_json",
  "tokio",
  "tokio-tungstenite",
+ "tower-http",
  "tracing",
+ "walkdir",
 ]
 
 [[package]]
@@ -4749,12 +4717,11 @@ dependencies = [
  "montrs-auth",
  "montrs-bench",
  "montrs-build",
- "montrs-build-serve",
+ "montrs-command",
  "montrs-core",
- "montrs-dev-hotpatch",
  "montrs-env",
  "montrs-fmt",
- "montrs-hot-reload",
+ "montrs-hotpatch",
  "montrs-lockfile",
  "montrs-log",
  "montrs-metadata",
@@ -4855,41 +4822,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "montrs-dev-hotpatch"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "ar",
- "futures-util",
- "object",
- "pdb",
- "serde",
- "serde_json",
- "subsecond",
- "subsecond-types",
- "tokio",
- "tokio-tungstenite",
- "walrus",
-]
-
-[[package]]
-name = "montrs-dev-shell"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "axum",
- "futures-util",
- "libloading 0.8.9",
- "montrs-app-abi",
- "serde",
- "serde_json",
- "tokio",
- "tokio-tungstenite",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
 name = "montrs-env"
 version = "0.1.0"
 dependencies = [
@@ -4906,10 +4838,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "montrs-film"
+version = "0.1.0"
+dependencies = [
+ "montrs-math",
+ "montrs-scene",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.20",
+]
+
+[[package]]
 name = "montrs-fluid"
 version = "0.1.0"
 dependencies = [
- "wgpu 30.0.2",
+ "montrs-math",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.20",
 ]
 
 [[package]]
@@ -4950,20 +4896,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "montrs-hot-reload"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "camino",
- "leptos_hot_reload",
- "proc-macro2",
- "quote",
- "serde_json",
- "syn 2.0.119",
- "walkdir",
-]
-
-[[package]]
 name = "montrs-hotkeys-core"
 version = "0.1.0"
 dependencies = [
@@ -4984,9 +4916,29 @@ dependencies = [
 name = "montrs-hotpatch"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
+ "ar",
+ "axum",
+ "camino",
+ "futures-util",
+ "leptos_hot_reload",
+ "libloading 0.8.9",
  "montrs-core",
- "montrs-dev-hotpatch",
+ "object",
+ "pdb",
+ "proc-macro2",
+ "quote",
+ "serde",
+ "serde_json",
  "subsecond",
+ "subsecond-types",
+ "syn 2.0.119",
+ "tokio",
+ "tokio-tungstenite",
+ "tracing",
+ "tracing-subscriber",
+ "walkdir",
+ "walrus",
 ]
 
 [[package]]
@@ -5078,6 +5030,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "montrs-math"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "montrs-metadata"
 version = "0.1.0"
 dependencies = [
@@ -5138,6 +5097,16 @@ dependencies = [
  "thiserror 2.0.20",
  "tokio-postgres",
  "tracing",
+]
+
+[[package]]
+name = "montrs-physics"
+version = "0.1.0"
+dependencies = [
+ "montrs-math",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.20",
 ]
 
 [[package]]
@@ -5286,6 +5255,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "montrs-scene"
+version = "0.1.0"
+dependencies = [
+ "montrs-math",
+ "montrs-modeling",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.20",
+]
+
+[[package]]
 name = "montrs-scm"
 version = "0.1.0"
 dependencies = [
@@ -5306,7 +5286,7 @@ dependencies = [
  "futures",
  "hex",
  "libc",
- "montrs-build-watch",
+ "montrs-build",
  "montrs-env",
  "montrs-log",
  "nix",
@@ -5481,6 +5461,19 @@ dependencies = [
  "serde",
  "serde_json",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "montrs-web"
+version = "0.1.0"
+dependencies = [
+ "montrs-platform",
+ "serde",
+ "thiserror 2.0.20",
+ "tracing",
+ "tracing-subscriber",
+ "wasm-bindgen",
+ "web-sys",
 ]
 
 [[package]]
@@ -10506,13 +10499,13 @@ dependencies = [
  "leptos",
  "leptos_meta",
  "leptos_router",
- "montrs-app-abi",
  "montrs-content",
  "montrs-core",
  "montrs-hotkeys-core",
  "montrs-hotkeys-web",
  "montrs-hotpatch",
  "montrs-icons",
+ "montrs-math",
  "montrs-motion",
  "montrs-state",
  "montrs-table-core",

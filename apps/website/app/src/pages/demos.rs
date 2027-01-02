@@ -30,10 +30,66 @@
 
 use crate::{
     copy::CopyButton,
-    demos_data::{DEMOS, DemoData},
-    highlight::highlight_pipe,
+    demos_data::{DEMOS, DemoData, PELICAN},
+    gallery_data::{GalleryItem, RETINA, SIM},
+    highlight::{highlight_pipe, highlight_rust, strip_license},
 };
 use leptos::prelude::*;
+
+fn render_gallery_card(item: &'static GalleryItem) -> impl IntoView {
+    let title = item.title;
+    let category = item.category;
+    let summary = item.summary;
+    let tag = item.tag;
+    let preview = item.preview;
+    let slug = item.slug;
+    let mesh = format!(
+        "/demos/meshes/{}",
+        preview
+            .trim_start_matches("/demos/")
+            .replace(".png", ".m3d")
+    );
+    view! {
+        <article class="showcase-card flex flex-col overflow-hidden">
+            <div class="demo-viewer relative aspect-[3/2] overflow-hidden border-b border-border/60 bg-muted/30">
+                <img
+                    src=preview
+                    alt=format!("{title} render")
+                    class="demo-preview absolute inset-0 h-full w-full object-cover"
+                    loading="lazy"
+                    decoding="async"
+                />
+                <div
+                    class="absolute inset-0"
+                    data-3d-viewer="true"
+                    data-scene="file"
+                    data-src=mesh
+                    data-slug=slug
+                ></div>
+            </div>
+            <div class="flex flex-1 flex-col p-4">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                        <h3 class="text-base font-semibold">{title}</h3>
+                        <p class="font-mono text-xs text-primary">{slug}</p>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <span class="rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] uppercase tracking-wide text-primary">
+                            "Live 3D"
+                        </span>
+                        <span class="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+                            {category}
+                        </span>
+                    </div>
+                </div>
+                <p class="mt-2 text-sm text-muted-foreground">{summary}</p>
+                <p class="mt-3 font-mono text-[11px] text-muted-foreground/80">
+                    {tag}
+                </p>
+            </div>
+        </article>
+    }
+}
 
 fn format_bytes(bytes: usize) -> String {
     if bytes >= 1024 * 1024 {
@@ -82,14 +138,19 @@ fn render_demo_card(demo: &'static DemoData) -> impl IntoView {
 
     view! {
         <article class="showcase-card flex flex-col overflow-hidden">
-            <div class="flex aspect-[3/2] items-center justify-center border-b border-border/60 bg-[radial-gradient(circle_at_50%_25%,rgba(59,130,246,0.16),transparent_65%)] p-3">
+            <div class="demo-viewer relative aspect-[3/2] overflow-hidden border-b border-border/60 bg-[radial-gradient(circle_at_50%_25%,rgba(59,130,246,0.16),transparent_65%)]">
                 <img
                     src=preview
                     alt=format!("{} 3D preview", demo.title)
-                    class="h-full w-full object-contain"
+                    class="demo-preview absolute inset-0 h-full w-full object-contain p-3"
                     loading="lazy"
                     decoding="async"
                 />
+                <div
+                    class="absolute inset-0"
+                    data-3d-viewer="true"
+                    data-src=format!("/demos/{}.json", id)
+                ></div>
             </div>
             <div class="flex flex-1 flex-col p-5">
                 <div class="flex flex-wrap items-start justify-between gap-2">
@@ -132,6 +193,112 @@ fn render_demo_card(demo: &'static DemoData) -> impl IntoView {
                         class="code-window-body text-left text-[11px] leading-relaxed"
                         inner_html=source_html
                     />
+                </div>
+            </div>
+        </article>
+    }
+}
+
+fn render_pelican_card() -> impl IntoView {
+    let code_tab = RwSignal::new("pipe".to_string());
+    let pipe_source = PELICAN.pipe.to_string();
+    let rust_source = strip_license(PELICAN.rust).to_string();
+    let pipe_html = highlight_pipe(&pipe_source);
+    let rust_html = highlight_rust(&rust_source);
+
+    view! {
+        <article class="showcase-card mb-10 overflow-hidden">
+            <div class="demo-viewer relative aspect-video overflow-hidden border-b border-border/60 bg-[radial-gradient(circle_at_50%_25%,rgba(34,211,238,0.18),transparent_65%)]">
+                <div class="viewer-fallback absolute inset-0 flex flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
+                    <span class="font-mono text-primary">"3D scene"</span>
+                    <span>"Pelican riding a bike — loading WebGL…"</span>
+                </div>
+                <div
+                    class="absolute inset-0"
+                    data-3d-viewer="true"
+                    data-scene="pelican"
+                ></div>
+            </div>
+            <div class="flex flex-col gap-2 p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-xl font-semibold">"Pelican Riding a Bike"</h2>
+                        <p class="font-mono text-xs text-primary">"pelican_on_bike"</p>
+                    </div>
+                    <span class="rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] uppercase tracking-wide text-primary">
+                        "Interactive 3D video"
+                    </span>
+                </div>
+                <p class="max-w-3xl text-sm text-muted-foreground">
+                    "A procedurally animated 3D scene: a pelican pedals a bicycle with "
+                    "spinning wheels, moving legs, a bobbing body, and a moving road. "
+                    "Drag to orbit, right-drag to pan, wheel to zoom, or use arrows/WASD. "
+                    "Press Record video to capture a WebM clip."
+                </p>
+                <div class="mt-3 flex flex-wrap items-center gap-2">
+                    <button
+                        type="button"
+                        class=move || {
+                            if code_tab.get() == "pipe" {
+                                "rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
+                            } else {
+                                "rounded-md border border-border px-3 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+                            }
+                        }
+                        on:click=move |_| code_tab.set("pipe".to_string())
+                    >"Pipe"</button>
+                    <button
+                        type="button"
+                        class=move || {
+                            if code_tab.get() == "rust" {
+                                "rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
+                            } else {
+                                "rounded-md border border-border px-3 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+                            }
+                        }
+                        on:click=move |_| code_tab.set("rust".to_string())
+                    >"MontRS Rust"</button>
+                    <span class="text-[11px] text-muted-foreground">
+                        "The animated viewer adds transforms; the code shows the static scene construction."
+                    </span>
+                </div>
+                // Both panels stay in the DOM (and in the SSR HTML) so the code
+                // is readable without hydration; the tab only toggles visibility.
+                <div class=move || {
+                    if code_tab.get() == "pipe" {
+                        "code-window mt-3"
+                    } else {
+                        "hidden"
+                    }
+                }>
+                    <div class="code-window-bar">
+                        <span class="traffic-light traffic-light-red" />
+                        <span class="traffic-light traffic-light-yellow" />
+                        <span class="traffic-light traffic-light-green" />
+                        <span class="code-window-tab">"Pipe"</span>
+                        <span class="ml-auto">
+                            <CopyButton text=pipe_source.clone() label="Copy" />
+                        </span>
+                    </div>
+                    <pre class="code-window-body text-left text-[11px] leading-relaxed" inner_html=pipe_html.clone() />
+                </div>
+                <div class=move || {
+                    if code_tab.get() == "rust" {
+                        "code-window mt-3"
+                    } else {
+                        "hidden"
+                    }
+                }>
+                    <div class="code-window-bar">
+                        <span class="traffic-light traffic-light-red" />
+                        <span class="traffic-light traffic-light-yellow" />
+                        <span class="traffic-light traffic-light-green" />
+                        <span class="code-window-tab">"Rust"</span>
+                        <span class="ml-auto">
+                            <CopyButton text=rust_source.clone() label="Copy" />
+                        </span>
+                    </div>
+                    <pre class="code-window-body text-left text-[11px] leading-relaxed" inner_html=rust_html.clone() />
                 </div>
             </div>
         </article>
@@ -187,9 +354,65 @@ pub fn Demos() -> impl IntoView {
                     "."
                 </p>
                 <p class="mt-2 max-w-3xl text-xs text-muted-foreground">
-                    "Every preview is rendered from the generated mesh, and the stats and export sizes are recomputed from the geometry produced by the script shown on each card."
+                    "Each preview is a live WebGL object you can orbit, pan, zoom, and spin. "
+                    "Drag, use the mouse wheel, or focus the canvas and use arrows/WASD; the SVG "
+                    "is only a no-WebGL fallback. Stats and export sizes are recomputed from the "
+                    "geometry produced by the script shown on each card."
+                </p>
+                <p class="mt-2 max-w-3xl text-xs text-muted-foreground">
+                    "The path-traced gallery below is interactive too: every card runs its scene "
+                    "as a real-time 3D viewer with a turntable animation, Pause and Record video "
+                    "(WebM) controls. The still image is the loading poster and the no-WebGL "
+                    "fallback; drag to orbit, wheel to zoom, right-drag to pan."
                 </p>
             </div>
+
+            {render_pelican_card()}
+
+            <section class="mb-14">
+                <div class="mb-4 flex flex-wrap items-end justify-between gap-2">
+                    <div>
+                        <h2 class="text-2xl font-bold tracking-tight">
+                            "Retina scenes, path traced in pure Rust"
+                        </h2>
+                        <p class="mt-2 max-w-3xl text-sm text-muted-foreground">
+                            "Thirteen procedural scenes built from primitives: the live viewer "
+                            "shades them in real time, while "
+                            <span class="font-mono text-xs text-foreground">"montrs-3d"</span>
+                            "'s CPU reference path tracer renders the poster still with coat, sheen, thin-film and anisotropic materials, hair and fur, mirrors and glass."
+                        </p>
+                    </div>
+                    <span class="rounded-full border border-border px-3 py-1 text-[11px] text-muted-foreground">
+                        "13 scenes"
+                    </span>
+                </div>
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    {RETINA.iter().map(render_gallery_card).collect::<Vec<_>>()}
+                </div>
+            </section>
+
+            <section class="mb-14">
+                <div class="mb-4 flex flex-wrap items-end justify-between gap-2">
+                    <div>
+                        <h2 class="text-2xl font-bold tracking-tight">
+                            "Physics and fluids, simulated in pure Rust"
+                        </h2>
+                        <p class="mt-2 max-w-3xl text-sm text-muted-foreground">
+                            "Twelve deterministic solvers from "
+                            <span class="font-mono text-xs text-foreground">"montrs-physics"</span>
+                            " and "
+                            <span class="font-mono text-xs text-foreground">"montrs-fluid"</span>
+                            " — XPBD cloth, glass fracture, Cosserat hair, procedural trees, MPM snow, sand, soft bodies, particle liquid, FFT ocean, fire and smoke — shown as live orbitable 3D scenes with path-traced poster stills."
+                        </p>
+                    </div>
+                    <span class="rounded-full border border-border px-3 py-1 text-[11px] text-muted-foreground">
+                        "12 simulations"
+                    </span>
+                </div>
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    {SIM.iter().map(render_gallery_card).collect::<Vec<_>>()}
+                </div>
+            </section>
 
             <div class="mb-6 flex flex-wrap gap-2">
                 {groups

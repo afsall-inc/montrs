@@ -1,11 +1,21 @@
 [package]
 name = "montrs-fluid"
-version = "0.1.0"
-edition = "2024"
+version.workspace = true
+edition.workspace = true
+license = "Apache-2.0 OR MIT"
+authors.workspace = true
+repository.workspace = true
+description = "Deterministic CPU fluid stack for MontRS - APIC liquid, surface reconstruction, solid impact, FFT ocean, rivers, pyro and drape relaxation - Apache-2.0 / MIT"
 
 [package.metadata.montrs]
 layer = "2"
-allowed_deps = []
+allowed_deps = ["montrs-math"]
 
 [dependencies]
-wgpu = { version = "30", default-features = false, features = ["vulkan", "metal"] }
+montrs-math = { path = "../math", features = ["serde"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[features]
+default = []

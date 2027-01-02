@@ -94,6 +94,16 @@ impl<C, E> Transition<C, E> {
             actions: Vec::new(),
         }
     }
+
+    pub fn with_guard(mut self, guard: Box<dyn Guard<C, E>>) -> Self {
+        self.guards.push(guard);
+        self
+    }
+
+    pub fn with_action(mut self, action: Box<dyn Action<C, E>>) -> Self {
+        self.actions.push(action);
+        self
+    }
 }
 
 /// A state node with outgoing transitions and lifecycle actions.
@@ -102,6 +112,27 @@ pub struct StateNode<C, E> {
     pub transitions: Vec<Transition<C, E>>,
     pub entry_actions: Vec<Box<dyn Action<C, E>>>,
     pub exit_actions: Vec<Box<dyn Action<C, E>>>,
+}
+
+impl<C, E> StateNode<C, E> {
+    pub fn new(name: impl Into<String>) -> Self {
+        Self {
+            name: name.into(),
+            transitions: Vec::new(),
+            entry_actions: Vec::new(),
+            exit_actions: Vec::new(),
+        }
+    }
+
+    pub fn on_entry(mut self, action: Box<dyn Action<C, E>>) -> Self {
+        self.entry_actions.push(action);
+        self
+    }
+
+    pub fn on_exit(mut self, action: Box<dyn Action<C, E>>) -> Self {
+        self.exit_actions.push(action);
+        self
+    }
 }
 
 /// XState-inspired machine executing typed state/event transitions.
@@ -148,6 +179,8 @@ where
     }
     pub fn send(&mut self, event: &E) -> StateResult<&S> {
         let current_value = self.current.value().to_string();
+        let from_index =
+            self.states.iter().position(|s| s.name == current_value);
         let transition = self
             .states
             .iter()
@@ -162,11 +195,23 @@ where
                 return Err(StateError::GuardRejected);
             }
         }
-        for action in &transition.actions {
-            action.execute(&mut self.context, event);
+        let to = transition.to.clone();
+        let states = &self.states;
+        let context = &mut self.context;
+        if let Some(index) = from_index {
+            for action in &states[index].exit_actions {
+                action.execute(context, event);
+            }
         }
-        self.current =
-            S::construct(transition.to.clone(), self.context.clone());
+        for action in &transition.actions {
+            action.execute(context, event);
+        }
+        if let Some(index) = states.iter().position(|s| s.name == to) {
+            for action in &states[index].entry_actions {
+                action.execute(context, event);
+            }
+        }
+        self.current = S::construct(to, self.context.clone());
         Ok(&self.current)
     }
 }
@@ -210,26 +255,29 @@ where
         self
     }
     pub fn transition(
-        mut self,
+        self,
         from: impl Into<String>,
         event: E,
         to: impl Into<String>,
     ) -> Self {
-        let from = from.into();
-        let to = to.into();
+        self.transition_def(Transition::new(from, event, to))
+    }
+
+    pub fn transition_def(mut self, transition: Transition<C, E>) -> Self {
+        let from = transition.from.clone();
         if let Some(node) = self.states.iter_mut().find(|n| n.name == from) {
-            node.transitions
-                .push(Transition::new(from.clone(), event, to));
+            node.transitions.push(transition);
         } else {
-            let mut node = StateNode {
-                name: from.clone(),
-                transitions: Vec::new(),
-                entry_actions: Vec::new(),
-                exit_actions: Vec::new(),
-            };
-            node.transitions.push(Transition::new(from, event, to));
+            let mut node = StateNode::new(from);
+            node.transitions.push(transition);
             self.states.push(node);
         }
+        self
+    }
+
+    pub fn state(mut self, node: StateNode<C, E>) -> Self {
+        self.states.retain(|existing| existing.name != node.name);
+        self.states.push(node);
         self
     }
     pub fn build(self) -> StateResult<Machine<C, E, MachineStateImpl<C>>> {
@@ -594,5 +642,65 @@ mod tests {
                 false
             });
         assert!(!guard.check(&0, &StringEvent("test".into())));
+    }
+
+    #[test]
+    fn runs_exit_transition_entry_actions_in_order() {
+        let idle =
+            StateNode::new("idle").on_exit(Box::new(FunctionAction::new(
+                "exit",
+                |c: &mut Vec<&'static str>, _e: &CounterEvent| c.push("exit"),
+            )));
+        let running =
+            StateNode::new("running").on_entry(Box::new(FunctionAction::new(
+                "entry",
+                |c: &mut Vec<&'static str>, _e: &CounterEvent| c.push("entry"),
+            )));
+        let transition =
+            Transition::new("idle", CounterEvent("start".into()), "running")
+                .with_action(Box::new(FunctionAction::new(
+                    "transition",
+                    |c: &mut Vec<&'static str>, _e: &CounterEvent| {
+                        c.push("transition")
+                    },
+                )));
+        let mut machine =
+            MachineBuilder::<Vec<&'static str>, CounterEvent>::new()
+                .initial("idle")
+                .state(idle)
+                .state(running)
+                .transition_def(transition)
+                .build()
+                .unwrap();
+        machine.send(&CounterEvent("start".into())).unwrap();
+        assert_eq!(machine.context(), &vec!["exit", "transition", "entry"]);
+    }
+
+    #[test]
+    fn guard_blocks_actions_and_state_change() {
+        let transition =
+            Transition::new("idle", CounterEvent("start".into()), "running")
+                .with_guard(Box::new(FunctionGuard::new(
+                    "deny",
+                    |_: &Vec<&'static str>, _: &CounterEvent| false,
+                )))
+                .with_action(Box::new(FunctionAction::new(
+                    "transition",
+                    |c: &mut Vec<&'static str>, _e: &CounterEvent| {
+                        c.push("ran")
+                    },
+                )));
+        let mut machine =
+            MachineBuilder::<Vec<&'static str>, CounterEvent>::new()
+                .initial("idle")
+                .transition_def(transition)
+                .build()
+                .unwrap();
+        assert!(matches!(
+            machine.send(&CounterEvent("start".into())),
+            Err(StateError::GuardRejected)
+        ));
+        assert_eq!(machine.state().value(), "idle");
+        assert!(machine.context().is_empty());
     }
 }

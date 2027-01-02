@@ -27,7 +27,7 @@ pub fn Modeling() -> impl IntoView {
                     ("CAD interchange", "2D profiles, extrusion, revolve, DXF/SVG I/O, and STEP AP214 faceted B-Rep."),
                     ("Print preparation", "Print analysis, DFM checks, and STL/OBJ/GLB/3MF export."),
                     ("WASM bindings", "eval_pipe, transactional sessions, export, DFM, and CAD bridges for the browser."),
-                    ("Demos", "Eight generated models with scripts, stats, and previews on the Demos page."),
+                    ("Demos", "Eight generated models with scripts, stats, and interactive WebGL previews, plus a procedural pelican-on-bike 3D video scene."),
                 ]
                     .into_iter()
                     .map(|(title, desc)| {
@@ -85,7 +85,7 @@ pub fn Modeling() -> impl IntoView {
                     <p>
                         "See "
                         <a href="/demos" class="font-medium text-primary hover:underline">"the live 3D demos"</a>
-                        " for complete scripts, stats, and previews, or the "
+                        " for complete scripts, stats, and live 3D previews, or the "
                         <a href="/docs#modeling" class="font-medium text-primary hover:underline">"guide section"</a>
                         "."
                     </p>

@@ -5,13 +5,89 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-description = "Dev hot-patch runtime for MontRS: a hidden cutover plus the native patch client"
+description = "MontRS dev hot-patch stack — C ABI, patch tooling, dev shell, view patches, and the app-facing serve! runtime"
 
 [package.metadata.montrs]
 layer = "2"
-allowed_deps = ["montrs-core", "montrs-dev-hotpatch"]
+allowed_deps = ["montrs-core"]
 
 [dependencies]
 montrs-core = { path = "../core" }
-montrs-dev-hotpatch = { path = "../dev-hotpatch" }
 subsecond = "0.7"
+
+# --- tooling (capture / link / patch) -------------------------------------
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+subsecond-types = "0.7"
+ar = "0.9"
+tokio.workspace = true
+tokio-tungstenite = "0.29"
+futures-util = "0.3"
+# Object files are read (symbols) and written (undefined-symbol stubs) on every
+# platform, so this is a normal dependency rather than target-gated.
+object = { version = "0.36", default-features = false, features = ["read", "write", "std"] }
+walrus = "0.23"
+
+# MSVC keeps a binary's symbols in a sibling .pdb.
+[target.'cfg(windows)'.dependencies]
+pdb = "0.8"
+
+# --- view! hot reload (`reload` feature) -----------------------------------
+leptos_hot_reload = { version = "0.8", optional = true }
+camino = { version = "1", optional = true }
+proc-macro2 = { version = "1", features = ["span-locations"], optional = true }
+quote = { version = "1", optional = true }
+syn = { version = "2", features = ["full", "visit-mut"], optional = true }
+walkdir = { version = "2", optional = true }
+
+# --- dev shell (`shell` feature) ------------------------------------------
+axum = { version = "0.8", features = ["ws"], optional = true }
+libloading = { version = "0.8", optional = true }
+tracing = { workspace = true, optional = true }
+tracing-subscriber = { version = "0.3", features = ["env-filter"], optional = true }
+
+[features]
+default = []
+# `view!` diffing and markup patches for the dev server. Dev-only; apps never
+# enable it, so the app `cdylib` stays free of the parser stack.
+reload = [
+    "dep:leptos_hot_reload",
+    "dep:camino",
+    "dep:proc-macro2",
+    "dep:quote",
+    "dep:syn",
+    "dep:walkdir",
+]
+# The generic HTTP shell that hosts a hot-swappable app dylib, plus its binary.
+# Dev-only; apps never enable it.
+shell = [
+    "dep:axum",
+    "dep:libloading",
+    "dep:tracing",
+    "dep:tracing-subscriber",
+]
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "montrs-rustc-wrapper"
+path = "src/bin/montrs-rustc-wrapper.rs"
+
+[[bin]]
+name = "montrs-link-wrapper"
+path = "src/bin/montrs-link-wrapper.rs"
+
+[[bin]]
+name = "montrs-hotpatch-relink"
+path = "src/bin/montrs-hotpatch-relink.rs"
+
+[[bin]]
+name = "montrs-hotpatch-build"
+path = "src/bin/montrs-hotpatch-build.rs"
+
+[[bin]]
+name = "montrs-dev-shell"
+path = "src/bin/montrs-dev-shell.rs"
+required-features = ["shell"]

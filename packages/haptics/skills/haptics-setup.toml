@@ -1,0 +1,27 @@
+[skill]
+name = "haptics-setup"
+version = "1.1.0"
+description = "Enable and verify haptic feedback for a MontRS application."
+author = "MontRS"
+tags = ["haptics", "feedback", "ux", "web", "desktop", "mobile"]
+requires = ["montrs-haptics"]
+
+[[step]]
+kind = "ask"
+id = "target"
+prompt = "Which platform target does your app use? (web, desktop, mobile)"
+
+[[step]]
+kind = "ask"
+id = "interactions"
+prompt = "Which haptic interactions does the app need? (impact, vibration, selection)"
+
+[[step]]
+kind = "note"
+text = "Enable the matching feature gate (haptics-web, haptics-desktop, or haptics-mobile), then call is_supported() before haptic operations."
+
+[[step]]
+kind = "command"
+name = "cargo"
+args = ["test", "-p", "montrs-haptics"]
+expect_exit = 0

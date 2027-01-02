@@ -28,9 +28,12 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-use crate::{copy_dir, run_cargo, run_tailwind};
+use crate::{
+    copy_dir,
+    core::{BuildPipeline, find_workspace_target_dir},
+    run_cargo, run_tailwind,
+};
 use anyhow::{Result, anyhow};
-use montrs_build_core::{BuildPipeline, find_workspace_target_dir};
 use montrs_cache::{Cache, CacheKey, Input};
 use montrs_metadata::MontrsMetadata;
 use std::{

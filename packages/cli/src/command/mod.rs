@@ -47,6 +47,7 @@ pub mod install;
 pub mod lock;
 pub mod mcp;
 pub mod new;
+pub mod packs;
 pub mod run;
 pub mod serve;
 pub mod serve_dylib;

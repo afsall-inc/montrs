@@ -28,7 +28,7 @@ After any change: `montrs agent check` then `montrs agent snapshot` to regenerat
 - `.agent/tools.json` — CLI commands as agent-callable functions
 - `.agent/errorfiles/` — versioned error captures with `suggested_fixes`
 - `.agent/rules/` — persona rules: `app-developer.md`, `framework-contributor.md`
-- `skills/<name>/skill.toml` — multi-step agent workflows
+- `packages/<pkg>/skills/<name>.toml` — typed executable agent workflows, co-located with the package they configure
 
 **Invariants**: Read scoped rules from `agent.json → packages[].invariants` for the package you're editing. Don't read all invariants by default.
 
@@ -43,34 +43,27 @@ After any change: `montrs agent check` then `montrs agent snapshot` to regenerat
 
 ## Architecture
 
-53 workspace packages under `packages/`:
+Workspace packages under `packages/` (full machine-checked matrix in `docs/architecture/packages.md`):
 
 | Package | Role |
 |---------|------|
 | `agent` | Sidecar: snapshots, error tracking, tool curation, PRDoc. **No LLM inference**. |
-| `app-abi` | Stable C ABI + `export_app!` for the hot-swappable app dylib. |
 | `agentignore` | `.agentignore` patterns + IDE export. |
 | `auth` | Authentication system (email/password, OAuth, 2FA, sessions, RBAC). |
 | `bench` | Statistical benchmarking. |
-| `build` | Build pipeline facade (re-exports sub-packages). |
-| `build-core` | BuildPipeline trait + BuildConfig. |
-| `build-serve` | Dev server (axum static file serving). |
-| `build-watch` | File watcher with debounced rebuild (notify). |
+| `build` | Build pipeline: `core` trait/config, `watch` watcher, `serve` dev server. |
 | `cli` | Binary entrypoint (`montrs` command), delegates to core/agent. |
 | `command` | Typed command registry + deterministic prefix search (command palettes). |
 | `content` | Typed Markdown content collections with deterministic ordering. |
 | `core` | Foundational traits (Plate, Route, AppSpec, AgentError). **Dep on platform only.** |
 | `deps` | Dependency freshness checking. |
 | `desktop` | Native desktop (wry webview, winit+wgpu window). |
-| `dev-hotpatch` | Rust hot-patch tooling (capture/link/jump tables); base for the wasm path. |
-| `dev-shell` | Generic dev shell hosting a hot-swappable app dylib. |
-| `hot-reload` | `view!` hot reload: macro diffing → markup patches. |
-| `hotpatch` | App-facing facade: `serve!`. |
 | `env` | Environment variable parsing + `.env` loading + Tera templates. |
 | `fmt` | Custom formatter for Rust + `view!` macros. |
 | `haptics` | Cross-platform haptic feedback. |
 | `hotkeys-core` | Platform-independent shortcut parsing/matching. |
 | `hotkeys-web` | Browser/WASM hotkey adapter. |
+| `hotpatch` | Dev hot-patch stack: `abi` (C ABI + `export_app!`), `tooling` (capture/link/jump tables), `reload` (`view!` patches), `shell` (dylib host), and the app-facing `serve!`. |
 | `i18n` | Internationalization with macros, plurals, formatting, scoping. |
 | `icons` | 1600+ Lucide icons as Leptos components. |
 | `image-core` | Validated, serializable image request specs. |
@@ -203,7 +196,7 @@ montrs agent prdoc show           # view as JSON
 
 ## Skills
 
-Composable workflows in `skills/<name>/skill.toml`. List with `montrs agent skills list`, load with `--name <name>`.
+Typed executable workflows live in `packages/<pkg>/skills/<name>.toml`, owned by the package they configure. List with `montrs agent skills`, inspect with `--name <name>`, run with `--run`.
 
 ## MCP
 

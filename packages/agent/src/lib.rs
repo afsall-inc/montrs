@@ -33,9 +33,13 @@ use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, fmt, fs, path::PathBuf};
 use time::OffsetDateTime;
 
+pub mod context;
+pub mod context_eval;
+pub mod doc_rules;
 pub mod error_parser;
 pub mod framework;
 pub mod guides;
+pub mod package_rules;
 pub mod skills;
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct AgentSnapshot {
@@ -691,7 +695,7 @@ impl AgentManager {
     }
 
     pub fn generate_tools_spec(&self) -> Result<serde_json::Value> {
-        println!("Agent: Generating tools spec...");
+        eprintln!("Agent: Generating tools spec...");
         let mut tools = vec![
             serde_json::json!({
                 "name": "montrs_build",
@@ -906,7 +910,7 @@ impl AgentManager {
             }
         }
 
-        // 3. Discover skills from skills/ directory
+        // 3. Discover skills from packages/*/skills/*.toml
         let discovered_skills = skills::discover_skills(&self.root_path);
         let skill_tools = skills::skills_to_tools_json(&discovered_skills);
         tools.extend(skill_tools);
@@ -982,12 +986,15 @@ impl AgentManager {
                     if entry.path().is_dir() {
                         let src = entry.path().join("src");
                         if src.exists() {
-                            println!("Agent: Scanning for plates in {:?}", src);
+                            eprintln!(
+                                "Agent: Scanning for plates in {:?}",
+                                src
+                            );
                             scan_dirs.push(src);
                         }
                         let tests = entry.path().join("tests");
                         if tests.exists() {
-                            println!(
+                            eprintln!(
                                 "Agent: Scanning for plates in {:?}",
                                 tests
                             );
@@ -1016,11 +1023,14 @@ impl AgentManager {
                         == Some("rs")
                     && let Ok(content) = fs::read_to_string(entry.path())
                 {
-                    println!("Agent: Checking file {:?}", entry.path());
+                    eprintln!("Agent: Checking file {:?}", entry.path());
                     // Discover Plates
                     for caps in plate_re.captures_iter(&content) {
                         let name = caps[1].to_string();
-                        println!("Agent: Found plate implementation: {}", name);
+                        eprintln!(
+                            "Agent: Found plate implementation: {}",
+                            name
+                        );
                         if !plates.iter().any(|m: &PlateSummary| m.name == name)
                         {
                             plates.push(PlateSummary {
@@ -1039,7 +1049,10 @@ impl AgentManager {
                     // Discover Routes
                     for caps in route_re.captures_iter(&content) {
                         let name = caps[1].to_string();
-                        println!("Agent: Found route implementation: {}", name);
+                        eprintln!(
+                            "Agent: Found route implementation: {}",
+                            name
+                        );
                         routes.push(RouteSummary {
                             path: format!("(impl) {}", name),
                             kind: "Route".to_string(),
@@ -1118,6 +1131,10 @@ impl AgentManager {
         documentation_snippets.insert(
             "skills/deployment".to_string(),
             framework::SKILL_DEPLOYMENT.to_string(),
+        );
+        documentation_snippets.insert(
+            "skills/haptics-setup".to_string(),
+            framework::SKILL_HAPTICS_SETUP.to_string(),
         );
         documentation_snippets.insert(
             "contributor/prdoc".to_string(),
@@ -1227,6 +1244,10 @@ impl AgentManager {
         documentation_snippets.insert(
             "skills/deployment".to_string(),
             framework::SKILL_DEPLOYMENT.to_string(),
+        );
+        documentation_snippets.insert(
+            "skills/haptics-setup".to_string(),
+            framework::SKILL_HAPTICS_SETUP.to_string(),
         );
         documentation_snippets.insert(
             "contributor/prdoc".to_string(),
@@ -1459,7 +1480,13 @@ impl AgentManager {
             }
         }
 
-        // 4. Check for unified entry point
+        // 4. Check executable package boundary metadata
+        violations.extend(package_rules::check(&self.root_path));
+
+        // 5. Check docs that mirror machine-readable workspace data
+        violations.extend(doc_rules::check(&self.root_path));
+
+        // 6. Check for unified entry point
         if snapshot.agent_entry_point.is_none() {
             violations.push(
                 "Project is missing a unified agent entry point \

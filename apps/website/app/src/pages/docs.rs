@@ -83,10 +83,21 @@ pub fn Docs() -> impl IntoView {
             "Inspect and resolve tracked error files.",
         ),
         (
-            "montrs agent skills list",
-            "List composable workflows from skills/<name>/skill.toml.",
+            "montrs agent skills [--name <name>] [--run]",
+            "Inspect or run typed executable skills from \
+             packages/<pkg>/skills/<name>.toml.",
+        ),
+        (
+            "montrs agent context [--json] [--eval] [--max-tokens N]",
+            "Measure agent-facing text, run executable-rule probes, and \
+             enforce budgets.",
         ),
         ("montrs mcp serve", "Serve MCP tools for agent tool calls."),
+        (
+            "montrs commands [query] [--pack <pack>] [--json]",
+            "List or search CLI commands and subcommands grouped into typed \
+             packs.",
+        ),
         (
             "montrs bench",
             "Run benchmarks (iterations, warmup, JSON export, weight \

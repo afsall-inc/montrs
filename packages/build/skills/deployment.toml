@@ -1,0 +1,26 @@
+[skill]
+name = "deployment"
+version = "1.0.0"
+description = "Build and deploy a MontRS application to a chosen target."
+author = "MontRS"
+tags = ["deployment", "devops", "release"]
+requires = ["montrs.build"]
+
+[[step]]
+kind = "ask"
+id = "target"
+prompt = "Which deployment target will you use? (ssr, static, desktop, mobile)"
+
+[[step]]
+kind = "note"
+text = "Set deployment settings in montrs.toml under [deploy] and pass --target to override."
+
+[[step]]
+kind = "command"
+name = "montrs"
+args = ["build", "--release"]
+expect_exit = 0
+
+[[step]]
+kind = "note"
+text = "Verify the deployment with a health check or smoke test."

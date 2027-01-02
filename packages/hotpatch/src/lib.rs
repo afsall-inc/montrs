@@ -28,10 +28,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-//! Dev hot-patch runtime.
+//! The MontRS dev hot-patch stack.
 //!
-//! Application authors never touch this crate directly: [`serve!`] wires up a
-//! hot-patch cutover and the native patch client, so an app just renders with
+//! Application authors only ever touch [`serve!`] and [`export_app!`]: they
+//! wire up a hot-patch cutover, the native patch client, and the stable C entry
+//! the dev shell loads, so an app renders with
 //! `montrs_hotpatch::serve!(router, || view! { <Shell /> })` and gets Rust
 //! hot-patching for free when the dev server exposes it. In release builds the
 //! cutover is a no-op.
@@ -40,8 +41,29 @@
 //! cutover's monomorphized code has to land in the tip crate's object files for
 //! the patch to contain it. Hiding it behind a helper function here would put
 //! that code in this crate and the jump-table lookup would never hit.
+//!
+//! ## Modules
+//!
+//! - [`abi`] — the stable C ABI between the dev shell and an app `cdylib`
+//!   (dependency-free, so an app library stays light).
+//! - [`tooling`] — capture, fat/patch linking, jump tables, the dev hub, and
+//!   the native client.
+//! - `reload` (feature `reload`) — `view!` diffing and markup patches.
+//! - `shell` (feature `shell`) — the generic HTTP shell that hosts a
+//!   hot-swappable app dylib.
+//!
+//! The two feature-gated modules are dev-server-only; an app never enables
+//! them, so its `cdylib` does not pull the parser stack or the HTTP server.
 
-pub use montrs_dev_hotpatch;
+pub mod abi;
+pub mod tooling;
+
+#[cfg(feature = "reload")]
+pub mod reload;
+
+#[cfg(feature = "shell")]
+pub mod shell;
+
 pub use subsecond;
 
 /// The runtime address `subsecond` will key the cutover on. Used by the
@@ -65,7 +87,7 @@ pub fn cutover<O>(f: impl FnMut() -> O) -> O {
 /// Set by `montrs serve` in hot-patch mode; a no-op otherwise.
 pub fn install_client_from_env() {
     if let Ok(addr) = std::env::var("MONTRS_HOTPATCH_ADDR") {
-        montrs_dev_hotpatch::client::connect(&addr, 0);
+        tooling::client::connect(&addr, 0);
     }
 }
 

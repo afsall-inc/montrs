@@ -5,6 +5,7 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
+description = "Foundational traits, routing engine, and AppSpec definitions for MontRS"
 
 [package.metadata.montrs]
 layer = "0"

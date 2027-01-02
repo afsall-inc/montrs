@@ -17,7 +17,7 @@ Service supervisor for MontRS — daemon management with developer experience.
 - **Log analysis**: It captures output but delegates storage to `montrs-log`.
 
 ## 4. How it fits into the MontRS system
-Layer 2, depends on `montrs-log`, `montrs-env`, `montrs-build-watch`. Driven by the `montrs services` CLI command and exposed as MCP tools.
+Layer 2, depends on `montrs-log`, `montrs-env`, `montrs-build`. Driven by the `montrs services` CLI command and exposed as MCP tools.
 
 ## 5. When a user should reach for this package
 - Defining dev services for a MontRS project.

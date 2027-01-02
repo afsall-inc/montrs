@@ -98,7 +98,7 @@ pub fn Cli() -> impl IntoView {
                         ("montrs agent doctor", "Assess project health and agent readiness."),
                         ("montrs agent snapshot", "Regenerate .agent/agent.json from the workspace."),
                         ("montrs agent list-errors | diff | resolve", "Inspect and resolve tracked error files."),
-                        ("montrs agent skills list", "List composable workflows from skills/<name>/skill.toml."),
+                        ("montrs agent skills [--name <name>] [--run]", "Inspect or run typed executable skills."),
                         ("montrs agent rules", "Manage persona rules in .agent/rules/."),
                         ("montrs agent prdoc validate|generate|show", "Validate, generate, and inspect PR documents."),
                         ("montrs mcp serve", "Serve MCP tools for agent tool calls."),

@@ -12,9 +12,12 @@ pub mod components;
 pub mod content;
 pub mod copy;
 pub mod demos_data;
+pub mod gallery_data;
 pub mod highlight;
 pub mod pages;
 pub mod routes;
+#[cfg(all(target_arch = "wasm32", feature = "hydrate"))]
+pub mod viewer;
 
 use crate::{components::*, routes::*};
 use leptos::prelude::*;
@@ -36,7 +39,7 @@ pub fn build_spec() -> AppSpec<MyConfig> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-montrs_app_abi::export_app!(
+montrs_hotpatch::export_app!(
     build_spec(),
     || leptos::prelude::view! { <Shell /> }
 );
@@ -52,6 +55,8 @@ pub fn hydrate() {
         provide_context(spec.router);
         App()
     });
+    #[cfg(target_arch = "wasm32")]
+    viewer::start();
 }
 
 /// Full HTML document rendered by the SSR server.

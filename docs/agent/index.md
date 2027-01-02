@@ -29,9 +29,9 @@ Choose your path based on the task at hand. Do not attempt to "wing it"—follow
 - **Key Tools**: `montrs agent check`.
 
 ### 5. I am using a Skill
-- **Goal**: Load a composable, multi-step agent capability.
+- **Goal**: Load and run a typed, executable agent capability.
 - **Primary Guide**: [Skills System](skills.md)
-- **Key Tools**: `montrs agent skills`, `montrs agent skills --name <skill>`.
+- **Key Tools**: `montrs agent skills`, `montrs agent skills --name <skill> --run`.
 
 ### 6. I am documenting a Pull Request
 - **Goal**: Create structured, machine-readable PR documentation for agent review.
@@ -61,12 +61,12 @@ Before performing any action, ensure you are grounded in these core principles:
 - **[PRDoc Guide](../contributor/prdoc.md)**: Structured PR documentation for agent review.
 
 ---
-
-## 💡 Token Optimization & Efficiency
+## Token Optimization & Efficiency
 
 To minimize context window usage and improve accuracy, follow these efficiency rules:
 
 - **Scoped Invariants**: Do NOT read all framework invariants by default. Only read the `invariants` field in `agent.json` for the specific package(s) you are currently modifying or interacting with.
+- **Measure First**: Run `montrs agent context` to see the size of agent-facing text. Use the [Context Audit](context-audit.md) workflow before adding more prose.
 - **Incremental Context**: Start with the `agent_entry_point` and the relevant workflow guide. Only pull in full package documentation if the workflow guide or `agent.json` summary is insufficient.
 - **Targeted Discovery**: Use `montrs agent check` or `montrs agent list-errors` to narrow down the specific files and packages that require your attention.
 

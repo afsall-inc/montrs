@@ -9,12 +9,13 @@ description = "The main entry point for the MontRS framework."
 
 [package.metadata.montrs]
 layer = "3"
-allowed_deps = ["montrs-core", "montrs-haptics", "montrs-orm", "montrs-validator", "montrs-test", "montrs-cli", "montrs-icons", "montrs-ui", "montrs-motion", "montrs-renderer", "montrs-desktop", "montrs-mobile", "montrs-state", "montrs-content", "montrs-table-core", "montrs-hotkeys-core", "montrs-hotkeys-web", "montrs-image-core", "montrs-image-optimizer", "montrs-command", "montrs-3d", "montrs-fluid", "montrs-modeling", "montrs-print", "montrs-wasm", "montrs-lang", "montrs-cad"]
+allowed_deps = ["montrs-platform", "montrs-core", "montrs-agent", "montrs-haptics", "montrs-orm", "montrs-validator", "montrs-test", "montrs-cli", "montrs-icons", "montrs-ui", "montrs-motion", "montrs-renderer", "montrs-desktop", "montrs-mobile", "montrs-state", "montrs-content", "montrs-table-core", "montrs-hotkeys-core", "montrs-hotkeys-web", "montrs-image-core", "montrs-image-optimizer", "montrs-command", "montrs-3d", "montrs-fluid", "montrs-modeling", "montrs-print", "montrs-wasm", "montrs-lang", "montrs-cad", "montrs-i18n", "montrs-env", "montrs-log", "montrs-utils", "montrs-web"]
 
 [dependencies]
 montrs-platform = { path = "../platform", version = "0.1.0" }
 montrs-haptics = { path = "../haptics", optional = true }
 montrs-core = { path = "../core", version = "0.1.0" }
+montrs-agent = { path = "../agent", version = "0.1.0", optional = true }
 montrs-orm = { path = "../orm", version = "0.1.0", optional = true }
 montrs-validator = { path = "../validator", version = "0.1.0", optional = true }
 montrs-test = { path = "../test", version = "0.1.0", optional = true }
@@ -40,6 +41,11 @@ montrs-print = { path = "../montrs-print", version = "0.1.0", optional = true }
 montrs-wasm = { path = "../montrs-wasm", version = "0.1.0", optional = true }
 montrs-lang = { path = "../montrs-lang", version = "0.1.0", optional = true }
 montrs-cad = { path = "../montrs-cad", version = "0.1.0", optional = true }
+montrs-i18n = { path = "../i18n", version = "0.1.0", optional = true }
+montrs-env = { path = "../env", version = "0.1.0", optional = true }
+montrs-log = { path = "../log", version = "0.1.0", optional = true }
+montrs-utils = { path = "../utils", version = "0.1.0", optional = true }
+montrs-web = { path = "../web", version = "0.1.0", optional = true }
 
 [[bin]]
 name = "montrs"
@@ -51,7 +57,14 @@ haptics = ["dep:montrs-haptics"]
 default = ["full"]
 
 # Enable the entire framework including the CLI
-full = ["orm", "validator", "test", "cli", "state", "content", "table", "hotkeys", "command", "image", "modeling", "print", "wasm", "lang", "cad"]
+full = ["agent", "orm", "validator", "test", "cli", "state", "content", "table", "hotkeys", "command", "image", "modeling", "print", "wasm", "lang", "cad", "env", "log", "utils"]
+agent = ["dep:montrs-agent"]
+env = ["dep:montrs-env"]
+log = ["dep:montrs-log"]
+utils = ["dep:montrs-utils"]
+# Opt-in: i18n pulls Leptos, web pulls wasm-bindgen.
+i18n = ["dep:montrs-i18n"]
+web = ["dep:montrs-web"]
 state = ["dep:montrs-state"]
 content = ["dep:montrs-content"]
 table = ["dep:montrs-table-core"]

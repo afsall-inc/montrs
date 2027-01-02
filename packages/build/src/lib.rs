@@ -28,19 +28,29 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-//! montrs-build: Facade crate for the MontRS build system.
+//! montrs-build: the MontRS build system.
 //!
-//! Re-exports `montrs-build-core`, `montrs-build-watch`, and `montrs-build-serve`
-//! for convenience, and provides the concrete `Pipeline` struct that implements
-//! `BuildPipeline`.
+//! One crate with three modules plus the concrete pipeline:
+//!
+//! - [`core`] — the `BuildPipeline` trait and configuration types;
+//! - [`watch`] — debounced file watching and the live-reload socket;
+//! - [`serve`] — the static dev server and the "compiling…" fallback page;
+//! - [`Pipeline`] — the concrete implementation of [`core::BuildPipeline`].
+//!
+//! Everything the three modules export is re-exported at the crate root, so
+//! `montrs_build::{BuildPipeline, Pipeline, WatchOptions, ServeConfig}` all
+//! resolve without naming a module.
 
-pub use montrs_build_core::*;
-pub use montrs_build_serve::*;
-pub use montrs_build_watch::*;
+pub mod core;
+pub mod serve;
+pub mod watch;
 
 mod pipeline;
 
+pub use core::*;
 pub use pipeline::Pipeline;
+pub use serve::*;
+pub use watch::*;
 
 /// Base RUSTFLAGS for every cargo invocation in the pipeline.
 const BASE_RUSTFLAGS: &str = "--cfg erase_components";

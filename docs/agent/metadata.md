@@ -20,7 +20,7 @@ Any module or function that implements a multi-step agent capability should be m
 pub fn setup_database(config: &DatabaseConfig) -> Result<()> { ... }
 ```
 
-Skills are also discovered from `skill.toml` manifests in the `skills/` directory. See the [Skills System](skills.md) documentation for the full manifest format.
+Skills are also discovered from `packages/<pkg>/skills/<name>.toml` manifests co-located with the package they configure. See the [Skills System](skills.md) documentation for the full manifest format.
 
 ## 📝 Trait Metadata
 
@@ -42,7 +42,7 @@ Use `#[derive(Validator)]` on all input and output structs. This provides the ag
 
 How does your code end up in the `agent.json` or `tools.json`?
 
-1.  **Scanning**: The `montrs-agent` scanner walks your source code and `skills/` directory.
+1.  **Scanning**: The `montrs-agent` scanner walks your source code and each package's `skills/` directory.
 2.  **Extraction**: It looks for explicit markers like `@agent-tool`, `@agent-skill`, `skill.toml` manifests, and implementations of traits like `Loader` or `AgentError`.
 3.  **Heuristics**: If a component lacks explicit metadata, the scanner uses heuristics (like reading the README in the same package) to infer its purpose.
 4.  **Serialization**: The extracted data is normalized into a standard JSON format and saved to the `.agent/` directory.
@@ -54,4 +54,4 @@ How does your code end up in the `agent.json` or `tools.json`?
 -   **Be Descriptive**: Instead of `fn get_data()`, use `// @agent-tool: Fetches active user profiles from the primary database.`
 -   **Include Constraints**: Mention any rate limits or side effects in the description.
 -   **Keep it Up-to-Date**: If you change the behavior of a function, remember to update its `@agent-tool` comment or `description()` method.
--   **Use Skills for Workflows**: If a capability involves multiple steps or requires contextual prompts, mark it with `@agent-skill` and create a `skill.toml` manifest instead of a simple `@agent-tool`.
+-   **Use Skills for Workflows**: If a capability involves multiple executable steps, create a typed `packages/<pkg>/skills/<name>.toml` manifest with `command` and `check` steps instead of prose instructions.

@@ -37,3 +37,34 @@ When an agent encounters an error (e.g., a build failure reported by the CLI):
 - **Prefer `agent.json` over scanning the whole disk**: It's faster and contains pre-filtered information.
 - **Use the `subsystem` metadata**: When an error occurs, the `subsystem` field in `AgentError` metadata helps pinpoint which part of the framework is complaining.
 - **Leverage `suggested_fixes`**: These are human-authored hints specifically for resolving common issues in that subsystem.
+
+## Typed Skills
+
+Skills live in `packages/<pkg>/skills/<name>.toml` as typed executable
+manifests, co-located with the package they configure. Steps are `ask`,
+`command`, `check`, and `note`. The CLI validates unknown fields, empty steps,
+and file-name/skill-name matches at load time.
+
+- List: `montrs agent skills`
+- Inspect: `montrs agent skills --name <skill>`
+- Run: `montrs agent skills --name <skill> --run [--input key=value]`
+
+`command` and `check` steps pass or fail deterministically. `ask` steps report
+missing input instead of guessing. See `docs/agent/skills.md`.
+
+## Package Boundary Checks
+
+`montrs agent check` validates `[package.metadata.montrs]` in every package:
+descriptions must be non-empty, `layer` must be `0-3`, `allowed_deps` must
+exist, normal `montrs-*` dependencies must be listed and may only target the
+same or a lower layer, and allowed names must be real workspace crates. It also
+keeps `docs/architecture/packages.md` and the `docs/testing/index.md` feature
+table in sync with Cargo metadata. Those checks replace prose-only dependency
+and matrix rules.
+
+## Context Audit
+
+Agent-facing text is measured with `montrs agent context` / `--json`. The
+audit reports files, lines, and approximate tokens by category so prose rules
+can be replaced with executable types, lints, and tests. See
+`docs/agent/context-audit.md`.

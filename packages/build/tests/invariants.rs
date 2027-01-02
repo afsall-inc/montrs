@@ -30,14 +30,17 @@
 
 //! Invariant tests for montrs-build.
 //!
-//! Validates that re-exports from build-core, build-watch, build-serve work.
+//! Validates that the crate-root re-exports of the `core`, `watch`, and
+//! `serve` modules resolve.
 
 use montrs_build::*;
 
 #[test]
-fn test_re_exports_build_core() {
+fn test_root_re_exports() {
     let _step = BuildStep::Server;
     fn _takes_pipeline(_p: &impl BuildPipeline) {}
+    fn _takes_watch_options(_o: &WatchOptions) {}
+    fn _takes_serve_config(_c: &ServeConfig) {}
 }
 
 #[test]

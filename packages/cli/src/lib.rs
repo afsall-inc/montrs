@@ -268,6 +268,18 @@ pub enum Commands {
         #[command(subcommand)]
         subcommand: McpSubcommand,
     },
+    /// List or search the CLI command packs.
+    #[command(name = "commands")]
+    CommandPacks {
+        /// Case-insensitive prefix search across command names and keywords.
+        query: Option<String>,
+        /// Restrict to one pack (core, agent, authoring, quality, tooling).
+        #[arg(long)]
+        pack: Option<String>,
+        /// Output matching commands as JSON.
+        #[arg(long)]
+        json: bool,
+    },
     /// Initialize the MontRS UI theming system.
     #[command(name = "ui")]
     Ui {
@@ -445,11 +457,32 @@ pub enum AgentSubcommand {
         #[arg(long, default_value = "json")]
         format: String,
     },
-    /// List and inspect available skills.
+    /// Audit the size of all agent-facing text sources.
+    Context {
+        /// Output the full inventory as JSON.
+        #[arg(long)]
+        json: bool,
+        /// Run executable-rule probes and report context coverage.
+        #[arg(long)]
+        eval: bool,
+        /// Fail when total agent-facing text exceeds this approximate token count.
+        #[arg(long)]
+        max_tokens: Option<usize>,
+        /// Fail when unverified agent-facing text exceeds this approximate token count.
+        #[arg(long)]
+        max_unverified_tokens: Option<usize>,
+    },
+    /// List, inspect, and run typed executable skills.
     Skills {
         /// Show details for a specific skill by name.
         #[arg(short, long)]
         name: Option<String>,
+        /// Execute the skill's command and check steps.
+        #[arg(long)]
+        run: bool,
+        /// Answer for an ask step, as KEY=VALUE. Repeatable.
+        #[arg(long = "input", value_name = "KEY=VALUE")]
+        inputs: Vec<String>,
     },
     /// Manage PR documentation (prdoc.md).
     Prdoc {
@@ -790,6 +823,11 @@ pub async fn run(cli: MontrsCli) -> anyhow::Result<()> {
             }
         }
         Commands::Mcp { subcommand } => command::mcp::run(subcommand).await,
+        Commands::CommandPacks { query, pack, json } => {
+            let output = command::packs::run(query, pack, json)?;
+            print!("{output}");
+            Ok(())
+        }
         Commands::Ui { subcommand } => match subcommand {
             UiSubcommand::Init {
                 base_color,
@@ -901,6 +939,23 @@ fn is_no_agent_command(cmd: &str) -> bool {
 
 /// Main entry point for the CLI, handling both standalone and cargo subcommand modes.
 pub fn main_entry() {
+    let builder = std::thread::Builder::new()
+        .name("montrs-cli".to_string())
+        .stack_size(32 * 1024 * 1024);
+    match builder.spawn(run_main) {
+        Ok(handle) => {
+            if handle.join().is_err() {
+                std::process::exit(101);
+            }
+        }
+        Err(error) => {
+            eprintln!("Failed to start MontRS CLI thread: {error}");
+            std::process::exit(1);
+        }
+    }
+}
+
+fn run_main() {
     let args: Vec<String> = std::env::args().collect();
 
     // Agent: Autogenerate .agent folder on every CLI interaction (even before parsing)

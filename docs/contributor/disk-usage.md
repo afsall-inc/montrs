@@ -1,6 +1,6 @@
 # Disk Usage
 
-MontRS is a large Rust workspace (53 packages) plus a Leptos SSR site, WASM
+MontRS is a large Rust workspace (56 packages) plus a Leptos SSR site, WASM
 targets, and several independent template crates. Build artifacts dominate the
 repository's on-disk footprint, and they are not all under the workspace
 `target/`.

@@ -1,0 +1,26 @@
+[skill]
+name = "testing"
+version = "1.1.0"
+description = "Write and run hermetic tests for a MontRS application."
+author = "MontRS"
+tags = ["testing", "quality", "verification"]
+requires = ["montrs.test"]
+
+[[step]]
+kind = "ask"
+id = "scope"
+prompt = "What type of test are you writing? (unit, integration, e2e)"
+
+[[step]]
+kind = "note"
+text = "Unit: expect() and table_test!. Integration: TestHarness and fixtures. E2E: MontrsDriver."
+
+[[step]]
+kind = "command"
+name = "montrs"
+args = ["test"]
+expect_exit = 0
+
+[[step]]
+kind = "note"
+text = "For CI reports run: montrs test --report junit --output test-results.xml"

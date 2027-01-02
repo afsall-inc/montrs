@@ -31,5 +31,8 @@ target
 # Agent-first infrastructure — managed by root .agent/ only
 .agent/
 
+# Build cache written by `montrs serve`/`montrs build`
+.montrs/
+
 # Environment variables (local overrides)
 .env

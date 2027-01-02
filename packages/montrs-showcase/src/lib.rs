@@ -2,6 +2,17 @@
 
 use montrs_modeling::{BoolOp, Face, PolyMesh, Vec3};
 
+pub mod pelican;
+pub use pelican::{PIPE_SOURCE as PELICAN_PIPE_SOURCE, pelican_bike_mesh};
+/// Source for the pelican Rust showcase, without the repository license header.
+pub fn pelican_rust_source() -> &'static str {
+    let source = include_str!("pelican.rs");
+    source
+        .find("use montrs_modeling")
+        .map(|index| &source[index..])
+        .unwrap_or(source)
+}
+
 /// One 3D demo built with MontRS.
 #[derive(Debug, Clone)]
 pub struct Demo {
@@ -387,5 +398,15 @@ mod tests {
                 demo.stats.step_bytes
             );
         }
+    }
+
+    #[test]
+    fn pelican_sources_execute() {
+        let mesh = pelican_bike_mesh();
+        assert!(!mesh.verts.is_empty() && !mesh.faces.is_empty());
+        assert!(!pelican_rust_source().trim().is_empty());
+        assert!(pelican_rust_source().starts_with("use montrs_modeling"));
+        let pipe = eval_pipe(PELICAN_PIPE_SOURCE).expect("pelican pipe");
+        assert!(!pipe.verts.is_empty() && !pipe.faces.is_empty());
     }
 }

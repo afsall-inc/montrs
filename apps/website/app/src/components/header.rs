@@ -38,14 +38,33 @@ use leptos_router::hooks::use_navigate;
 use montrs_icons::*;
 use montrs_ui::prelude::*;
 
-/// `(label, href, icon)` — plain top-level links that follow the dropdowns.
-const NAV: &[(&str, &str, Glyph)] = &[
-    ("Products", "/products", Glyph::Package),
-    ("Packages", "/packages", Glyph::Blocks),
-    ("Templates", "/templates", Glyph::LayoutTemplate),
-    ("Testing", "/testing", Glyph::FlaskConical),
-    ("Demos", "/demos", Glyph::Sparkles),
-    ("Docs", "/docs", Glyph::BookOpen),
+/// `(label, href, icon, description)` — the Explore dropdown.
+const EXPLORE: &[(&str, &str, Glyph, &str)] = &[
+    (
+        "Products",
+        "/products",
+        Glyph::Package,
+        "What ships with MontRS.",
+    ),
+    (
+        "Packages",
+        "/packages",
+        Glyph::Blocks,
+        "The workspace package catalog.",
+    ),
+    (
+        "Templates",
+        "/templates",
+        Glyph::LayoutTemplate,
+        "Starter projects.",
+    ),
+    (
+        "Testing",
+        "/testing",
+        Glyph::FlaskConical,
+        "Deterministic test fabric.",
+    ),
+    ("Demos", "/demos", Glyph::Sparkles, "Interactive 3D scenes."),
 ];
 
 /// `(label, href, icon, description)` — the Framework dropdown.
@@ -178,6 +197,7 @@ pub fn Header() -> impl IntoView {
     let palette_open = RwSignal::new(false);
     let framework_open = RwSignal::new(false);
     let ui_open = RwSignal::new(false);
+    let explore_open = RwSignal::new(false);
     let query = RwSignal::new(String::new());
     let selected = RwSignal::new(0usize);
     let input_ref: NodeRef<leptos::html::Input> = NodeRef::new();
@@ -262,6 +282,7 @@ pub fn Header() -> impl IntoView {
                     mobile_open.set(false);
                     framework_open.set(false);
                     ui_open.set(false);
+                    explore_open.set(false);
                     return;
                 }
                 if key == "k" && (ev.meta_key() || ev.ctrl_key()) {
@@ -395,33 +416,53 @@ pub fn Header() -> impl IntoView {
                         </Show>
                     </div>
 
-                    <NavLink
-                        href="/ai"
-                        class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                    // Explore dropdown
+                    <div
+                        class="relative"
+                        on:mouseenter=move |_| explore_open.set(true)
+                        on:mouseleave=move |_| explore_open.set(false)
                     >
-                        <Icon glyph=Glyph::Bot class="h-3.5 w-3.5" />
-                        "AI"
-                    </NavLink>
+                        <button
+                            type="button"
+                            class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                            aria-haspopup="true"
+                            aria-expanded=move || explore_open.get()
+                            on:click=move |_| explore_open.update(|o| *o = !*o)
+                        >
+                            <Icon glyph=Glyph::Compass class="h-3.5 w-3.5" />
+                            "Explore"
+                            <Icon glyph=Glyph::ChevronDown class="h-3 w-3 opacity-70" />
+                        </button>
+                        <Show when=move || explore_open.get()>
+                            <div class="absolute left-0 top-full z-50 w-72 pt-2">
+                                <div class="grid gap-0.5 rounded-xl border border-border bg-popover p-2 shadow-xl">
+                                    {EXPLORE.iter().map(|(label, href, icon, desc)| {
+                                        view! {
+                                            <a
+                                                href=*href
+                                                class="flex items-start gap-3 rounded-lg px-3 py-2 transition-colors hover:bg-accent"
+                                                on:click=move |_| explore_open.set(false)
+                                            >
+                                                <Icon glyph=*icon class="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                                                <span class="min-w-0">
+                                                    <span class="block text-sm font-medium text-foreground">{*label}</span>
+                                                    <span class="block text-xs text-muted-foreground">{*desc}</span>
+                                                </span>
+                                            </a>
+                                        }
+                                    }).collect::<Vec<_>>()}
+                                </div>
+                            </div>
+                        </Show>
+                    </div>
 
                     <NavLink
-                        href="/auth"
+                        href="/docs"
                         class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                     >
-                        <Icon glyph=Glyph::ShieldCheck class="h-3.5 w-3.5" />
-                        "Auth"
+                        <Icon glyph=Glyph::BookOpen class="h-3.5 w-3.5" />
+                        "Docs"
                     </NavLink>
-
-                    {NAV.iter().map(|(label, href, icon)| {
-                        view! {
-                            <NavLink
-                                href=*href
-                                class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                            >
-                                <Icon glyph=*icon class="h-3.5 w-3.5" />
-                                {*label}
-                            </NavLink>
-                        }
-                    }).collect::<Vec<_>>()}
                 </nav>
 
                 <div class="ml-auto flex items-center gap-2">
@@ -511,18 +552,10 @@ pub fn Header() -> impl IntoView {
                                 "⌘K"
                             </kbd>
                         </button>
-                        <a
-                            href="/ui"
-                            class="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                            on:click=move |ev| {
-                                ev.prevent_default();
-                                activate.run("/ui".to_string());
-                            }
-                        >
-                            <Icon glyph=Glyph::Component class="h-4 w-4" />
-                            "UI"
-                        </a>
-                        {NAV.iter().map(|(label, href, icon)| {
+                        <p class="mt-2 px-3 pt-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                            "Explore"
+                        </p>
+                        {EXPLORE.iter().map(|(label, href, icon, _desc)| {
                             view! {
                                 <a
                                     href=*href
@@ -537,6 +570,17 @@ pub fn Header() -> impl IntoView {
                                 </a>
                             }
                         }).collect::<Vec<_>>()}
+                        <a
+                            href="/docs"
+                            class="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                            on:click=move |ev| {
+                                ev.prevent_default();
+                                activate.run("/docs".to_string());
+                            }
+                        >
+                            <Icon glyph=Glyph::BookOpen class="h-4 w-4" />
+                            "Docs"
+                        </a>
                         <p class="mt-2 px-3 pt-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                             "Framework"
                         </p>
@@ -573,31 +617,6 @@ pub fn Header() -> impl IntoView {
                                 </a>
                             }
                         }).collect::<Vec<_>>()}
-                        <p class="mt-2 px-3 pt-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                            "More"
-                        </p>
-                        <a
-                            href="/ai"
-                            class="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                            on:click=move |ev| {
-                                ev.prevent_default();
-                                activate.run("/ai".to_string());
-                            }
-                        >
-                            <Icon glyph=Glyph::Bot class="h-4 w-4" />
-                            "AI"
-                        </a>
-                        <a
-                            href="/auth"
-                            class="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                            on:click=move |ev| {
-                                ev.prevent_default();
-                                activate.run("/auth".to_string());
-                            }
-                        >
-                            <Icon glyph=Glyph::ShieldCheck class="h-4 w-4" />
-                            "Auth"
-                        </a>
                         <div class="mt-1 flex flex-wrap items-center gap-2 border-t border-border px-2 pt-2">
                             <button
                                 type="button"

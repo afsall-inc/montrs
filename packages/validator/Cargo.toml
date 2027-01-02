@@ -5,6 +5,7 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
+description = "Declarative validation and metadata generation via proc-macros"
 
 [package.metadata.montrs]
 layer = "0"

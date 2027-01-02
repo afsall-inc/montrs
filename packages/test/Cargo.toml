@@ -5,10 +5,11 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
+description = "Deterministic in-process test fabric, fixtures, and E2E drivers"
 
 [package.metadata.montrs]
 layer = "2"
-allowed_deps = ["montrs-core", "montrs-orm", "montrs-bench", "montrs-motion"]
+allowed_deps = ["montrs-core", "montrs-orm", "montrs-bench", "montrs-motion", "montrs-test-macros"]
 
 [dependencies]
 montrs-core = { path = "../core" }
