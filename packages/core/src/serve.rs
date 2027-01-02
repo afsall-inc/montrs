@@ -230,7 +230,38 @@ where
         // Compress static assets (notably the multi-megabyte WASM bundle)
         // on the fly when the client advertises `Accept-Encoding: gzip`.
         .layer(tower_http::compression::CompressionLayer::new())
+        // Routes are registered without a trailing slash (`/demos`, not
+        // `/demos/`). A hand-typed or bookmarked slash form would otherwise
+        // fall through to the static-file service and return an empty 404
+        // page with no stylesheet or favicon, so redirect it to the canonical
+        // path instead.
+        .layer(axum::middleware::from_fn(normalize_trailing_slash))
         .with_state(options)
+}
+
+/// Redirect any non-root path that ends in `/` to its slash-free form.
+#[cfg(feature = "ssr")]
+async fn normalize_trailing_slash(
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    use axum::response::IntoResponse;
+    let path = req.uri().path();
+    if path.len() > 1 && path.ends_with('/') {
+        let trimmed = path.trim_end_matches('/');
+        let target = if trimmed.is_empty() { "/" } else { trimmed };
+        let mut location = target.to_string();
+        if let Some(query) = req.uri().query() {
+            location.push('?');
+            location.push_str(query);
+        }
+        return (
+            axum::http::StatusCode::PERMANENT_REDIRECT,
+            [(axum::http::header::LOCATION, location)],
+        )
+            .into_response();
+    }
+    next.run(req).await
 }
 
 /// Set `Cache-Control` (plus `Pragma`/`Expires` in development) per request.

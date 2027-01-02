@@ -148,6 +148,12 @@ pub fn fallback_page(reload_port: u16) -> String {
 
 /// Serve the fallback page (and any existing site assets) until `shutdown`
 /// resolves. Used while the first build is failing or still running.
+///
+/// HTML navigations (any path without a file extension) get the
+/// "compiling…" page with a 503 so the browser keeps showing the build
+/// progress and the page reloads itself once the real SSR server is up.
+/// Existing static assets under `site_root` are served normally so a page
+/// that is already open keeps its stylesheet while the server compiles.
 pub async fn serve_fallback_with_shutdown<F>(
     config: ServeConfig,
     reload_port: u16,
@@ -156,24 +162,13 @@ pub async fn serve_fallback_with_shutdown<F>(
 where
     F: std::future::Future<Output = ()> + Send + 'static,
 {
-    let page = fallback_page(reload_port);
+    let state = FallbackState {
+        site_root: config.site_root.clone(),
+        page: fallback_page(reload_port),
+    };
     let app = Router::new()
-        .route(
-            "/",
-            axum::routing::get(move || {
-                let page = page.clone();
-                // 503 so a waiting client (the dev overlay's readiness probe)
-                // does not mistake this "compiling…" page for the real app and
-                // reload onto it.
-                async move {
-                    (
-                        axum::http::StatusCode::SERVICE_UNAVAILABLE,
-                        axum::response::Html(page),
-                    )
-                }
-            }),
-        )
-        .fallback_service(ServeDir::new(&config.site_root));
+        .fallback(axum::routing::any(fallback_response))
+        .with_state(state);
 
     // The address was just released by the SSR child we killed for the
     // rebuild; on Windows the socket can take a moment to free up. Retry
@@ -197,4 +192,103 @@ where
         .with_graceful_shutdown(shutdown)
         .await?;
     Ok(())
+}
+
+#[derive(Clone)]
+struct FallbackState {
+    site_root: PathBuf,
+    page: String,
+}
+
+/// Serve an existing static file, redirect a trailing slash, or answer an
+/// HTML navigation with the "compiling…" page (503).
+async fn fallback_response(
+    axum::extract::State(state): axum::extract::State<FallbackState>,
+    req: axum::extract::Request,
+) -> axum::response::Response {
+    use axum::{
+        http::{StatusCode, header},
+        response::IntoResponse,
+    };
+
+    let path = req.uri().path();
+    if path.len() > 1 && path.ends_with('/') {
+        let trimmed = path.trim_end_matches('/');
+        let target = if trimmed.is_empty() { "/" } else { trimmed };
+        let mut location = target.to_string();
+        if let Some(query) = req.uri().query() {
+            location.push('?');
+            location.push_str(query);
+        }
+        return (
+            StatusCode::PERMANENT_REDIRECT,
+            [(header::LOCATION, location)],
+        )
+            .into_response();
+    }
+    let compiling = || {
+        (
+            StatusCode::SERVICE_UNAVAILABLE,
+            axum::response::Html(state.page.clone()),
+        )
+            .into_response()
+    };
+    if path == "/" {
+        return compiling();
+    }
+    // Resolve the request path inside the site root, rejecting any traversal.
+    let mut file = state.site_root.clone();
+    for component in
+        std::path::Path::new(path.trim_start_matches('/')).components()
+    {
+        match component {
+            std::path::Component::Normal(part) => file.push(part),
+            _ => return StatusCode::NOT_FOUND.into_response(),
+        }
+    }
+    if file.is_file() {
+        match tokio::fs::read(&file).await {
+            Ok(bytes) => {
+                return (
+                    [(header::CONTENT_TYPE, content_type_for(&file))],
+                    bytes,
+                )
+                    .into_response();
+            }
+            Err(_) => return StatusCode::NOT_FOUND.into_response(),
+        }
+    }
+    // A missing file with an extension is a missing asset; a path without
+    // one is a page navigation and should show the compiling page.
+    if file.extension().is_some() {
+        StatusCode::NOT_FOUND.into_response()
+    } else {
+        compiling()
+    }
+}
+
+/// Best-effort MIME type for static files served by the fallback server.
+fn content_type_for(path: &std::path::Path) -> &'static str {
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    match ext.as_str() {
+        "html" | "htm" => "text/html; charset=utf-8",
+        "css" => "text/css",
+        "js" | "mjs" => "text/javascript",
+        "json" => "application/json",
+        "wasm" => "application/wasm",
+        "svg" => "image/svg+xml",
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "webp" => "image/webp",
+        "ico" => "image/x-icon",
+        "woff2" => "font/woff2",
+        "woff" => "font/woff",
+        "txt" => "text/plain; charset=utf-8",
+        "m3d" => "application/octet-stream",
+        _ => "application/octet-stream",
+    }
 }
